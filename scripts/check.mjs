@@ -34,6 +34,7 @@ export function loadCategories(root = ROOT) {
     for (const a of c.attributes ?? []) {
       if (!a?.id || !a?.label || !ATTRIBUTE_TYPES.includes(a.type)) err(`attribute ${JSON.stringify(a?.id)} needs id, label and a type in ${ATTRIBUTE_TYPES.join(', ')}`);
       if ((a.type === 'enum' || a.type === 'list') && !(Array.isArray(a.values) && a.values.length)) err(`attribute "${a.id}" needs values`);
+      if (a.spec !== undefined && (typeof a.spec?.label !== 'string' || typeof a.spec?.format !== 'string')) err(`attribute "${a.id}": spec needs label and format`);
     }
     if (c.tie_break && !(c.attributes ?? []).some((a) => a.id === c.tie_break)) err(`tie_break "${c.tie_break}" is not an attribute`);
     if (!Array.isArray(c.features) || !c.features.length) err('needs features');

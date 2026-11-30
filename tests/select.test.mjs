@@ -166,3 +166,14 @@ test('close approaches point to regularization without excluding methods', () =>
   assert.ok(r.outside_library.some((n) => /Wisdom-Holman/.test(n.instead)));
   assert.ok(r.candidates.length > 0);
 });
+
+test('spec fields render order and cost as labelled fields', async () => {
+  const { specFields, restFacts } = await import('../lib/attributes.mjs');
+  const sv = methods.find((m) => m.id === 'stormer-verlet').attributes['time-integration'];
+  assert.deepEqual(specFields(ti, sv).map((f) => [f.label, f.text, f.sup, f.after]), [['error', 'O(h', '2', ')'], ['cost', '1 f / step', null, '']]);
+  const rk45 = methods.find((m) => m.id === 'dormand-prince-rk45').attributes['time-integration'];
+  assert.equal(specFields(ti, rk45)[0].sup, '5');
+  const be = methods.find((m) => m.id === 'backward-euler').attributes['time-integration'];
+  assert.deepEqual(specFields(ti, be).map((f) => [f.text, f.sup]), [['O(h', null], ['nonlinear solve / step', null]]);
+  assert.deepEqual(restFacts(ti, sv), ['Symplectic', 'Reversible', 'Explicit']);
+});

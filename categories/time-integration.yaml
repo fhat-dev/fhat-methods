@@ -146,7 +146,7 @@ not_covered:
     when: [ { constraints: ["yes"] } ]
     exclusive: true
   - problem: Stochastic or thermostatted dynamics (Langevin, Brownian, Nosé-Hoover)
-    instead: Splitting methods designed for those equations, such as BAOAB for Langevin dynamics
+    instead: "Integrators designed for those equations: BAOAB-type splittings for Langevin or Brownian dynamics; Nosé-Hoover chains with a reversible splitting (Martyna, Tuckerman and Klein) for deterministic thermostats"
     when: [ { structure: [stochastic-or-thermostatted] } ]
     exclusive: true
   - problem: Stiff problems that need high accuracy or adaptive steps

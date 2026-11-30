@@ -18,6 +18,8 @@ applicability:                # per category: when the method fits, in that cate
     requires: {}              # feature: [values]  known and not listed -> excluded
     excludes: {}              # feature: [values]  known and listed -> excluded
     good_for: {}              # feature: [values]  known and listed -> ranked higher
+    # excludes_when:          # optional: conditions that only apply together
+    #   - { feature_a: [values], feature_b: [values] }   all known and listed -> excluded
 examples:                     # at least one fitting example per category; CI runs them all
   - category: <category-id>
     problem: <a problem as a user would state it; never reuse agent-test questions>

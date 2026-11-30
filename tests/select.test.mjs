@@ -19,10 +19,10 @@ test('a conservative long run puts a symplectic method first', () => {
   assert.ok(r.excluded.some((e) => e.id === 'backward-euler'));
 });
 
-test('constraints: no method fits, and not_covered is returned', () => {
+test('constraints: no method fits, and the matching not_covered entry is returned', () => {
   const r = selectMethods(ti, methods, { constraints: 'yes' });
   assert.equal(r.none_fit, true);
-  assert.ok(r.not_covered.some((n) => /constraint/i.test(n.problem)));
+  assert.ok(r.outside_library.some((n) => /constraint/i.test(n.problem) && /RATTLE/.test(n.instead)));
 });
 
 test('unknown required features are kept and reported as assumptions', () => {
@@ -96,4 +96,40 @@ test('incompatible answers are rejected, and never offered as decisive outcomes'
   const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian' });
   const stiff = r.decisive_unknowns.find((d) => d.feature === 'stiff');
   assert.ok(!stiff || !stiff.outcomes.some((o) => o.value === 'decaying'));
+});
+
+test('excludes_when: RK4 is excluded only when a conservative system is also run for a long time', () => {
+  const long = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', accuracy: 'moderate', step_control: 'fixed' });
+  const rk4 = long.excluded.find((e) => e.id === 'rk4');
+  assert.ok(rk4 && rk4.because.some((b) => b.rule === 'excludes_when' && b.features.structure === 'separable-hamiltonian' && b.features.long_time === 'yes'));
+  assert.equal(long.candidates[0].id, 'stormer-verlet');
+  assert.equal(long.confidence, 'clear');
+  const short = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'no' });
+  assert.ok(![...short.excluded].some((e) => e.id === 'rk4'), 'short conservative runs keep RK4');
+  const general = selectMethods(ti, methods, { structure: 'general', long_time: 'yes' });
+  assert.ok(!general.excluded.some((e) => e.id === 'rk4'), 'long general runs keep RK4');
+});
+
+test('ties are reported as a tier, and zero-score candidates are kept apart', () => {
+  const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes' });
+  assert.equal(r.confidence, 'tie');
+  assert.ok(r.top_tier.length > 1 && r.top_tier.every((id) => r.candidates.find((c) => c.id === id).tier === 1));
+  assert.ok(r.candidates.every((c) => c.score > 0) && r.others.every((c) => c.score === 0));
+});
+
+test('not_covered is returned in full only when nothing fits and nothing matched', () => {
+  assert.deepEqual(selectMethods(ti, methods, { structure: 'general', stiff: 'decaying' }).not_covered, []);
+  const r = selectMethods(ti, methods, { structure: 'stochastic-or-thermostatted' });
+  assert.ok(r.excluded.every((e) => e.because[0].rule === 'not_covered' && e.because[0].features.structure === 'stochastic-or-thermostatted' && e.because[0].problem));
+});
+
+test('arbitrary output times rule out methods without dense output', () => {
+  const r = selectMethods(ti, methods, { output: 'arbitrary-times' });
+  for (const id of ['implicit-midpoint', 'rk4', 'stormer-verlet']) assert.ok(r.excluded.some((e) => e.id === id), id);
+  assert.equal(r.candidates[0].id, 'dormand-prince-rk45');
+});
+
+test('a malformed excludes_when is rejected', () => {
+  const bad = [{ ...methods.find((m) => m.id === 'rk4'), applicability: { 'time-integration': { excludes_when: [{ long_time: ['forever'] }] } } }];
+  assert.throws(() => selectMethods(ti, bad, {}), /unknown value "forever"/);
 });

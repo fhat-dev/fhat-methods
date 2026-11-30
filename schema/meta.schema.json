@@ -230,25 +230,59 @@
       },
       "additionalProperties": {
         "type": "object",
-        "propertyNames": {
-          "enum": [
-            "requires",
-            "excludes",
-            "good_for"
-          ]
-        },
-        "additionalProperties": {
-          "type": "object",
-          "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "requires": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "excludes": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "good_for": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "excludes_when": {
             "type": "array",
             "minItems": 1,
             "items": {
-              "type": "string"
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string"
+                }
+              }
             }
           }
         }
       },
-      "description": "Per category: when the method fits, in terms of that category's problem features. requires: known and not listed -> excluded. excludes: known and listed -> excluded. good_for: known and listed -> ranked higher. See lib/select.mjs."
+      "description": "Per category: when the method fits, in terms of that category's problem features. requires: known and not listed -> excluded. excludes: known and listed -> excluded. good_for: known and listed -> ranked higher. excludes_when: a list of feature sets; every feature of one set known and listed -> excluded (conditions that only apply together). See lib/select.mjs."
     },
     "examples": {
       "type": "array",

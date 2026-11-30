@@ -1,6 +1,6 @@
 schema_version: 2
 id: rk4
-version: 0.1.1
+version: 0.1.2
 status: published
 level: stub
 demo: true
@@ -34,12 +34,20 @@ applicability:
         - oscillating
       constraints:
         - "yes"
+      output:
+        - arbitrary-times
     good_for:
       accuracy:
         - moderate
         - high
       step_control:
         - fixed
+    excludes_when:
+      - structure:
+          - separable-hamiltonian
+          - nonseparable-hamiltonian
+        long_time:
+          - "yes"
 examples:
   - category: time-integration
     problem: A Lorenz-system trajectory over a short window at a fixed small step, as accurately as possible.
@@ -57,3 +65,13 @@ examples:
       stiff: decaying
     fits: false
     use_instead: backward-euler
+  - category: time-integration
+    problem: A frictionless double pendulum followed for a hundred thousand swings, where the energy must not creep.
+    features:
+      structure: separable-hamiltonian
+      long_time: "yes"
+      accuracy: moderate
+      step_control: fixed
+      stiff: "no"
+    fits: false
+    use_instead: stormer-verlet

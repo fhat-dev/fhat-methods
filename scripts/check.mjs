@@ -181,14 +181,16 @@ export function checkMethods(root = ROOT) {
       if (!c) continue;
       let r;
       try { r = selectMethods(c, loaded, x.features); } catch (e) { errors.push(`${m.id}: examples[${i}]: ${e.message}`); continue; }
-      const pos = r.candidates.findIndex((cand) => cand.id === m.id);
-      const order = r.candidates.map((cand) => cand.id).join(', ') || 'none';
+      const ranked = [...r.candidates, ...r.others];
+      const pos = ranked.findIndex((cand) => cand.id === m.id);
+      const order = ranked.map((cand) => cand.id).join(', ') || 'none';
       if (x.fits && (pos < 0 || pos > 2)) {
         const ex = r.excluded.find((e) => e.id === m.id);
-        errors.push(`${m.id}: examples[${i}] should fit, but ${ex ? `it is excluded (${ex.because.map((b) => `${b.rule} ${b.feature}=${b.value}`).join('; ')})` : `it ranks ${pos + 1}`}; ranking: ${order}`);
+        const why = (b) => (b.feature ? `${b.rule} ${b.feature}=${b.value}` : `${b.rule} ${Object.entries(b.features ?? {}).map(([k, v]) => `${k}=${v}`).join(' and ')}`);
+        errors.push(`${m.id}: examples[${i}] should fit, but ${ex ? `it is excluded (${ex.because.map(why).join('; ')})` : `it ranks ${pos + 1}`}; ranking: ${order}`);
       }
       if (!x.fits && pos >= 0) {
-        const other = x.use_instead ? r.candidates.findIndex((cand) => cand.id === x.use_instead) : -1;
+        const other = x.use_instead ? ranked.findIndex((cand) => cand.id === x.use_instead) : -1;
         if (!x.use_instead || other < 0 || other > pos) errors.push(`${m.id}: examples[${i}] should not fit, but it is a candidate at rank ${pos + 1}${x.use_instead ? ` above or without ${x.use_instead}` : ''}; ranking: ${order}`);
       }
     }

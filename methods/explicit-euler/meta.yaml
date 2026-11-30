@@ -1,0 +1,27 @@
+schema_version: 1
+id: explicit-euler
+version: 0.1.0
+status: published
+level: stub
+demo: true
+title: "The simplest way to step an ODE forward in time"
+summary: "First-order explicit method; one evaluation per step. Good for teaching and quick tests, poor accuracy and stability."
+category: time-integration
+tags: [ode, teaching, explicit]
+aliases: [forward Euler]
+attributes:
+  problem_class: general-ode
+  order: 1
+  symplectic: false
+  time_reversible: false
+  implicit: false
+  stability: conditional
+  adaptive_step: false
+  dense_output: false
+  evals_per_step: 1
+sources:
+  - type: book
+    primary: true
+    citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
+    doi: 10.1007/978-3-540-78862-1
+related: [symplectic-euler, explicit-midpoint, rk4, backward-euler]

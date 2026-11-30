@@ -1,0 +1,11 @@
+schema_version: 1
+id: wrong-id
+version: "1.0"
+status: shipped
+level: full
+title: Short
+summary: Fixture with an invalid meta.yaml.
+category: time-integration
+attributes: {order: 0, symplectic: "yes"}
+sources: []
+related: [no-such-method]

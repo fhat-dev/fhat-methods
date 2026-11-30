@@ -1,0 +1,9 @@
+Harmonic oscillator, q(0) = 1, p(0) = 0, max error in (q, p) at t = 10
+ steps        h         KDK         DKD
+   100   0.1000   2.811e-03   4.181e-03
+   200   0.0500   7.037e-04   1.044e-03
+                observed order 2.00 2.00
+   400   0.0250   1.760e-04   2.610e-04
+                observed order 2.00 2.00
+   800   0.0125   4.400e-05   6.525e-05
+                observed order 2.00 2.00

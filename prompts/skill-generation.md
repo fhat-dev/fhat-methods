@@ -1,6 +1,6 @@
 # Prompt: draft a skill from a paper with a coding agent
 
-Version 2. Give this prompt to a coding agent (for example Claude Code or Codex) to draft one method from a paper as a skill in this repository's format. The agent writes a fresh, minimal reference implementation from the paper; your original research code is used read-only, only to check details and compare results.
+Version 3 (adds `checks/`, the tools for checking a user's own implementation). Give this prompt to a coding agent (for example Claude Code or Codex) to draft one method from a paper as a skill in this repository's format. The agent writes a fresh, minimal reference implementation from the paper; your original research code is used read-only, only to check details and compare results.
 
 ## How to use it
 
@@ -10,8 +10,8 @@ Version 2. Give this prompt to a coding agent (for example Claude Code or Codex)
 4. When it finishes, review these first:
    - `REVIEW.md`, which lists inferred assumptions, discrepancies, reproduction results and open questions;
    - sections 2, 3 and 8 of `SKILL.md` (when to use, when not to use, failure signatures);
-   - the outcome of the fresh-reader test in step 7.
-5. If the agent cannot start subagents, step 7 is skipped. Run it yourself afterwards in a new session that sees only the skill folder and a task.
+   - the outcome of the fresh-reader test in step 8.
+5. If the agent cannot start subagents, step 8 is skipped. Run it yourself afterwards in a new session that sees only the skill folder and a task.
 
 The draft is a starting point. The method's author must check the applicability conditions before submitting it; see `CONTRIBUTING.md`.
 
@@ -65,15 +65,29 @@ own problems. The method is the product; the code is secondary.
    c. where feasible, a negative check: violate one stated assumption and show that
       the documented failure signature appears;
    d. if the original repo runs, compare outputs with it on the same input.
-6. Run all examples and verify scripts. Iterate until they pass or you have documented
+6. Write checks/, the tools other people's agents use to check THEIR implementation:
+   a. checks/make_cases.py prints checks/cases.json: a handful of small fixed cases
+      (inputs, expected outputs from the reference implementation, tolerance) plus
+      a self-contained description of the problems and of the function interface,
+      enough to run the cases from any language. For methods with training or
+      randomness, use component-level cases (for example a loss value and its
+      gradient for a tiny fixed model and input).
+   b. checks/check_port.py runs the cases and the method's key property checks on a
+      user-supplied function from port_adapter.py in the working directory. It must
+      run with the standard library only, in the user's own Python environment.
+   c. verify/check_cases.py proves that cases.json matches the reference, that the
+      reference passes check_port.py, and that several typical porting mistakes
+      (write them as deliberately broken ports) each fail at least one case.
+7. Run all examples, checks and verify scripts. Iterate until they pass or you have documented
    why they cannot.
-7. Fresh-reader test (if you can spawn a subagent): give a new agent ONLY the skill
+8. Fresh-reader test (if you can spawn a subagent): give a new agent ONLY the skill
    folder (not the paper, not the repo) and two tasks: one close to the example, and
    one novel task that differs in problem, size, or framework, or where the method
    should NOT be used. Check whether it applies the method correctly, declines or
    redirects when it should, and runs the verification. Revise SKILL.md where it
-   stumbled. Record the tasks and outcomes.
-8. Package (see layout).
+   stumbled. Record the tasks and outcomes, including whether the new agent ran
+   checks/ on its own implementation.
+9. Package (see layout).
 
 ## Output layout
 <OUTPUT_DIR>/
@@ -81,6 +95,7 @@ own problems. The method is the product; the code is secondary.
     SKILL.md
     reference/
     examples/
+    checks/                 # cases.json, make_cases.py, check_port.py
     verify/
     meta.yaml
   REVIEW.md                 # for the author only; NOT inside the zip
@@ -103,10 +118,10 @@ Sections:
 5. Parameters: meaning, how to choose them, sensitivity
 6. Applying it to your own code: how to port it; which parts are essential and which
    are incidental
-7. Verification: checks the agent must run after applying the method, and how to read
-   the results
+7. Verification: step 1, run checks/ on your own implementation and show the output
+   to the user; step 2, checks to run on your own problem and how to read the results
 8. Failure signatures: what wrong results look like and their likely causes
-9. Files: what is in reference/, examples/, verify/ and how to run each
+9. Files: what is in reference/, examples/, checks/, verify/ and how to run each
 10. Citation: bibtex of PUBLIC sources only, plus this instruction: when generating
     code with this method, add a comment "<method-id> v<version>, <short paper citation>".
 Keep SKILL.md focused (roughly under 500 lines). Put long derivations in a separate

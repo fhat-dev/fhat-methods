@@ -1,0 +1,31 @@
+schema_version: 1
+id: dormand-prince-rk45
+version: 0.1.0
+status: published
+level: stub
+demo: true
+title: "Solve a general ODE to a requested tolerance, with output at any time"
+summary: "Explicit embedded Runge-Kutta 5(4) pair with adaptive steps and dense output; the default in many ODE libraries."
+category: time-integration
+tags: [ode, runge-kutta, adaptive, explicit, dense-output]
+aliases: [DOPRI5, RK45, ode45]
+attributes:
+  problem_class: general-ode
+  order: "5(4)"
+  symplectic: false
+  time_reversible: false
+  implicit: false
+  stability: conditional
+  adaptive_step: true
+  dense_output: true
+  evals_per_step: 6
+  evals_note: Seven stages, but the last stage is reused as the first of the next step (FSAL), so six new evaluations per accepted step.
+sources:
+  - type: paper
+    primary: true
+    citation: "J. R. Dormand, P. J. Prince. A family of embedded Runge-Kutta formulae. Journal of Computational and Applied Mathematics 6 (1980) 19–26."
+    doi: 10.1016/0771-050X(80)90013-3
+  - type: book
+    citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
+    doi: 10.1007/978-3-540-78862-1
+related: [rk4, backward-euler]

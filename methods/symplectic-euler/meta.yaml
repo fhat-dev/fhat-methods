@@ -1,0 +1,27 @@
+schema_version: 1
+id: symplectic-euler
+version: 0.1.0
+status: published
+level: stub
+demo: true
+title: "Cheapest structure-preserving step for conservative mechanical systems"
+summary: "First-order explicit symplectic method for separable Hamiltonians; one force evaluation per step; bounded energy error."
+category: time-integration
+tags: [ode, hamiltonian, symplectic, explicit]
+aliases: [semi-implicit Euler, Euler-Cromer]
+attributes:
+  problem_class: separable-hamiltonian
+  order: 1
+  symplectic: true
+  time_reversible: false
+  implicit: false
+  stability: conditional
+  adaptive_step: false
+  dense_output: false
+  evals_per_step: 1
+sources:
+  - type: book
+    primary: true
+    citation: "E. Hairer, C. Lubich, G. Wanner. Geometric Numerical Integration, 2nd ed. Springer, 2006."
+    doi: 10.1007/3-540-30666-8
+related: [stormer-verlet, explicit-euler]

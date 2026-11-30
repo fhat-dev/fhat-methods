@@ -1,0 +1,30 @@
+schema_version: 1
+id: yoshida4
+version: 0.1.0
+status: published
+level: stub
+demo: true
+title: "Higher-accuracy long-time simulation of conservative mechanical systems"
+summary: "Fourth-order explicit symplectic method: three Störmer-Verlet substeps with tuned weights; three force evaluations per step."
+category: time-integration
+tags: [ode, hamiltonian, symplectic, composition, explicit]
+aliases: [Forest-Ruth, triple jump, fourth-order composition]
+attributes:
+  problem_class: separable-hamiltonian
+  order: 4
+  symplectic: true
+  time_reversible: true
+  implicit: false
+  stability: conditional
+  adaptive_step: false
+  dense_output: false
+  evals_per_step: 3
+sources:
+  - type: paper
+    primary: true
+    citation: "H. Yoshida. Construction of higher order symplectic integrators. Physics Letters A 150 (1990) 262–268."
+    doi: 10.1016/0375-9601(90)90092-3
+  - type: paper
+    citation: "E. Forest, R. D. Ruth. Fourth-order symplectic integration. Physica D 43 (1990) 105–117."
+    doi: 10.1016/0167-2789(90)90019-L
+related: [stormer-verlet]

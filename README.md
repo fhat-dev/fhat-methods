@@ -6,7 +6,7 @@ Each method is a folder with:
 
 - `SKILL.md`: what problem it solves, when to use it, when **not** to use it and what to use instead, the algorithm, how to port it into your code, how to verify the result, and what failure looks like;
 - `meta.yaml`: structured metadata (category, attributes such as order or stability, sources, evidence);
-- for complete skills, a minimal reference implementation, small examples, and verification scripts.
+- for complete skills, a minimal reference implementation, small examples, `checks/` to check **your own** implementation after porting, and `verify/`, the evidence that the claims in `SKILL.md` hold.
 
 The browsable site and an MCP server for agents are at [fhat.dev](https://fhat.dev).
 
@@ -24,10 +24,24 @@ When you use a method in published work, cite the sources listed in its `meta.ya
 
 ```
 methods/<id>/    one method per folder
+schema/          JSON Schema for meta.yaml
+templates/       blank SKILL.md and meta.yaml
 prompts/         prompt for drafting a skill from a paper with a coding agent
+scripts/         checks run on every pull request
+tests/           self-tests of the checks
 ```
 
-Further folders (format schema, templates, checks) will be added as the repository takes shape.
+## Checks
+
+Requires Node.js 20 or newer and [uv](https://docs.astral.sh/uv/).
+
+```sh
+npm ci
+npm run check    # meta.yaml against the schema, SKILL.md front matter and sections, cross references
+npm run scan     # network, processes, file writes, large or binary files, instruction-override phrases
+npm test         # self-tests of the two checks above
+npm run verify   # run every full skill's examples and verification offline
+```
 
 ## Contributing
 

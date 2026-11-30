@@ -1,0 +1,5 @@
+Kepler orbit, e = 0.5, h = T/200, 100 periods
+max relative energy error, first 10 periods: 2.69e-03
+max relative energy error, last 10 periods:  2.69e-03
+max angular momentum change:                 below 1e-12
+distance from start after 100 periods:       1.949 (exact: 0; phase error grows linearly)

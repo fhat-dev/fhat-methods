@@ -1,0 +1,233 @@
+{
+ "format": 1,
+ "method": "stormer-verlet",
+ "version": "0.1.0",
+ "interface": "integrate(q0, p0, h, n_steps, mass, force, scheme) -> (q, p): advance n_steps fixed steps of size h (h may be negative) with scheme 'kdk' (velocity Verlet) or 'dkd' (position Verlet) and return the final state. p is canonical momentum, p_i = mass_i * v_i; force(q) returns F(q).",
+ "comparison": "Pass when every component of q and p differs from expected by at most tol (absolute).",
+ "problems": {
+  "harmonic": {
+   "description": "One coordinate, F(q) = -k*q",
+   "force": "F_i(q) = -k_i * q_i",
+   "k": [
+    1.0
+   ],
+   "mass": [
+    1.0
+   ]
+  },
+  "two-mass": {
+   "description": "Two uncoupled springs with different masses (catches mixing up momentum and velocity)",
+   "force": "F_i(q) = -k_i * q_i",
+   "k": [
+    2.0,
+    8.0
+   ],
+   "mass": [
+    2.0,
+    0.5
+   ]
+  },
+  "kepler": {
+   "description": "Planar Kepler problem, nonlinear force",
+   "force": "F(q) = -q / |q|^3",
+   "mass": [
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "cases": [
+  {
+   "problem": "harmonic",
+   "scheme": "kdk",
+   "q0": [
+    1.0
+   ],
+   "p0": [
+    0.0
+   ],
+   "h": 0.1,
+   "n_steps": 20,
+   "expected": {
+    "q": [
+     -0.4169052932306786
+    ],
+    "p": [
+     -0.9078130322566708
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "two-mass",
+   "scheme": "kdk",
+   "q0": [
+    1.0,
+    -0.5
+   ],
+   "p0": [
+    0.3,
+    0.2
+   ],
+   "h": 0.05,
+   "n_steps": 40,
+   "expected": {
+    "q": [
+     -0.2799120757187732,
+     0.17859834604890792
+    ],
+    "p": [
+     -1.942753920699316,
+     0.9506242254028849
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "kepler",
+   "scheme": "kdk",
+   "q0": [
+    0.5,
+    0.0
+   ],
+   "p0": [
+    0.0,
+    1.7320508075688772
+   ],
+   "h": 0.031415926535897934,
+   "n_steps": 50,
+   "expected": {
+    "q": [
+     -0.9349294466446658,
+     0.7839555441117377
+    ],
+    "p": [
+     -0.740757091339989,
+     -0.30516182393472546
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "kepler",
+   "scheme": "kdk",
+   "q0": [
+    0.5,
+    0.0
+   ],
+   "p0": [
+    0.0,
+    1.7320508075688772
+   ],
+   "h": -0.031415926535897934,
+   "n_steps": 50,
+   "expected": {
+    "q": [
+     -0.9349294466446658,
+     -0.7839555441117377
+    ],
+    "p": [
+     0.740757091339989,
+     -0.30516182393472546
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "harmonic",
+   "scheme": "dkd",
+   "q0": [
+    1.0
+   ],
+   "p0": [
+    0.0
+   ],
+   "h": 0.1,
+   "n_steps": 20,
+   "expected": {
+    "q": [
+     -0.41690529323067876
+    ],
+    "p": [
+     -0.9100882528888928
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "two-mass",
+   "scheme": "dkd",
+   "q0": [
+    1.0,
+    -0.5
+   ],
+   "p0": [
+    0.3,
+    0.2
+   ],
+   "h": 0.05,
+   "n_steps": 40,
+   "expected": {
+    "q": [
+     -0.27999734087005707,
+     0.17760605132675003
+    ],
+    "p": [
+     -1.9438907893830977,
+     0.9605471726244613
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "kepler",
+   "scheme": "dkd",
+   "q0": [
+    0.5,
+    0.0
+   ],
+   "p0": [
+    0.0,
+    1.7320508075688772
+   ],
+   "h": 0.031415926535897934,
+   "n_steps": 50,
+   "expected": {
+    "q": [
+     -0.9339961157464748,
+     0.7820973408118945
+    ],
+    "p": [
+     -0.7401540845426904,
+     -0.3074454568186696
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "kepler",
+   "scheme": "dkd",
+   "q0": [
+    0.5,
+    0.0
+   ],
+   "p0": [
+    0.0,
+    1.7320508075688772
+   ],
+   "h": -0.031415926535897934,
+   "n_steps": 50,
+   "expected": {
+    "q": [
+     -0.9339961157464748,
+     -0.7820973408118945
+    ],
+    "p": [
+     0.7401540845426904,
+     -0.3074454568186696
+    ]
+   },
+   "tol": 1e-12
+  }
+ ]
+}

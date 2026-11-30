@@ -10,6 +10,7 @@ A method is accepted when it has:
 2. **Evidence that it works**: verification scripts that check the method's claims (for example convergence order, conservation, or reproduction of a reported number), listed under `evidence` in `meta.yaml`, that run offline in seconds to minutes on a CPU.
 3. **Applicability conditions**: `SKILL.md` must state when to use the method, when not to use it and what to use instead, and what failure looks like.
 4. **A minimal reference implementation** that runs on its own, without your original research codebase.
+5. **Checks for users' implementations** in `checks/`: fixed cases in `checks/cases.json` that any language can run, and `checks/check_port.py`, which runs them and the method's key property checks on a user's Python function. A verification script must show that the cases catch typical porting mistakes. For methods with training or randomness, use component-level cases, such as a loss value and its gradient for a tiny fixed model and input. See `methods/stormer-verlet/` for an example.
 
 ## Process
 

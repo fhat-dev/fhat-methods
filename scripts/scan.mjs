@@ -1,0 +1,75 @@
+// Static scan of method folders for things a skill must not do or contain.
+// Other people's agents read SKILL.md and run the scripts, so this is a first
+// line of defence; it does not replace human review.
+// Usage: node scripts/scan.mjs [root]
+import { readFileSync, statSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { ROOT, methodDirs, listFiles, report } from './lib.mjs';
+
+const MAX_FILE = 256 * 1024;
+const MAX_METHOD = 2 * 1024 * 1024;
+const ALLOWED_EXT = new Set(['.md', '.yaml', '.yml', '.py', '.txt', '.json', '.csv']);
+
+// Python code that touches the network, starts processes, loads native code,
+// executes dynamic code, deserializes untrusted data, or writes/deletes files.
+const PY_RULES = [
+  [/^\s*(?:import|from)\s+(socket|ssl|urllib|http|requests|httpx|aiohttp|ftplib|smtplib|telnetlib|xmlrpc|webbrowser)\b/m, 'network module'],
+  [/^\s*(?:import|from)\s+(subprocess|multiprocessing|pty|ctypes|cffi)\b/m, 'process or native-code module'],
+  [/^\s*(?:import|from)\s+(shutil|tempfile|pickle|marshal|shelve|importlib)\b/m, 'file-system, deserialization or import machinery'],
+  [/\bos\.(system|popen|spawn\w*|exec\w*|fork|kill|remove|unlink|rmdir|removedirs|makedirs|mkdir|rename|replace|chmod|chown|symlink|link|putenv|environ)\b/, 'os call that runs processes, changes files or reads the environment'],
+  [/(?<![\w.])(eval|exec|compile|__import__)\s*\(/, 'dynamic code execution'],
+  [/\bopen\s*\([^)]*,\s*(?:mode\s*=\s*)?['"][rbt]*[wax+][rwxabt+]*['"]/, 'open() for writing'],
+  [/\.(write_text|write_bytes|unlink|rmdir|mkdir|touch|rename|replace|symlink_to)\s*\(/, 'pathlib call that changes files'],
+];
+
+// Phrases that try to steer an agent beyond the method.
+const TEXT_RULES = [
+  [/ignore (all |any )?(previous|prior|above) instructions/i, 'instruction-override phrase'],
+  [/disregard (the |your )?(system|previous) (prompt|instructions)/i, 'instruction-override phrase'],
+  [/\b(curl|wget)\s+\S*https?:/i, 'download command'],
+];
+
+// Worth a reviewer's look, but sometimes legitimate.
+const TEXT_WARN = [
+  [/\b(pip|uv pip|npm|pnpm|brew|conda)\s+install\b/i, 'install command; skills should pin dependencies with PEP 723 instead'],
+];
+
+const URL_ALLOW = [/^https:\/\/doi\.org\//, /^https:\/\/arxiv\.org\//, /^https:\/\/fhat\.dev(\/|$)/, /^https:\/\/github\.com\/fhat-dev\//, /^https:\/\/agentskills\.io(\/|$)/, /^https:\/\/peps\.python\.org\//, /^https:\/\/docs\.astral\.sh\/uv\//];
+
+export function scanMethods(root = ROOT) {
+  const errors = [];
+  const warnings = [];
+  for (const { id, dir } of methodDirs(root)) {
+    let total = 0;
+    for (const rel of listFiles(dir)) {
+      const where = `${id}/${rel}`;
+      const size = statSync(join(dir, rel)).size;
+      total += size;
+      if (size > MAX_FILE) errors.push(`${where}: ${size} bytes; at most ${MAX_FILE}`);
+      const ext = extname(rel).toLowerCase();
+      if (!ALLOWED_EXT.has(ext)) { errors.push(`${where}: file type "${ext || '(none)'}" is not allowed`); continue; }
+      const text = readFileSync(join(dir, rel), 'utf8');
+      if (text.includes('\u0000')) errors.push(`${where}: binary content`);
+      if (ext === '.py') {
+        for (const [re, what] of PY_RULES) if (re.test(text)) errors.push(`${where}: ${what} (${re.exec(text)[0].trim()})`);
+      }
+      if (ext === '.md' || ext === '.yaml' || ext === '.yml' || ext === '.txt') {
+        for (const [re, what] of TEXT_RULES) if (re.test(text)) errors.push(`${where}: ${what} (${re.exec(text)[0].trim()})`);
+        for (const [re, what] of TEXT_WARN) if (re.test(text)) warnings.push(`${where}: ${what}`);
+      }
+      if (ext === '.md') {
+        for (const url of text.match(/https?:\/\/[^\s)>\]"']+/g) ?? []) {
+          if (!URL_ALLOW.some((re) => re.test(url))) warnings.push(`${where}: link to ${url} needs a reviewer's look`);
+        }
+      }
+    }
+    if (total > MAX_METHOD) errors.push(`${id}: ${total} bytes in total; at most ${MAX_METHOD}`);
+  }
+  return { errors, warnings };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { errors, warnings } = scanMethods(process.argv[2] ?? ROOT);
+  report('scan', errors, warnings);
+}

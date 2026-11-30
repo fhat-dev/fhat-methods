@@ -1,0 +1,27 @@
+schema_version: 1
+id: rk4
+version: 0.1.0
+status: published
+level: stub
+demo: true
+title: "Accurate short-to-medium runs for smooth, non-stiff ODEs"
+summary: "Classical fourth-order Runge-Kutta method; four evaluations per step; fixed step, no error control."
+category: time-integration
+tags: [ode, runge-kutta, explicit]
+aliases: [classical Runge-Kutta, RK4]
+attributes:
+  problem_class: general-ode
+  order: 4
+  symplectic: false
+  time_reversible: false
+  implicit: false
+  stability: conditional
+  adaptive_step: false
+  dense_output: false
+  evals_per_step: 4
+sources:
+  - type: book
+    primary: true
+    citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
+    doi: 10.1007/978-3-540-78862-1
+related: [explicit-midpoint, dormand-prince-rk45, yoshida4]

@@ -58,3 +58,42 @@ test('key facts and comparison columns come from the category file', () => {
   assert.deepEqual(keyFacts(ti, be.attributes['time-integration']), ['Order 1', 'Implicit', 'L-stable', 'nonlinear solve per step']);
   assert.deepEqual(compareColumns(ti).map(([label]) => label), ['Order', 'Symplectic', 'Reversible', 'Implicit', 'Stability', 'Adaptive', 'Evals / step']);
 });
+
+const ee = categories['error-estimation'];
+
+test('no candidates: no decisive unknowns are reported (questions that change nothing)', () => {
+  const r = selectMethods(ee, methods, { runs: 'one' });
+  assert.equal(r.none_fit, true);
+  assert.deepEqual(r.decisive_unknowns, []);
+  assert.ok(r.outside_library.some((n) => /single run/i.test(n.problem)));
+});
+
+test('when nothing favours any candidate, the guide\'s default order decides and confidence says so', () => {
+  const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian' });
+  assert.equal(r.candidates[0].id, 'stormer-verlet');
+  assert.equal(r.confidence, 'no-signal');
+  assert.notEqual(selectMethods(ti, methods, {}).candidates[0].id, 'explicit-euler');
+});
+
+test('confidence is clear when one candidate wins on conditions', () => {
+  assert.equal(selectMethods(ti, methods, { structure: 'general', stiff: 'decaying' }).confidence, 'clear');
+});
+
+test('stochastic dynamics are outside the library: no candidates, alternative given', () => {
+  const r = selectMethods(ti, methods, { structure: 'stochastic-or-thermostatted' });
+  assert.equal(r.none_fit, true);
+  assert.ok(r.outside_library.some((n) => /Langevin/.test(n.problem) && /BAOAB/.test(n.instead)));
+});
+
+test('stiff with high accuracy: not_covered is flagged even though a fallback remains', () => {
+  const r = selectMethods(ti, methods, { structure: 'general', stiff: 'decaying', accuracy: 'high' });
+  assert.ok(r.outside_library.some((n) => /BDF/.test(n.instead)));
+  assert.equal(r.candidates[0].id, 'backward-euler');
+});
+
+test('incompatible answers are rejected, and never offered as decisive outcomes', () => {
+  assert.throws(() => selectMethods(ti, methods, { structure: 'separable-hamiltonian', stiff: 'decaying' }), /inconsistent answers/);
+  const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian' });
+  const stiff = r.decisive_unknowns.find((d) => d.feature === 'stiff');
+  assert.ok(!stiff || !stiff.outcomes.some((o) => o.value === 'decaying'));
+});

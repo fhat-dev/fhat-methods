@@ -22,6 +22,7 @@ features:
 
   - id: runs
     question: "Do you have, or can you compute, results at several step sizes or grid spacings?"
+    help: "Answer several if you can add runs at coarser resolution: they cost much less than the finest run and are enough for Richardson extrapolation."
     values:
       - { id: one, label: "Only one run", meaning: "Repeating the computation is not possible or too expensive." }
       - { id: several, label: "Two or more", meaning: "For example h, h/2 and h/4." }
@@ -50,8 +51,17 @@ guide: |
   single run, with non-smooth or chaotic results, or when rounding error dominates, and it
   does not tell you where in the domain the error is large.
 
+  It estimates discretization error only: not modelling error (for example a turbulence
+  model), incomplete iterative convergence, or the statistical error of time averages.
+  For grid-convergence studies, the Grid Convergence Index (GCI), built on Richardson
+  extrapolation, is the usual way to report the result.
+
+default_order: [richardson-extrapolation]
+
 not_covered:
   - problem: A posteriori error estimators for finite elements
     instead: Residual-based or recovery-based estimators
+    when: [ { goal: [local-error-indicator] } ]
   - problem: Error estimate from a single run
-    instead: An embedded or adjoint-based estimator in the solver itself
+    instead: An embedded or adjoint-based estimator in the solver itself, or two extra coarser runs for Richardson extrapolation
+    when: [ { runs: [one] } ]

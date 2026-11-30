@@ -21,7 +21,8 @@ Uses the slope at the midpoint between the old and new state: $y_{n+1} = y_n + h
 
 | Situation | Use instead |
 | --- | --- |
-| Separable Hamiltonian with cheap forces | `stormer-verlet` (explicit, no nonlinear solve) |
+| Separable Hamiltonian that is not stiff (you resolve the fastest motion) | `stormer-verlet` (explicit, one force evaluation per step, no nonlinear solve) |
+| Expensive forces | `stormer-verlet` if the problem is not stiff; each implicit step needs several force evaluations |
 | Stiff dissipative problem where fast modes should be damped | `backward-euler` (L-stable); implicit midpoint does not damp them |
 | General non-stiff ODE where accuracy matters more than structure | `dormand-prince-rk45` |
 

@@ -48,6 +48,22 @@ export function loadCategories(root = ROOT) {
       }
     }
     if (!Array.isArray(c.not_covered) || c.not_covered.some((n) => typeof n?.problem !== 'string' || typeof n?.instead !== 'string')) err('needs a not_covered list of { problem, instead }');
+    // Feature-value sets used by incompatible and not_covered[].when.
+    const checkSet = (set, where) => {
+      if (!set || typeof set !== 'object' || !Object.keys(set).length) { err(`${where}: needs at least one feature`); return; }
+      for (const [fid, values] of Object.entries(set)) {
+        const f = (c.features ?? []).find((x) => x.id === fid);
+        if (!f) err(`${where}: unknown feature "${fid}"`);
+        else if (!Array.isArray(values) || !values.length || values.some((v) => !f.values.some((x) => x.id === v))) err(`${where}: "${fid}" needs a list of its values`);
+      }
+    };
+    (c.incompatible ?? []).forEach((set, i) => checkSet(set, `incompatible[${i}]`));
+    (c.not_covered ?? []).forEach((n, i) => {
+      (n.when ?? []).forEach((set, j) => checkSet(set, `not_covered[${i}].when[${j}]`));
+      if (n.exclusive !== undefined && typeof n.exclusive !== 'boolean') err(`not_covered[${i}].exclusive must be true or false`);
+      if (n.exclusive && !(n.when ?? []).length) err(`not_covered[${i}]: exclusive needs when conditions`);
+    });
+    if (c.default_order !== undefined && (!Array.isArray(c.default_order) || new Set(c.default_order).size !== c.default_order.length)) err('default_order must be a list of distinct method ids');
     categories[id] = c;
   }
   return { categories, errors };
@@ -150,6 +166,14 @@ export function checkMethods(root = ROOT) {
       err('stub has code folders; set level: full or remove them');
     }
   }
+  for (const [cid, c] of Object.entries(categories)) {
+    for (const mid of c.default_order ?? []) {
+      const m = loaded.find((x) => x.id === mid);
+      if (!m) errors.push(`categories/${cid}.yaml: default_order lists unknown method "${mid}"`);
+      else if (!(m.categories ?? []).includes(cid)) errors.push(`categories/${cid}.yaml: default_order lists "${mid}", which is not in this category`);
+    }
+  }
+
   // Selection tests: every example, run through the same rules the MCP server uses.
   for (const m of loaded) {
     for (const [i, x] of (m.examples ?? []).entries()) {

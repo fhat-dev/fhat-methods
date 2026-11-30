@@ -20,8 +20,14 @@ attributes:
   - { id: evals_per_step, label: Evals / step, type: count, nullable: true, null_label: solver, fact: "{} evaluations / step", fact_one: "1 evaluation / step", fact_null: nonlinear solve per step }
   - { id: evals_note, label: Evaluation note, type: text, required: false, compare: false }
 
-# Ties in find_methods are broken by this attribute (smaller first; null last), then by name.
+# find_methods ranks by matched good_for conditions; equal scores follow default_order
+# (the preference of the guide below), then tie_break (smaller first; null last), then name.
+default_order: [stormer-verlet, yoshida4, implicit-midpoint, dormand-prince-rk45, backward-euler, rk4, explicit-midpoint, symplectic-euler, explicit-euler]
 tie_break: evals_per_step
+
+# Answer combinations that cannot occur together; find_methods rejects them.
+incompatible:
+  - { structure: [separable-hamiltonian, nonseparable-hamiltonian], stiff: [decaying] }
 
 features:
   - id: structure
@@ -29,8 +35,9 @@ features:
     help: >-
       Decide from the equations of motion. Mechanical systems where forces come from a
       potential that depends on positions only, with constant masses, are separable
-      Hamiltonian. Anything with friction, drag, damping, forcing or thermostats is
-      dissipative or driven.
+      Hamiltonian. Anything with friction, drag, damping or deterministic forcing is
+      dissipative or driven. Langevin dynamics, thermostats and other random or
+      temperature-controlled dynamics are stochastic or thermostatted.
     values:
       - id: separable-hamiltonian
         label: Conservative mechanics, position-dependent forces
@@ -40,19 +47,24 @@ features:
         meaning: "A Hamiltonian H(q, p) that does not split into kinetic plus potential energy: position-dependent mass, rigid bodies, some field models."
       - id: dissipative-or-driven
         label: Damping, friction or forcing
-        meaning: "Energy is lost or injected on purpose: drag, damping, velocity-dependent or time-dependent forces, thermostats."
+        meaning: "Energy is lost or injected deterministically: drag, damping, velocity-dependent or time-dependent forces."
+      - id: stochastic-or-thermostatted
+        label: Stochastic or thermostatted
+        meaning: "Random forces or temperature control: Langevin or Brownian dynamics, Nosé-Hoover and other thermostats, sampling at a temperature."
       - id: general
         label: Other ODE without special structure
         meaning: "y' = f(t, y) with no conservation law to respect: reaction kinetics, population models, control systems, semi-discretized PDEs."
 
   - id: stiff
-    question: "Does the system have components much faster than the behaviour you care about?"
+    question: "Are there fast components you do NOT need to follow, which would force a much smaller step than you want?"
     help: >-
-      Stiff means an explicit method would need a step far smaller than the time scale of
-      interest just to stay stable: rate constants spanning orders of magnitude, fast
-      relaxation, diffusion on a fine grid, very stiff springs. Fast components that decay
-      are dissipative stiffness; fast oscillations you do not need to resolve are oscillatory
-      stiffness.
+      Answer yes only if you want steps much larger than the fastest time scale and do not
+      need that fast motion in detail: rate constants spanning orders of magnitude, fast
+      relaxation, diffusion on a fine grid, very stiff springs you want to step over. If you
+      resolve the fastest motion with your step anyway, answer no. For example, ordinary
+      molecular dynamics that resolves bond vibrations (about 0.5-2 fs steps) is not stiff in
+      this sense. Fast components that decay are dissipative stiffness; fast oscillations you
+      step over are oscillatory stiffness.
     values:
       - { id: "no", label: "No", meaning: "All time scales of interest are comparable to the step you would like to take." }
       - { id: decaying, label: "Yes, fast components that decay", meaning: "Fast transients die out; you care about the slow evolution (chemical kinetics, diffusion, relaxation)." }
@@ -70,8 +82,8 @@ features:
     help: "Relative error of the quantities you report. Use the user's tolerance if given."
     values:
       - { id: low, label: "Rough (about 1e-2) or qualitative", meaning: "Pictures, trends, teaching, a first look." }
-      - { id: moderate, label: "Moderate (about 1e-3 to 1e-6)", meaning: "Typical engineering and simulation work." }
-      - { id: high, label: "High (1e-7 or better)", meaning: "Reference solutions, sensitive comparisons, validation." }
+      - { id: moderate, label: "Moderate (1e-3 down to 1e-6)", meaning: "Typical engineering and simulation work; 1e-6 counts as moderate." }
+      - { id: high, label: "High (tighter than 1e-6)", meaning: "Reference solutions, sensitive comparisons, validation." }
 
   - id: output
     question: "When do you need results?"
@@ -131,9 +143,19 @@ guide: |
 not_covered:
   - problem: Holonomic constraints, such as fixed bond lengths or rigid molecules
     instead: Constrained integrators such as RATTLE, SHAKE or SETTLE
+    when: [ { constraints: ["yes"] } ]
+    exclusive: true
+  - problem: Stochastic or thermostatted dynamics (Langevin, Brownian, Nosé-Hoover)
+    instead: Splitting methods designed for those equations, such as BAOAB for Langevin dynamics
+    when: [ { structure: [stochastic-or-thermostatted] } ]
+    exclusive: true
   - problem: Stiff problems that need high accuracy or adaptive steps
     instead: BDF or Radau IIA methods, for example in SUNDIALS CVODE or SciPy solve_ivp
+    when: [ { stiff: [decaying, oscillating], accuracy: [high] }, { stiff: [decaying, oscillating], step_control: [tolerance] } ]
+  - problem: Long runs of weakly damped mechanical systems where the structure should be kept
+    instead: Conformal symplectic or splitting methods for damped Hamiltonian systems
+    when: [ { structure: [dissipative-or-driven], long_time: ["yes"] } ]
+  - problem: Larger steps for molecular dynamics with fast and slow forces
+    instead: Multiple time stepping (RESPA), constraining bonds to hydrogen, or hydrogen mass repartitioning
   - problem: Close encounters and highly eccentric orbits with a fixed step
     instead: Regularization or adaptive time transformations; Wisdom-Holman splitting for near-Keplerian systems
-  - problem: Stochastic or thermostatted dynamics (Langevin, Nosé-Hoover)
-    instead: Splitting methods designed for those equations

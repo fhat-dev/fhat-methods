@@ -146,8 +146,8 @@ guide: |
      already trust, classical RK4 gives high accuracy per unit of work. Explicit Euler and
      the explicit midpoint rule are for teaching and quick checks.
 
-  Two cases are not covered here: constraints (use RATTLE or SHAKE) and stiff problems
-  that need high accuracy (use BDF or Radau IIA solvers); see not_covered.
+  Two cases are outside this library for now: constraints (use RATTLE or SHAKE) and
+  stiff problems that need high accuracy (use BDF or Radau IIA solvers).
 
 not_covered:
   - problem: Holonomic constraints, such as fixed bond lengths or rigid molecules

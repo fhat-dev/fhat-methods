@@ -24,7 +24,9 @@ Non-Python implementations: use checks/cases.json directly. Run each case with
 your code and compare q and p with "expected" within "tol".
 
 Checks: the fixed cases in cases.json, convergence order 2, bounded energy over
-1,000 periods, and returning to the start after integrating with -h.
+1,000 periods (unit mass) and with different masses, and returning to the start
+after integrating with -h. Keep this file and cases.json in the same folder, and run
+it from the directory that contains port_adapter.py.
 """
 
 import json
@@ -95,6 +97,21 @@ def run_checks(integrate, schemes=("kdk", "dkd"), out=print):
             energies.append(abs(0.5 * (p[0] ** 2 + q[0] ** 2) - 0.5))
         first, last = max(energies[:100]), max(energies[-100:])
         verdict(last <= 1.5 * first + 1e-12 and last < h * h / 4, f"{scheme}: energy error over 1,000 periods {first:.2e} -> {last:.2e} (must not grow)")
+
+        # 3b. Energy also stays bounded with different masses (catches momentum used as velocity).
+        k2, m2 = CASES["problems"]["two-mass"]["k"], CASES["problems"]["two-mass"]["mass"]
+
+        def energy2(q, p):
+            return sum(pi * pi / (2 * mi) for pi, mi in zip(p, m2)) + sum(0.5 * ki * qi * qi for ki, qi in zip(k2, q))
+
+        q, p = [1.0, -0.5], [0.3, 0.2]
+        e0 = energy2(q, p)
+        errs2 = []
+        for _ in range(400):
+            q, p = _final(integrate, "two-mass", q, p, 0.02, 50, scheme)
+            errs2.append(abs(energy2(q, p) - e0) / e0)
+        first2, last2 = max(errs2[:40]), max(errs2[-40:])
+        verdict(last2 <= 1.5 * first2 + 1e-12 and last2 < 1e-2, f"{scheme}: energy error with masses {m2}: {first2:.2e} -> {last2:.2e} (must stay small and not grow)")
 
         # 4. Integrating forward and then with -h returns to the start.
         kepler = next(c for c in CASES["cases"] if c["problem"] == "kepler")

@@ -1,7 +1,7 @@
 {
  "format": 1,
  "method": "stormer-verlet",
- "version": "0.1.0",
+ "version": "0.1.1",
  "interface": "integrate(q0, p0, h, n_steps, mass, force, scheme) -> (q, p): advance n_steps fixed steps of size h (h may be negative) with scheme 'kdk' (velocity Verlet) or 'dkd' (position Verlet) and return the final state. p is canonical momentum, p_i = mass_i * v_i; force(q) returns F(q).",
  "comparison": "Pass when every component of q and p differs from expected by at most tol (absolute).",
  "problems": {

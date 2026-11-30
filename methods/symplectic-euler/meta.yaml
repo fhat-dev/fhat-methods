@@ -1,10 +1,10 @@
 schema_version: 1
 id: symplectic-euler
-version: 0.1.0
+version: 0.1.1
 status: published
 level: stub
 demo: true
-title: "Cheapest structure-preserving step for conservative mechanical systems"
+title: "First-order structure-preserving step for conservative mechanical systems"
 summary: "First-order explicit symplectic method for separable Hamiltonians; one force evaluation per step; bounded energy error."
 category: time-integration
 tags: [ode, hamiltonian, symplectic, explicit]

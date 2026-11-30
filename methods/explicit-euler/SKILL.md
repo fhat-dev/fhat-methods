@@ -20,6 +20,7 @@ Takes the slope at the start of the step and follows it: $y_{n+1} = y_n + h\, f(
 
 | Situation | Use instead |
 | --- | --- |
+| A little more accuracy for one extra evaluation per step | `explicit-midpoint` (second order) |
 | You need accuracy at reasonable cost | `rk4` (fixed step) or `dormand-prince-rk45` (error control) |
 | Conservative mechanical system or long runs: energy grows steadily | `stormer-verlet` or `symplectic-euler` |
 | Stiff problem: the step must be tiny to stay stable | `backward-euler` or `implicit-midpoint` |

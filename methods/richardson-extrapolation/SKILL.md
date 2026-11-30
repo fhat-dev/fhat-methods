@@ -9,7 +9,17 @@ description: "Estimate how accurate a computed result is, and make it more accur
 
 ## What it does
 
-If a quantity computed with step $h$ has error $A(h) - A = C h^p + O(h^{p+1})$, then two runs at $h$ and $h/2$ give an improved estimate $A \approx A(h/2) + \big(A(h/2) - A(h)\big)/(2^p - 1)$, and the correction term itself estimates the error of $A(h/2)$. With three runs at $h$, $h/2$, $h/4$, the observed order is $p \approx \log_2 \frac{A(h) - A(h/2)}{A(h/2) - A(h/4)}$.
+If a quantity computed with step $h$ has error $A(h) - A = C h^p + O(h^{p+1})$, then two runs at $h$ and $h/2$ give an improved estimate $A \approx A(h/2) + \big(A(h/2) - A(h)\big)/(2^p - 1)$, and the correction term itself estimates the error of $A(h/2)$. With three runs at $h$, $h/2$, $h/4$, the observed order is $p \approx \log_2 \frac{A(h) - A(h/2)}{A(h/2) - A(h/4)}$, so the order does not have to be known in advance.
+
+Mind the sign: the correction $\big(A(h/2) - A(h)\big)/(2^p - 1)$ moves the estimate further in the direction the results were already moving as $h$ shrank.
+
+**Worked example.** Results $A(h) = 1.0412$, $A(h/2) = 1.0103$, $A(h/4) = 1.0026$:
+
+- observed order: $p \approx \log_2 \frac{1.0412 - 1.0103}{1.0103 - 1.0026} = \log_2 \frac{0.0309}{0.0077} \approx 2.00$;
+- error of the best result: $\big(A(h/4) - A(h/2)\big)/(2^p - 1) = (1.0026 - 1.0103)/3 \approx -0.0026$, so $A(h/4)$ is about $0.0026$ too high;
+- improved estimate: $1.0026 + (-0.0026) \approx 1.0000$.
+
+Check: the results decrease as $h$ shrinks ($1.0412 \to 1.0103 \to 1.0026$), and the improved value continues that trend.
 
 ## When to use
 

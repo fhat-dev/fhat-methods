@@ -1,6 +1,6 @@
 schema_version: 1
 id: explicit-euler
-version: 0.1.0
+version: 0.1.1
 status: published
 level: stub
 demo: true

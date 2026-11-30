@@ -1,0 +1,21 @@
+# Categories of methods. Keys must match the `category` enum in schema/meta.schema.json.
+# `not_covered` lists problems inside the category that no method here handles yet,
+# so agents can tell the user plainly instead of forcing an unsuitable method.
+time-integration:
+  label: Time integration
+  description: "Advancing differential equations in time: from the simplest explicit step to structure-preserving and adaptive methods."
+  not_covered:
+    - problem: Holonomic constraints, such as fixed bond lengths or rigid molecules
+      instead: Constrained integrators such as RATTLE, SHAKE or SETTLE
+    - problem: Stiff problems that need high accuracy or adaptive steps
+      instead: BDF or Radau IIA methods, for example in SUNDIALS CVODE or SciPy solve_ivp
+    - problem: Close encounters and highly eccentric orbits with a fixed step
+      instead: Regularization or adaptive time transformations; Wisdom-Holman splitting for near-Keplerian systems
+    - problem: Stochastic or thermostatted dynamics (Langevin, Nosé-Hoover)
+      instead: Splitting methods designed for those equations
+error-estimation:
+  label: Error estimation
+  description: Checking how accurate a computed result is, and improving it.
+  not_covered:
+    - problem: A posteriori error estimators for finite elements
+      instead: Residual-based or recovery-based estimators

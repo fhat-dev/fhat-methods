@@ -67,19 +67,20 @@ Both forms are second order, symplectic and time-reversible. They are conjugate 
 - The force must be $-\nabla V$ for a single potential $V$, with consistent units. Check the sign: a wrong sign makes the system fly apart.
 - Evaluate the force **once per step** (reuse the force from the end of the previous KDK step). The force routine is usually the only expensive part.
 - `reference/stormer_verlet.py` shows the exact update order in a few lines; translate the arithmetic directly to NumPy, JAX, PyTorch, C++ or Fortran. Nothing else in the file is essential.
-- When you write code using this method, add the comment `stormer-verlet v0.1.0, Hairer, Lubich & Wanner (2006)`.
+- When you write code using this method, add the comment `stormer-verlet v0.1.1, Hairer, Lubich & Wanner (2006)`.
 
 ## 7. Verification
 
 **Step 1: check your implementation against this skill.** Do this after porting and before using the results. Show the output to the user.
 
-- Python: create `port_adapter.py` in your working directory with `SCHEMES = ("kdk",)` (or the forms you implemented) and a function `integrate(q0, p0, h, n_steps, mass, force, scheme)` that calls your code and returns the final `(q, p)` with canonical momenta. Then run, with the Python environment in which your code works:
+- Get the files: put `checks/check_port.py` and `checks/cases.json` **in the same folder** (the script reads `cases.json` from beside itself). Through MCP, fetch both with `get_file`; or download and unpack the skill's zip.
+- Python: create `port_adapter.py` in your working directory with `SCHEMES = ("kdk",)` (or the forms you implemented) and a function `integrate(q0, p0, h, n_steps, mass, force, scheme)` that calls your code and returns the final `(q, p)` with canonical momenta. Then run it **from the directory that contains `port_adapter.py`**, with the Python environment in which your code works:
 
   ```sh
-  python <path-to-this-skill>/checks/check_port.py
+  python <folder-with-the-check-files>/check_port.py
   ```
 
-  It compares your results with fixed cases computed by the reference implementation (only rounding differences are allowed), and checks convergence order 2, bounded energy over 1,000 periods, and returning to the start after integrating with $-h$.
+  It compares your results with fixed cases computed by the reference implementation (only rounding differences are allowed), and checks convergence order 2, bounded energy over 1,000 periods (unit mass) and on two springs with different masses, and returning to the start after integrating with $-h$.
 - Other languages: run each case in `checks/cases.json` with your code (problems, initial states, step sizes and step counts are given there) and compare `q` and `p` with `expected` within `tol`.
 
 A failed fixed case almost always means a porting mistake: force sign, half versus full kicks, a missing kick, momentum used as velocity, or KDK and DKD mixed up.

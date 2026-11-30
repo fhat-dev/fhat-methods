@@ -24,6 +24,7 @@ When you use a method in published work, cite the sources listed in its `meta.ya
 
 ```
 methods/<id>/    one method per folder
+categories.yaml  categories, and the problems in each that no method covers yet
 schema/          JSON Schema for meta.yaml
 templates/       blank SKILL.md and meta.yaml
 prompts/         prompt for drafting a skill from a paper with a coding agent

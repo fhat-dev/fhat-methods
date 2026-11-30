@@ -84,6 +84,21 @@ export function checkMethods(root = ROOT) {
       err('stub has code folders; set level: full or remove them');
     }
   }
+  // categories.yaml: one entry per category in the schema, each with label, description and not_covered.
+  const catPath = join(root, 'categories.yaml');
+  if (!existsSync(catPath)) errors.push('categories.yaml is missing');
+  else {
+    const cats = readYaml(catPath) ?? {};
+    const allowed = schema.properties.category.enum;
+    for (const key of allowed) if (!cats[key]) errors.push(`categories.yaml: missing category "${key}"`);
+    for (const [key, c] of Object.entries(cats)) {
+      if (!allowed.includes(key)) errors.push(`categories.yaml: "${key}" is not in the schema's category enum`);
+      if (typeof c?.label !== 'string' || typeof c?.description !== 'string') errors.push(`categories.yaml: "${key}" needs label and description`);
+      if (!Array.isArray(c?.not_covered) || c.not_covered.some((n) => typeof n?.problem !== 'string' || typeof n?.instead !== 'string')) {
+        errors.push(`categories.yaml: "${key}" needs a not_covered list of { problem, instead }`);
+      }
+    }
+  }
   return { errors, count: methods.length };
 }
 

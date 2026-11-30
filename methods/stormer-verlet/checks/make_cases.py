@@ -47,6 +47,9 @@ def force_for(name):
     return lambda q: tuple(-ki * qi for ki, qi in zip(k, q))
 
 
+META = (Path(__file__).resolve().parent.parent / "meta.yaml").read_text()
+VERSION = next(line.split(":", 1)[1].strip() for line in META.splitlines() if line.startswith("version:"))
+
 E = 0.5
 KEPLER_Q0, KEPLER_P0 = [1.0 - E, 0.0], [0.0, math.sqrt((1.0 + E) / (1.0 - E))]
 SPECS = [
@@ -69,7 +72,7 @@ def build():
     return {
         "format": 1,
         "method": "stormer-verlet",
-        "version": "0.1.0",
+        "version": VERSION,
         "interface": (
             "integrate(q0, p0, h, n_steps, mass, force, scheme) -> (q, p): advance n_steps fixed steps of "
             "size h (h may be negative) with scheme 'kdk' (velocity Verlet) or 'dkd' (position Verlet) and "

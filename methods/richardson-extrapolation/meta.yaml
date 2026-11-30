@@ -1,6 +1,6 @@
 schema_version: 1
 id: richardson-extrapolation
-version: 0.1.0
+version: 0.1.1
 status: published
 level: stub
 demo: true
@@ -11,9 +11,9 @@ tags: [error-estimation, extrapolation, convergence, verification]
 aliases: [deferred approach to the limit]
 attributes:
   applies_to: Any approximation whose error has an asymptotic expansion in a step size h, such as ODE solvers, quadrature and finite differences.
-  needs_known_order: true
+  needs_known_order: false
   runs_needed: 2
-  runs_note: Two runs (for example h and h/2) if the order is known; three runs to estimate the order as well.
+  runs_note: Two runs (for example h and h/2) when the order p is known; three runs (h, h/2, h/4) estimate p as well, so the order need not be known in advance.
   outputs: [improved-estimate, error-estimate, observed-order]
 sources:
   - type: paper

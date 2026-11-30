@@ -1,6 +1,6 @@
 ---
 name: symplectic-euler
-description: "The cheapest structure-preserving time step for a conservative mechanical system with position-dependent forces (springs, pendulums, particles, orbits). Keeps the energy error bounded over long runs at one force evaluation per step, but is only first order. Also called semi-implicit Euler or Euler-Cromer. Usually Störmer-Verlet is the better choice at the same cost."
+description: "A first-order structure-preserving time step for a conservative mechanical system with position-dependent forces (springs, pendulums, particles, orbits). Keeps the energy error bounded over long runs at one force evaluation per step, but is only first order. Also called semi-implicit Euler or Euler-Cromer. Usually Störmer-Verlet is the better choice at the same cost."
 ---
 
 # Symplectic Euler
@@ -13,7 +13,7 @@ Updates momentum and position one after the other, using the newest value of eac
 
 ## When to use
 
-- Separable Hamiltonian systems (force depends on position only, constant masses) when you want the simplest possible structure-preserving step, for example in teaching or as a component of a splitting scheme.
+- Separable Hamiltonian systems (force depends on position only, constant masses) when a first-order structure-preserving step is enough, for example to show symplectic behaviour in teaching or as a component of a splitting scheme. For the simplest scheme of all, see `explicit-euler`.
 
 ## When not to use (and what to use instead)
 

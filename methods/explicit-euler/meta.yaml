@@ -1,6 +1,6 @@
 schema_version: 2
 id: explicit-euler
-version: 0.1.2
+version: 0.1.3
 status: published
 level: stub
 demo: true
@@ -37,6 +37,8 @@ applicability:
     good_for:
       purpose:
         - teaching-or-prototype
+      stiff:
+        - "no"
 examples:
   - category: time-integration
     problem: Show students how a first time-stepping loop works on a falling-object model.

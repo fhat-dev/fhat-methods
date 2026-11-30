@@ -1,6 +1,6 @@
 schema_version: 2
 id: explicit-midpoint
-version: 0.1.1
+version: 0.1.2
 status: published
 level: stub
 demo: true
@@ -37,6 +37,8 @@ applicability:
     good_for:
       accuracy:
         - low
+      stiff:
+        - "no"
 examples:
   - category: time-integration
     problem: A quick, rough look at a predator-prey model over a couple of cycles.

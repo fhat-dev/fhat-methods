@@ -133,3 +133,21 @@ test('a malformed excludes_when is rejected', () => {
   const bad = [{ ...methods.find((m) => m.id === 'rk4'), applicability: { 'time-integration': { excludes_when: [{ long_time: ['forever'] }] } } }];
   assert.throws(() => selectMethods(ti, bad, {}), /unknown value "forever"/);
 });
+
+test('fixed-step symplectic methods are excluded when adaptive steps are wanted', () => {
+  const r = selectMethods(ti, methods, { step_control: 'tolerance' });
+  for (const id of ['implicit-midpoint', 'symplectic-euler', 'stormer-verlet', 'yoshida4']) assert.ok(r.excluded.some((e) => e.id === id), id);
+});
+
+test('not stiff: implicit methods no longer tie with explicit ones', () => {
+  const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', stiff: 'no' });
+  assert.ok(!r.top_tier.includes('implicit-midpoint'), r.top_tier.join());
+});
+
+test('long conservative run with arbitrary output times or adaptive steps: outside the library', () => {
+  for (const extra of [{ output: 'arbitrary-times' }, { step_control: 'tolerance' }]) {
+    const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', ...extra });
+    assert.equal(r.none_fit, true, JSON.stringify(extra));
+    assert.ok(r.outside_library.some((n) => /symplectic method at a fixed step/i.test(n.instead)));
+  }
+});

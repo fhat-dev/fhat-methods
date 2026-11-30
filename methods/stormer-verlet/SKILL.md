@@ -67,7 +67,7 @@ Both forms are second order, symplectic and time-reversible. They are conjugate 
 - The force must be $-\nabla V$ for a single potential $V$, with consistent units. Check the sign: a wrong sign makes the system fly apart.
 - Evaluate the force **once per step** (reuse the force from the end of the previous KDK step). The force routine is usually the only expensive part.
 - `reference/stormer_verlet.py` shows the exact update order in a few lines; translate the arithmetic directly to NumPy, JAX, PyTorch, C++ or Fortran. Nothing else in the file is essential.
-- When you write code using this method, add the comment `stormer-verlet v0.1.3, Hairer, Lubich & Wanner (2006)`.
+- When you write code using this method, add the comment `stormer-verlet v0.1.4, Hairer, Lubich & Wanner (2006)`.
 
 ## 7. Verification
 

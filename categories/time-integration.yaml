@@ -152,6 +152,14 @@ not_covered:
   - problem: Stiff problems that need high accuracy or adaptive steps
     instead: BDF or Radau IIA methods, for example in SUNDIALS CVODE or SciPy solve_ivp
     when: [ { stiff: [decaying, oscillating], accuracy: [high] }, { stiff: [decaying, oscillating], step_control: [tolerance] } ]
+  - problem: Bounded energy over a long run of a conservative system, together with output at arbitrary times
+    instead: A symplectic method at a fixed step with interpolation between steps, or a step chosen so that the output times fall on the step grid
+    when: [ { structure: [separable-hamiltonian, nonseparable-hamiltonian], long_time: ["yes"], output: [arbitrary-times] } ]
+    exclusive: true
+  - problem: Adaptive steps in a long run of a conservative system
+    instead: A symplectic method at a fixed step chosen from a short convergence test, or a variable-step symplectic scheme through a time transformation (for example Sundman)
+    when: [ { structure: [separable-hamiltonian, nonseparable-hamiltonian], long_time: ["yes"], step_control: [tolerance] } ]
+    exclusive: true
   - problem: Long runs of weakly damped mechanical systems where the structure should be kept
     instead: Conformal symplectic or splitting methods for damped Hamiltonian systems
     when: [ { structure: [dissipative-or-driven], long_time: ["yes"] } ]

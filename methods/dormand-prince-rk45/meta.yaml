@@ -1,6 +1,6 @@
 schema_version: 2
 id: dormand-prince-rk45
-version: 0.1.1
+version: 0.1.2
 status: published
 level: stub
 demo: true
@@ -46,6 +46,14 @@ applicability:
       structure:
         - dissipative-or-driven
         - general
+      stiff:
+        - "no"
+    excludes_when:
+      - structure:
+          - separable-hamiltonian
+          - nonseparable-hamiltonian
+        long_time:
+          - "yes"
 examples:
   - category: time-integration
     problem: A forced Duffing oscillator compared against data recorded at uneven timestamps, with a set error tolerance.

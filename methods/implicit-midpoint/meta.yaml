@@ -1,6 +1,6 @@
 schema_version: 2
 id: implicit-midpoint
-version: 0.1.3
+version: 0.1.4
 status: published
 level: stub
 demo: true
@@ -36,6 +36,8 @@ applicability:
         - dissipative-or-driven
       output:
         - arbitrary-times
+      step_control:
+        - tolerance
     good_for:
       structure:
         - nonseparable-hamiltonian

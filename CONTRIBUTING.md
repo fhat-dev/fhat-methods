@@ -1,0 +1,32 @@
+# Contributing
+
+Thank you for your interest. During the current phase, **contributions are by invitation only**: we accept pull requests from collaborators we have agreed with in advance. If you would like to propose a method, open an issue first.
+
+## What we accept
+
+A method is accepted when it has:
+
+1. **A clear, public source**: a paper, preprint, book or established software, cited in `meta.yaml`. Unpublished work cannot be included until it is public.
+2. **Evidence that it works**: verification scripts that check the method's claims (for example convergence order, conservation, or reproduction of a reported number), listed under `evidence` in `meta.yaml`, that run offline in seconds to minutes on a CPU.
+3. **Applicability conditions**: `SKILL.md` must state when to use the method, when not to use it and what to use instead, and what failure looks like.
+4. **A minimal reference implementation** that runs on its own, without your original research codebase.
+
+## Process
+
+1. Open an issue describing the method, its source, and what the verification will show.
+2. Once we agree, open a pull request adding `methods/<id>/`.
+3. Automated checks will validate the format, run the examples and verification offline, and flag network access, subprocesses, file writes and large files. A maintainer reviews the code and, just as carefully, the text of `SKILL.md`, because other people's agents will read and follow it.
+4. Merging does not publish immediately. The site and MCP server are updated from reviewed versions.
+
+`prompts/skill-generation.md` can help you draft a skill from your paper and code. The draft must still be checked by the method's author.
+
+## Rules for code and text
+
+- No network access, downloads, install hooks, subprocesses, or writes outside a temporary directory.
+- Pin dependencies. For Python, use [PEP 723](https://peps.python.org/pep-0723/) inline metadata so each script runs with `uv run <script>`.
+- Write `SKILL.md` in your own words; do not copy text or figures from the paper.
+- `SKILL.md` must only describe and apply the method. It must not instruct agents to do anything else.
+
+## License and authorship
+
+By contributing, you agree that your code is released under the [MIT License](LICENSE) and your text under [CC BY 4.0](LICENSE-CONTENT), and you confirm that you have the right to release it (for code from a co-authored paper, ask your co-authors first). You will be listed as a maintainer of the method in `meta.yaml`.

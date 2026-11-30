@@ -1,25 +1,25 @@
-schema_version: 1
+schema_version: 2
 id: dormand-prince-rk45
-version: 0.1.0
+version: 0.1.1
 status: published
 level: stub
 demo: true
 title: "Solve a general ODE to a requested tolerance, with output at any time"
 summary: "Explicit embedded Runge-Kutta 5(4) pair with adaptive steps and dense output; the default in many ODE libraries."
-category: time-integration
-tags: [ode, runge-kutta, adaptive, explicit, dense-output]
-aliases: [DOPRI5, RK45, ode45]
+tags: [ ode, runge-kutta, adaptive, explicit, dense-output ]
+aliases: [ DOPRI5, RK45, ode45 ]
 attributes:
-  problem_class: general-ode
-  order: "5(4)"
-  symplectic: false
-  time_reversible: false
-  implicit: false
-  stability: conditional
-  adaptive_step: true
-  dense_output: true
-  evals_per_step: 6
-  evals_note: Seven stages, but the last stage is reused as the first of the next step (FSAL), so six new evaluations per accepted step.
+  time-integration:
+    problem_class: general-ode
+    order: 5(4)
+    symplectic: false
+    time_reversible: false
+    implicit: false
+    stability: conditional
+    adaptive_step: true
+    dense_output: true
+    evals_per_step: 6
+    evals_note: Seven stages, but the last stage is reused as the first of the next step (FSAL), so six new evaluations per accepted step.
 sources:
   - type: paper
     primary: true
@@ -28,4 +28,36 @@ sources:
   - type: book
     citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
     doi: 10.1007/978-3-540-78862-1
-related: [rk4, backward-euler]
+related: [ rk4, backward-euler ]
+categories: [ time-integration ]
+applicability:
+  time-integration:
+    excludes:
+      stiff:
+        - decaying
+        - oscillating
+      constraints:
+        - "yes"
+    good_for:
+      output:
+        - arbitrary-times
+      step_control:
+        - tolerance
+      structure:
+        - dissipative-or-driven
+        - general
+examples:
+  - category: time-integration
+    problem: A forced Duffing oscillator compared against data recorded at uneven timestamps, with a set error tolerance.
+    features:
+      structure: dissipative-or-driven
+      output: arbitrary-times
+      step_control: tolerance
+      stiff: "no"
+    fits: true
+  - category: time-integration
+    problem: A chain of beads whose link lengths must stay exactly fixed.
+    features:
+      structure: separable-hamiltonian
+      constraints: "yes"
+    fits: false

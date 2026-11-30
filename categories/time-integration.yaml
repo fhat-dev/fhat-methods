@@ -1,0 +1,139 @@
+# The problem features an agent fills in before calling find_methods. Every feature
+# also accepts "unknown": fill it when the user's words and code do not settle it.
+format: 1
+id: time-integration
+label: Time integration
+description: "Advancing differential equations in time: from the simplest explicit step to structure-preserving and adaptive methods."
+
+
+# Properties of the method itself. They validate each method's attributes, fill the
+# comparison table, and make the one-line key facts ("fact" texts; {} is the value).
+attributes:
+  - { id: problem_class, label: Problem class, type: enum, values: [separable-hamiltonian, general-ode], compare: false }
+  - { id: order, label: Order, type: order, fact: "Order {}" }
+  - { id: symplectic, label: Symplectic, type: boolean, fact_true: Symplectic }
+  - { id: time_reversible, label: Reversible, type: boolean, fact_true: Reversible }
+  - { id: implicit, label: Implicit, type: boolean, fact_true: Implicit, fact_false: Explicit }
+  - { id: stability, label: Stability, type: enum, values: [conditional, A-stable, L-stable], fact: "{}", fact_skip: [conditional] }
+  - { id: adaptive_step, label: Adaptive, type: boolean, fact_true: Adaptive steps }
+  - { id: dense_output, label: Dense output, type: boolean, fact_true: Dense output, compare: false }
+  - { id: evals_per_step, label: Evals / step, type: count, nullable: true, null_label: solver, fact: "{} evaluations / step", fact_one: "1 evaluation / step", fact_null: nonlinear solve per step }
+  - { id: evals_note, label: Evaluation note, type: text, required: false, compare: false }
+
+# Ties in find_methods are broken by this attribute (smaller first; null last), then by name.
+tie_break: evals_per_step
+
+features:
+  - id: structure
+    question: "What kind of system are you integrating?"
+    help: >-
+      Decide from the equations of motion. Mechanical systems where forces come from a
+      potential that depends on positions only, with constant masses, are separable
+      Hamiltonian. Anything with friction, drag, damping, forcing or thermostats is
+      dissipative or driven.
+    values:
+      - id: separable-hamiltonian
+        label: Conservative mechanics, position-dependent forces
+        meaning: "q' = M^-1 p, p' = F(q) with F = -grad V and constant masses: planets, molecules (without constraints), springs, pendulums."
+      - id: nonseparable-hamiltonian
+        label: Conservative, but not separable
+        meaning: "A Hamiltonian H(q, p) that does not split into kinetic plus potential energy: position-dependent mass, rigid bodies, some field models."
+      - id: dissipative-or-driven
+        label: Damping, friction or forcing
+        meaning: "Energy is lost or injected on purpose: drag, damping, velocity-dependent or time-dependent forces, thermostats."
+      - id: general
+        label: Other ODE without special structure
+        meaning: "y' = f(t, y) with no conservation law to respect: reaction kinetics, population models, control systems, semi-discretized PDEs."
+
+  - id: stiff
+    question: "Does the system have components much faster than the behaviour you care about?"
+    help: >-
+      Stiff means an explicit method would need a step far smaller than the time scale of
+      interest just to stay stable: rate constants spanning orders of magnitude, fast
+      relaxation, diffusion on a fine grid, very stiff springs. Fast components that decay
+      are dissipative stiffness; fast oscillations you do not need to resolve are oscillatory
+      stiffness.
+    values:
+      - { id: "no", label: "No", meaning: "All time scales of interest are comparable to the step you would like to take." }
+      - { id: decaying, label: "Yes, fast components that decay", meaning: "Fast transients die out; you care about the slow evolution (chemical kinetics, diffusion, relaxation)." }
+      - { id: oscillating, label: "Yes, fast oscillations", meaning: "Fast vibrations persist but you do not need to resolve them (stiff springs, bond vibrations)." }
+
+  - id: long_time
+    question: "How long do you integrate, compared with the system's natural period or time scale?"
+    help: "Long means thousands of periods or more, where slow error growth (energy drift, phase error) dominates."
+    values:
+      - { id: "yes", label: "Long: thousands of periods or more", meaning: "Qualitative correctness over very long runs matters more than accuracy at one time." }
+      - { id: "no", label: "Short to moderate", meaning: "A few to a few hundred periods, or a transient until something settles." }
+
+  - id: accuracy
+    question: "How accurate must the result be?"
+    help: "Relative error of the quantities you report. Use the user's tolerance if given."
+    values:
+      - { id: low, label: "Rough (about 1e-2) or qualitative", meaning: "Pictures, trends, teaching, a first look." }
+      - { id: moderate, label: "Moderate (about 1e-3 to 1e-6)", meaning: "Typical engineering and simulation work." }
+      - { id: high, label: "High (1e-7 or better)", meaning: "Reference solutions, sensitive comparisons, validation." }
+
+  - id: output
+    question: "When do you need results?"
+    values:
+      - { id: fixed-grid, label: "On a regular time grid", meaning: "Every n steps, or only at the end." }
+      - { id: arbitrary-times, label: "At arbitrary given times", meaning: "Irregular observation times, event detection, comparing with measured data." }
+
+  - id: step_control
+    question: "Do you want the solver to choose the step size to meet an error tolerance?"
+    values:
+      - { id: fixed, label: "No, a fixed step is fine", meaning: "You know a suitable step, or the dynamics have a steady pace." }
+      - { id: tolerance, label: "Yes, meet a tolerance", meaning: "You do not know a good step, or the dynamics speed up and slow down." }
+
+  - id: rhs_cost
+    question: "How expensive is one evaluation of the forces or right-hand side?"
+    help: "Expensive: a neural network, a quantum-chemistry call, a large simulation. Then methods with fewer evaluations per step win."
+    values:
+      - { id: cheap, label: "Cheap", meaning: "A closed-form expression or a small computation." }
+      - { id: expensive, label: "Expensive", meaning: "It dominates the run time." }
+
+  - id: constraints
+    question: "Are there constraints the motion must satisfy exactly?"
+    help: "Holonomic constraints such as fixed bond lengths, rigid molecules or a pendulum written in Cartesian coordinates."
+    values:
+      - { id: "no", label: "No", meaning: "The coordinates are free." }
+      - { id: "yes", label: "Yes", meaning: "Some distances or relations must hold exactly at all times." }
+
+  - id: purpose
+    question: "What is the computation for?"
+    values:
+      - { id: production, label: "Research or production", meaning: "Results will be used or published." }
+      - { id: teaching-or-prototype, label: "Teaching or a quick prototype", meaning: "Simplicity matters more than efficiency." }
+
+guide: |
+  Choosing a time integrator comes down to four questions, asked in this order.
+
+  1. **Is there a conservation law to respect?** For conservative mechanics with
+     position-dependent forces (separable Hamiltonian), use a symplectic method:
+     Störmer–Verlet by default, Yoshida 4 when you need higher accuracy and forces are
+     smooth. They keep energy errors bounded over very long runs, which no general-purpose
+     solver does. For a conservative system that is not separable, use the implicit midpoint
+     rule. Any damping or forcing removes this reason: use a general solver.
+  2. **Is the problem stiff?** If fast components decay, use an implicit, L-stable method
+     (backward Euler here). If fast components oscillate in a conservative system, the
+     implicit midpoint rule is A-stable and still symplectic. Explicit methods will be
+     forced to tiny steps.
+  3. **Do you need error control or output at arbitrary times?** Use Dormand–Prince RK45.
+     Do not change the step of a symplectic method from step to step: that destroys its
+     long-time behaviour.
+  4. **Otherwise**, for a smooth, non-stiff problem over a modest time with a step you
+     already trust, classical RK4 gives high accuracy per unit of work. Explicit Euler and
+     the explicit midpoint rule are for teaching and quick checks.
+
+  Two cases are not covered here: constraints (use RATTLE or SHAKE) and stiff problems
+  that need high accuracy (use BDF or Radau IIA solvers); see not_covered.
+
+not_covered:
+  - problem: Holonomic constraints, such as fixed bond lengths or rigid molecules
+    instead: Constrained integrators such as RATTLE, SHAKE or SETTLE
+  - problem: Stiff problems that need high accuracy or adaptive steps
+    instead: BDF or Radau IIA methods, for example in SUNDIALS CVODE or SciPy solve_ivp
+  - problem: Close encounters and highly eccentric orbits with a fixed step
+    instead: Regularization or adaptive time transformations; Wisdom-Holman splitting for near-Keplerian systems
+  - problem: Stochastic or thermostatted dynamics (Langevin, Nosé-Hoover)
+    instead: Splitting methods designed for those equations

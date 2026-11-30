@@ -45,3 +45,24 @@ test('scan flags network, processes, writes, binaries and override phrases', () 
   assert.ok(!has(errors, /dynamic code execution/), 're.compile must not count as dynamic code');
   assert.equal(errors.filter((e) => /open\(\) for writing/.test(e)).length, 1);
 });
+
+test('check catches an example that contradicts the method\'s applicability', async () => {
+  const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const tmp = mkdtempSync(join(tmpdir(), 'fhat-check-'));
+  try {
+    cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
+    for (const id of ['rk4', 'backward-euler']) cpSync(join(ROOT, 'methods', id), join(tmp, 'methods', id), { recursive: true });
+    const meta = join(tmp, 'methods/rk4/meta.yaml');
+    // Claim RK4 fits a stiff problem, which its own excludes rule rules out.
+    const text = readFileSync(meta, 'utf8');
+    const at = text.indexOf('examples:');
+    writeFileSync(meta, text.slice(0, at) + text.slice(at).replace('stiff: "no"', 'stiff: decaying'));
+    const { errors } = checkMethods(tmp);
+    assert.ok(errors.some((e) => /rk4: examples\[0\] should fit, but it is excluded \(excludes stiff=decaying\)/.test(e)), errors.join('\n'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

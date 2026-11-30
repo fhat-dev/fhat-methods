@@ -1,24 +1,24 @@
-schema_version: 1
+schema_version: 2
 id: yoshida4
-version: 0.1.0
+version: 0.1.1
 status: published
 level: stub
 demo: true
 title: "Higher-accuracy long-time simulation of conservative mechanical systems"
 summary: "Fourth-order explicit symplectic method: three Störmer-Verlet substeps with tuned weights; three force evaluations per step."
-category: time-integration
-tags: [ode, hamiltonian, symplectic, composition, explicit]
-aliases: [Forest-Ruth, triple jump, fourth-order composition]
+tags: [ ode, hamiltonian, symplectic, composition, explicit ]
+aliases: [ Forest-Ruth, triple jump, fourth-order composition ]
 attributes:
-  problem_class: separable-hamiltonian
-  order: 4
-  symplectic: true
-  time_reversible: true
-  implicit: false
-  stability: conditional
-  adaptive_step: false
-  dense_output: false
-  evals_per_step: 3
+  time-integration:
+    problem_class: separable-hamiltonian
+    order: 4
+    symplectic: true
+    time_reversible: true
+    implicit: false
+    stability: conditional
+    adaptive_step: false
+    dense_output: false
+    evals_per_step: 3
 sources:
   - type: paper
     primary: true
@@ -27,4 +27,40 @@ sources:
   - type: paper
     citation: "E. Forest, R. D. Ruth. Fourth-order symplectic integration. Physica D 43 (1990) 105–117."
     doi: 10.1016/0167-2789(90)90019-L
-related: [stormer-verlet]
+related: [ stormer-verlet ]
+categories: [ time-integration ]
+applicability:
+  time-integration:
+    requires:
+      structure:
+        - separable-hamiltonian
+    excludes:
+      stiff:
+        - decaying
+        - oscillating
+      constraints:
+        - "yes"
+      output:
+        - arbitrary-times
+      step_control:
+        - tolerance
+    good_for:
+      long_time:
+        - "yes"
+      accuracy:
+        - high
+examples:
+  - category: time-integration
+    problem: Long-term evolution of a smooth few-body system with a tight error budget per period, at a fixed step.
+    features:
+      structure: separable-hamiltonian
+      long_time: "yes"
+      accuracy: high
+      step_control: fixed
+      stiff: "no"
+    fits: true
+  - category: time-integration
+    problem: A satellite in low orbit slowed by atmospheric drag.
+    features:
+      structure: dissipative-or-driven
+    fits: false

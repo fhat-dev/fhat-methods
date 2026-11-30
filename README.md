@@ -24,7 +24,9 @@ When you use a method in published work, cite the sources listed in its `meta.ya
 
 ```
 methods/<id>/    one method per folder
-categories.yaml  categories, and the problems in each that no method covers yet
+categories/      one file per category: attribute definitions, the problem form agents fill in,
+                 a selection guide, and the problems no method covers yet
+lib/             selection rules and attribute helpers, shared with the fhat.dev MCP server
 schema/          JSON Schema for meta.yaml
 templates/       blank SKILL.md and meta.yaml
 prompts/         prompt for drafting a skill from a paper with a coding agent
@@ -38,9 +40,9 @@ Requires Node.js 20 or newer and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 npm ci
-npm run check    # meta.yaml against the schema, SKILL.md front matter and sections, cross references
+npm run check    # categories, meta.yaml, SKILL.md, cross references, and every example run through the selection rules
 npm run scan     # network, processes, file writes, large or binary files, instruction-override phrases
-npm test         # self-tests of the two checks above
+npm test         # self-tests of the checks and the selection rules
 npm run verify   # run every full skill's examples and verification offline
 ```
 

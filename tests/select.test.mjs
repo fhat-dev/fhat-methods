@@ -1,0 +1,60 @@
+// Self-tests of lib/select.mjs on the repository's real categories and methods.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { ROOT, methodDirs, readYaml, parseFrontMatter } from '../scripts/lib.mjs';
+import { loadCategories } from '../scripts/check.mjs';
+import { selectMethods } from '../lib/select.mjs';
+import { keyFacts, compareColumns } from '../lib/attributes.mjs';
+
+const { categories } = loadCategories();
+const methods = methodDirs().map(({ id, dir }) => ({ ...readYaml(join(dir, 'meta.yaml')), name: /^#\s+(.+)$/m.exec(parseFrontMatter(readFileSync(join(dir, 'SKILL.md'), 'utf8')).body)[1] }));
+const ti = categories['time-integration'];
+const ids = (r) => r.candidates.map((c) => c.id);
+
+test('a conservative long run puts a symplectic method first', () => {
+  const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes' });
+  assert.ok(['stormer-verlet', 'yoshida4', 'symplectic-euler'].includes(ids(r)[0]), ids(r).join());
+  assert.ok(r.excluded.some((e) => e.id === 'backward-euler'));
+});
+
+test('constraints: no method fits, and not_covered is returned', () => {
+  const r = selectMethods(ti, methods, { constraints: 'yes' });
+  assert.equal(r.none_fit, true);
+  assert.ok(r.not_covered.some((n) => /constraint/i.test(n.problem)));
+});
+
+test('unknown required features are kept and reported as assumptions', () => {
+  const r = selectMethods(ti, methods, {});
+  const sv = r.candidates.find((c) => c.id === 'stormer-verlet');
+  assert.ok(sv && sv.assumptions.some((a) => a.feature === 'structure'));
+});
+
+test('an empty form reports the decisive unknowns, structure and stiffness among them', () => {
+  const r = selectMethods(ti, methods, {});
+  const features = r.decisive_unknowns.map((d) => d.feature);
+  assert.ok(features.includes('structure') && features.includes('stiff'), features.join());
+  assert.ok(r.decisive_unknowns.every((d) => d.question && d.outcomes.length));
+});
+
+test('known features are not asked again', () => {
+  const r = selectMethods(ti, methods, { structure: 'general', stiff: 'decaying' });
+  assert.ok(!r.decisive_unknowns.some((d) => d.feature === 'structure' || d.feature === 'stiff'));
+  assert.equal(ids(r)[0], 'backward-euler');
+});
+
+test('invalid input is rejected, not ignored', () => {
+  assert.throws(() => selectMethods(ti, methods, { colour: 'red' }), /unknown feature "colour"/);
+  assert.throws(() => selectMethods(ti, methods, { stiff: 'very' }), /no value "very"/);
+  const odd = [{ ...methods.find((m) => m.id === 'rk4'), applicability: { 'time-integration': { prefers: { stiff: ['no'] } } } }];
+  assert.throws(() => selectMethods(ti, odd, {}), /unknown rule "prefers"/);
+});
+
+test('key facts and comparison columns come from the category file', () => {
+  const sv = methods.find((m) => m.id === 'stormer-verlet');
+  assert.deepEqual(keyFacts(ti, sv.attributes['time-integration']), ['Order 2', 'Symplectic', 'Reversible', 'Explicit', '1 evaluation / step']);
+  const be = methods.find((m) => m.id === 'backward-euler');
+  assert.deepEqual(keyFacts(ti, be.attributes['time-integration']), ['Order 1', 'Implicit', 'L-stable', 'nonlinear solve per step']);
+  assert.deepEqual(compareColumns(ti).map(([label]) => label), ['Order', 'Symplectic', 'Reversible', 'Implicit', 'Stability', 'Adaptive', 'Evals / step']);
+});

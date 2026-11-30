@@ -5,13 +5,16 @@
   "type": "module",
   "description": "Numerical and ML research methods as agent skills",
   "license": "MIT",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "check": "node scripts/check.mjs",
     "scan": "node scripts/scan.mjs",
     "verify": "node scripts/verify-methods.mjs",
-    "test": "node --test tests/checks.test.mjs",
-    "all": "npm run check && npm run scan && npm test && npm run verify"
+    "test": "node --test tests/checks.test.mjs tests/select.test.mjs",
+    "all": "npm run check && npm run scan && npm test && npm run verify",
+    "migrate": "node scripts/migrate/1-to-2.mjs"
   },
   "devDependencies": {
     "ajv": "^8.17.1",

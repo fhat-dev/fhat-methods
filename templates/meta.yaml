@@ -1,30 +1,45 @@
-# Copy to methods/<id>/meta.yaml. Format: schema/meta.schema.json (schema_version 1).
-schema_version: 1
+# Copy to methods/<id>/meta.yaml. Format: schema/meta.schema.json (schema_version 2).
+# Each category you list must exist in categories/; its file defines the attributes
+# and the problem form (features) used below.
+schema_version: 2
 id: <id>                      # lowercase-hyphen, same as the folder and SKILL.md name
 version: 0.1.0
 status: draft                 # draft | published | deprecated
-level: full                   # stub (description only) | full (reference, examples, verify)
+level: full                   # stub (description only) | full (reference, examples, checks, verify)
 title: <what the user gets, in plain words>
 summary: <one line, at most 160 characters>
-category: <time-integration | error-estimation>
+categories: [<category-id>]   # one or more; all equal, order only for display
 tags: []
 aliases: []                   # other names the method is known by
-attributes: {}                # fields required by the category; see the schema
+attributes:                   # per category, as defined in categories/<id>.yaml
+  <category-id>: {}
+applicability:                # per category: when the method fits, in that category's features
+  <category-id>:
+    requires: {}              # feature: [values]  known and not listed -> excluded
+    excludes: {}              # feature: [values]  known and listed -> excluded
+    good_for: {}              # feature: [values]  known and listed -> ranked higher
+examples:                     # at least one fitting example per category; CI runs them all
+  - category: <category-id>
+    problem: <a problem as a user would state it; never reuse agent-test questions>
+    features: {}              # the form filled in for this problem; omitted features are unknown
+    fits: true
+  - category: <category-id>
+    problem: <a problem where the method should not be used>
+    features: {}
+    fits: false
+    use_instead: <id>         # optional: the method that should rank above this one
 sources:                      # at least one public source; mark one primary
   - type: paper               # paper | preprint | book | software
     primary: true
     citation: "<authors. title. venue (year) pages.>"
     doi: <10.xxxx/...>
-    # arxiv: <2601.01234>
 evidence:                     # required for level: full; one entry per verify/*.py
   - script: verify/check_<what>.py
     checks: <what the script checks, in one sentence>
 maintainers:                  # no email addresses
   - name: <name>
-    affiliation: <optional>
-    github: <optional handle>
-related: []                   # ids of related methods in this repository
+related: []
 supersedes: null
 runtime:
   language: Python 3.11+
-  dependencies: []            # pinned, also declared with PEP 723 in each script
+  dependencies: []

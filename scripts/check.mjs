@@ -1,22 +1,67 @@
-// Validate every method: meta.yaml against the schema, SKILL.md front matter and
-// required sections, cross references, and the files a full skill must have.
+// Validate the category files and every method: meta.yaml against the schema and
+// its categories' attribute definitions and problem forms, SKILL.md front matter and
+// required sections, cross references, the files a full skill must have, and the
+// method's examples run through the selection rules in lib/select.mjs.
 // Usage: node scripts/check.mjs [root]
 import { readFileSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
+import { readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { ROOT, methodDirs, parseFrontMatter, readYaml, listFiles, report } from './lib.mjs';
+import { selectMethods, checkFeatures, checkApplicability } from '../lib/select.mjs';
+import { attributeErrors } from '../lib/attributes.mjs';
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
+const CATEGORY_FORMAT = 1;
+const ATTRIBUTE_TYPES = ['boolean', 'order', 'count', 'enum', 'list', 'text'];
+
+/** Read and validate categories/<id>.yaml. Returns { categories, errors }. */
+export function loadCategories(root = ROOT) {
+  const errors = [];
+  const categories = {};
+  const dir = join(root, 'categories');
+  if (!existsSync(dir)) return { categories, errors: ['categories/ is missing'] };
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('.yaml')).sort()) {
+    const id = file.replace(/\.yaml$/, '');
+    const err = (m) => errors.push(`categories/${file}: ${m}`);
+    let c;
+    try { c = readYaml(join(dir, file)); } catch (e) { err(`not valid YAML: ${e.message}`); continue; }
+    if (c?.format !== CATEGORY_FORMAT) { err(`format must be ${CATEGORY_FORMAT}`); continue; }
+    if (c.id !== id) err(`id "${c.id}" does not match the file name`);
+    for (const k of ['label', 'description', 'guide']) if (typeof c[k] !== 'string' || !c[k].trim()) err(`needs ${k}`);
+    if (!Array.isArray(c.attributes) || !c.attributes.length) err('needs attributes');
+    for (const a of c.attributes ?? []) {
+      if (!a?.id || !a?.label || !ATTRIBUTE_TYPES.includes(a.type)) err(`attribute ${JSON.stringify(a?.id)} needs id, label and a type in ${ATTRIBUTE_TYPES.join(', ')}`);
+      if ((a.type === 'enum' || a.type === 'list') && !(Array.isArray(a.values) && a.values.length)) err(`attribute "${a.id}" needs values`);
+    }
+    if (c.tie_break && !(c.attributes ?? []).some((a) => a.id === c.tie_break)) err(`tie_break "${c.tie_break}" is not an attribute`);
+    if (!Array.isArray(c.features) || !c.features.length) err('needs features');
+    const seen = new Set();
+    for (const f of c.features ?? []) {
+      if (!f?.id || !f?.question || !Array.isArray(f?.values) || f.values.length < 2) err(`feature ${JSON.stringify(f?.id)} needs id, question and at least two values`);
+      if (seen.has(f?.id)) err(`feature "${f.id}" is defined twice`);
+      seen.add(f?.id);
+      for (const v of f?.values ?? []) {
+        if (!v?.id || !v?.label || !v?.meaning) err(`feature "${f.id}": every value needs id, label and meaning`);
+        if (v?.id === 'unknown') err(`feature "${f.id}": "unknown" is implicit; do not list it`);
+      }
+    }
+    if (!Array.isArray(c.not_covered) || c.not_covered.some((n) => typeof n?.problem !== 'string' || typeof n?.instead !== 'string')) err('needs a not_covered list of { problem, instead }');
+    categories[id] = c;
+  }
+  return { categories, errors };
+}
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const REQUIRED_HEADINGS = [/^##\s+(\d+\.\s+)?when to use\b/im, /^##\s+(\d+\.\s+)?when not to use\b/im];
 
 export function checkMethods(root = ROOT) {
   const schema = JSON.parse(readFileSync(join(ROOT, 'schema/meta.schema.json'), 'utf8'));
   const validate = new Ajv2020({ allErrors: true, strict: true, strictRequired: false, allowUnionTypes: true }).compile(schema);
-  const errors = [];
+  const { categories, errors } = loadCategories(root);
   const methods = methodDirs(root);
   const ids = new Set(methods.map((m) => m.id));
+  const loaded = [];
 
   for (const { id, dir } of methods) {
     const err = (msg) => errors.push(`${id}: ${msg}`);
@@ -36,6 +81,25 @@ export function checkMethods(root = ROOT) {
     }
     if (meta.id !== id) err(`meta.yaml id "${meta.id}" does not match folder name`);
 
+    // Categories: attributes, applicability and examples per category.
+    const cats = meta.categories ?? [];
+    for (const cat of cats) {
+      const c = categories[cat];
+      if (!c) { err(`unknown category "${cat}" (no categories/${cat}.yaml)`); continue; }
+      for (const e of attributeErrors(c, meta.attributes?.[cat])) err(`attributes.${cat}: ${e}`);
+      if (!meta.applicability?.[cat]) err(`applicability has no entry for "${cat}"`);
+      else { try { checkApplicability(c, meta.applicability[cat], `applicability.${cat}`); } catch (e) { err(e.message); } }
+      if (!(meta.examples ?? []).some((x) => x.category === cat && x.fits)) err(`needs at least one example that fits in "${cat}"`);
+    }
+    for (const key of Object.keys(meta.attributes ?? {})) if (!cats.includes(key)) err(`attributes has "${key}", which is not in categories`);
+    for (const key of Object.keys(meta.applicability ?? {})) if (!cats.includes(key)) err(`applicability has "${key}", which is not in categories`);
+    for (const [i, x] of (meta.examples ?? []).entries()) {
+      if (!cats.includes(x.category)) { err(`examples[${i}]: category "${x.category}" is not in categories`); continue; }
+      if (categories[x.category]) { try { checkFeatures(categories[x.category], x.features); } catch (e) { err(`examples[${i}]: ${e.message}`); } }
+      if (x.use_instead && !ids.has(x.use_instead)) err(`examples[${i}]: use_instead "${x.use_instead}" is not a method`);
+      if (x.fits && x.use_instead) err(`examples[${i}]: use_instead only makes sense with fits: false`);
+    }
+
     let front;
     try { front = parseFrontMatter(readFileSync(skillPath, 'utf8')); } catch (e) { err(`SKILL.md front matter is not valid YAML: ${e.message}`); continue; }
     const { data, body } = front;
@@ -51,6 +115,8 @@ export function checkMethods(root = ROOT) {
       else if (!ids.has(ref)) err(`references unknown method "${ref}"`);
     }
     if (meta.sources && !meta.sources.some((s) => s.primary)) err('no source is marked primary: true');
+
+    loaded.push({ ...meta, name: (/^#\s+(.+)$/m.exec(body) ?? [])[1]?.trim() ?? id });
 
     const files = listFiles(dir);
     if (meta.level === 'full') {
@@ -84,18 +150,22 @@ export function checkMethods(root = ROOT) {
       err('stub has code folders; set level: full or remove them');
     }
   }
-  // categories.yaml: one entry per category in the schema, each with label, description and not_covered.
-  const catPath = join(root, 'categories.yaml');
-  if (!existsSync(catPath)) errors.push('categories.yaml is missing');
-  else {
-    const cats = readYaml(catPath) ?? {};
-    const allowed = schema.properties.category.enum;
-    for (const key of allowed) if (!cats[key]) errors.push(`categories.yaml: missing category "${key}"`);
-    for (const [key, c] of Object.entries(cats)) {
-      if (!allowed.includes(key)) errors.push(`categories.yaml: "${key}" is not in the schema's category enum`);
-      if (typeof c?.label !== 'string' || typeof c?.description !== 'string') errors.push(`categories.yaml: "${key}" needs label and description`);
-      if (!Array.isArray(c?.not_covered) || c.not_covered.some((n) => typeof n?.problem !== 'string' || typeof n?.instead !== 'string')) {
-        errors.push(`categories.yaml: "${key}" needs a not_covered list of { problem, instead }`);
+  // Selection tests: every example, run through the same rules the MCP server uses.
+  for (const m of loaded) {
+    for (const [i, x] of (m.examples ?? []).entries()) {
+      const c = categories[x.category];
+      if (!c) continue;
+      let r;
+      try { r = selectMethods(c, loaded, x.features); } catch (e) { errors.push(`${m.id}: examples[${i}]: ${e.message}`); continue; }
+      const pos = r.candidates.findIndex((cand) => cand.id === m.id);
+      const order = r.candidates.map((cand) => cand.id).join(', ') || 'none';
+      if (x.fits && (pos < 0 || pos > 2)) {
+        const ex = r.excluded.find((e) => e.id === m.id);
+        errors.push(`${m.id}: examples[${i}] should fit, but ${ex ? `it is excluded (${ex.because.map((b) => `${b.rule} ${b.feature}=${b.value}`).join('; ')})` : `it ranks ${pos + 1}`}; ranking: ${order}`);
+      }
+      if (!x.fits && pos >= 0) {
+        const other = x.use_instead ? r.candidates.findIndex((cand) => cand.id === x.use_instead) : -1;
+        if (!x.use_instead || other < 0 || other > pos) errors.push(`${m.id}: examples[${i}] should not fit, but it is a candidate at rank ${pos + 1}${x.use_instead ? ` above or without ${x.use_instead}` : ''}; ranking: ${order}`);
       }
     }
   }

@@ -1,0 +1,57 @@
+format: 1
+id: error-estimation
+label: Error estimation
+description: Checking how accurate a computed result is, and improving it.
+
+
+attributes:
+  - { id: applies_to, label: Applies to, type: text, compare: false }
+  - { id: needs_known_order, label: Needs known order, type: boolean, fact_true: Needs the order, fact_false: Order estimated from the runs }
+  - { id: runs_needed, label: Runs needed, type: count, fact: "{}+ runs" }
+  - { id: runs_note, label: Runs note, type: text, required: false, compare: false }
+  - { id: outputs, label: Outputs, type: list, values: [improved-estimate, error-estimate, observed-order], fact: "{}" }
+
+features:
+  - id: goal
+    question: "What do you want to know or improve?"
+    values:
+      - { id: error-estimate, label: "How large the error is", meaning: "An estimate of the discretization error of a computed value." }
+      - { id: improved-value, label: "A more accurate value", meaning: "Combine existing results into a better one." }
+      - { id: observed-order, label: "Whether the method converges as expected", meaning: "Check the order of convergence, for example to test an implementation." }
+      - { id: local-error-indicator, label: "Where the error is large", meaning: "An error map over the domain, for example to refine a mesh." }
+
+  - id: runs
+    question: "Do you have, or can you compute, results at several step sizes or grid spacings?"
+    values:
+      - { id: one, label: "Only one run", meaning: "Repeating the computation is not possible or too expensive." }
+      - { id: several, label: "Two or more", meaning: "For example h, h/2 and h/4." }
+
+  - id: asymptotic
+    question: "Does the error shrink smoothly and predictably as the step decreases?"
+    help: >-
+      Usually yes for smooth problems at small enough steps. No for non-smooth solutions,
+      chaotic long-time dynamics, adaptive solvers with changing tolerances, or when rounding
+      error dominates.
+    values:
+      - { id: "yes", label: "Yes", meaning: "Errors behave like C h^p." }
+      - { id: "no", label: "No", meaning: "Results jump around or the observed order is unstable." }
+
+  - id: known_order
+    question: "Do you know the theoretical order of convergence?"
+    values:
+      - { id: "yes", label: "Yes", meaning: "For example 2 for Störmer–Verlet or the trapezoidal rule." }
+      - { id: "no", label: "No", meaning: "It has to be estimated from the results." }
+
+guide: |
+  Richardson extrapolation needs results at two or more step sizes in the asymptotic
+  regime, where the error behaves like C h^p. With a known order p, two runs give an error
+  estimate and an improved value; with three runs you can also estimate p, which is the
+  standard check that an implementation converges as it should. It cannot help with a
+  single run, with non-smooth or chaotic results, or when rounding error dominates, and it
+  does not tell you where in the domain the error is large.
+
+not_covered:
+  - problem: A posteriori error estimators for finite elements
+    instead: Residual-based or recovery-based estimators
+  - problem: Error estimate from a single run
+    instead: An embedded or adjoint-based estimator in the solver itself

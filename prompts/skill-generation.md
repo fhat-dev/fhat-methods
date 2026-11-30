@@ -128,8 +128,9 @@ Keep SKILL.md focused (roughly under 500 lines). Put long derivations in a separ
 file under reference/ and link to it.
 
 ## meta.yaml
-Follow templates/meta.yaml in the fhat-methods repository if available; otherwise
-at least:
+Follow templates/meta.yaml in the fhat-methods repository (schema_version 2: categories,
+per-category attributes, applicability and examples, using the features defined in
+categories/<id>.yaml). If it is not available, at least:
 id, version: 0.1.0, status: draft, title (plain-language), name (method name),
 summary (one line, problem-oriented), category, tags, attributes,
 paper: {title, authors, year, venue, doi, arxiv}, bibtex,

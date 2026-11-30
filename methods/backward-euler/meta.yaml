@@ -1,28 +1,57 @@
-schema_version: 1
+schema_version: 2
 id: backward-euler
-version: 0.1.0
+version: 0.1.1
 status: published
 level: stub
 demo: true
 title: "Large, stable time steps for stiff systems"
 summary: "First-order implicit, L-stable method; damps fast modes instead of blowing up. One nonlinear solve per step."
-category: time-integration
-tags: [ode, stiff, implicit]
-aliases: [implicit Euler]
+tags: [ ode, stiff, implicit ]
+aliases: [ implicit Euler ]
 attributes:
-  problem_class: general-ode
-  order: 1
-  symplectic: false
-  time_reversible: false
-  implicit: true
-  stability: L-stable
-  adaptive_step: false
-  dense_output: false
-  evals_per_step: null
-  evals_note: One nonlinear solve per step, usually Newton iterations with the Jacobian; the number of evaluations depends on the solver.
+  time-integration:
+    problem_class: general-ode
+    order: 1
+    symplectic: false
+    time_reversible: false
+    implicit: true
+    stability: L-stable
+    adaptive_step: false
+    dense_output: false
+    evals_per_step: null
+    evals_note: One nonlinear solve per step, usually Newton iterations with the Jacobian; the number of evaluations depends on the solver.
 sources:
   - type: book
     primary: true
     citation: "E. Hairer, G. Wanner. Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems, 2nd rev. ed. Springer, 1996."
     doi: 10.1007/978-3-642-05221-7
-related: [implicit-midpoint, explicit-euler]
+related: [ implicit-midpoint, explicit-euler ]
+categories: [ time-integration ]
+applicability:
+  time-integration:
+    excludes:
+      constraints:
+        - "yes"
+      structure:
+        - separable-hamiltonian
+        - nonseparable-hamiltonian
+    good_for:
+      stiff:
+        - decaying
+      accuracy:
+        - low
+examples:
+  - category: time-integration
+    problem: A circuit model with very fast and very slow time constants; I need stable large steps and rough accuracy is enough.
+    features:
+      structure: general
+      stiff: decaying
+      accuracy: low
+    fits: true
+  - category: time-integration
+    problem: A frictionless spring-mass chain run for a long time, where energy must not leak away.
+    features:
+      structure: separable-hamiltonian
+      long_time: "yes"
+    fits: false
+    use_instead: stormer-verlet

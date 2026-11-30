@@ -1,20 +1,23 @@
-schema_version: 1
+schema_version: 2
 id: richardson-extrapolation
-version: 0.1.2
+version: 0.1.3
 status: published
 level: stub
 demo: true
 title: "Estimate the error of a computed result and make it more accurate"
 summary: "Combine results at two or more step sizes to cancel the leading error term; also gives an error estimate and the observed order."
-category: error-estimation
-tags: [error-estimation, extrapolation, convergence, verification]
-aliases: [deferred approach to the limit]
+tags: [ error-estimation, extrapolation, convergence, verification ]
+aliases: [ deferred approach to the limit ]
 attributes:
-  applies_to: Any approximation whose error has an asymptotic expansion in a step size h, such as ODE solvers, quadrature and finite differences.
-  needs_known_order: false
-  runs_needed: 2
-  runs_note: Two runs (for example h and h/2) when the order p is known; three runs (h, h/2, h/4) estimate p as well, so the order need not be known in advance.
-  outputs: [improved-estimate, error-estimate, observed-order]
+  error-estimation:
+    applies_to: Any approximation whose error has an asymptotic expansion in a step size h, such as ODE solvers, quadrature and finite differences.
+    needs_known_order: false
+    runs_needed: 2
+    runs_note: Two runs (for example h and h/2) when the order p is known; three runs (h, h/2, h/4) estimate p as well, so the order need not be known in advance.
+    outputs:
+      - improved-estimate
+      - error-estimate
+      - observed-order
 sources:
   - type: paper
     primary: true
@@ -24,3 +27,33 @@ sources:
     citation: "L. F. Richardson, J. A. Gaunt. The deferred approach to the limit. Philosophical Transactions of the Royal Society A 226 (1927) 299–361."
     doi: 10.1098/rsta.1927.0008
 related: []
+categories: [ error-estimation ]
+applicability:
+  error-estimation:
+    requires:
+      runs:
+        - several
+      asymptotic:
+        - "yes"
+    excludes:
+      goal:
+        - local-error-indicator
+    good_for:
+      goal:
+        - error-estimate
+        - improved-value
+        - observed-order
+examples:
+  - category: error-estimation
+    problem: Three quadrature results at successively halved spacing; how large is the error of the finest one?
+    features:
+      goal: error-estimate
+      runs: several
+      asymptotic: "yes"
+    fits: true
+  - category: error-estimation
+    problem: One expensive simulation that cannot be repeated; I still want an error bar.
+    features:
+      goal: error-estimate
+      runs: one
+    fits: false

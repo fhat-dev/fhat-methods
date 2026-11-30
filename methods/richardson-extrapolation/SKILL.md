@@ -11,15 +11,18 @@ description: "Estimate how accurate a computed result is, and make it more accur
 
 If a quantity computed with step $h$ has error $A(h) - A = C h^p + O(h^{p+1})$, then two runs at $h$ and $h/2$ give an improved estimate $A \approx A(h/2) + \big(A(h/2) - A(h)\big)/(2^p - 1)$, and the correction term itself estimates the error of $A(h/2)$. With three runs at $h$, $h/2$, $h/4$, the observed order is $p \approx \log_2 \frac{A(h) - A(h/2)}{A(h/2) - A(h/4)}$, so the order does not have to be known in advance.
 
-Mind the sign: the correction $\big(A(h/2) - A(h)\big)/(2^p - 1)$ moves the estimate further in the direction the results were already moving as $h$ shrank.
+Mind the sign. Write the error of a result as *computed minus exact*. The **correction** $\big(A(h/2) - A(h)\big)/(2^p - 1)$ is what you **add** to $A(h/2)$; it equals minus the estimated error of $A(h/2)$, and it continues the trend the results already show as $h$ shrinks.
 
-**Worked example.** Results $A(h) = 1.0412$, $A(h/2) = 1.0103$, $A(h/4) = 1.0026$:
+Which $p$ to use: if the method's theoretical order is known and the observed order agrees with it, use the theoretical value; otherwise use the observed one. Three runs give only one estimate of $p$; a fourth run at $h/8$ shows whether the observed order is stable, which means the step sizes are in the asymptotic range. The extrapolated value has a smaller error of higher order whose size is not estimated by this procedure.
 
-- observed order: $p \approx \log_2 \frac{1.0412 - 1.0103}{1.0103 - 1.0026} = \log_2 \frac{0.0309}{0.0077} \approx 2.00$;
-- error of the best result: $\big(A(h/4) - A(h/2)\big)/(2^p - 1) = (1.0026 - 1.0103)/3 \approx -0.0026$, so $A(h/4)$ is about $0.0026$ too high;
-- improved estimate: $1.0026 + (-0.0026) \approx 1.0000$.
+**Worked example.** A second-order method gives $A(h) = 2.0480$, $A(h/2) = 2.0120$, $A(h/4) = 2.0030$:
 
-Check: the results decrease as $h$ shrinks ($1.0412 \to 1.0103 \to 1.0026$), and the improved value continues that trend.
+- observed order: $p \approx \log_2 \frac{2.0480 - 2.0120}{2.0120 - 2.0030} = \log_2 \frac{0.0360}{0.0090} = 2.00$, matching the theoretical order;
+- correction for the best result: $\big(A(h/4) - A(h/2)\big)/(2^p - 1) = (2.0030 - 2.0120)/3 = -0.0030$;
+- so the error of $A(h/4)$ is about $+0.0030$ (it is too high by about $0.0030$);
+- improved estimate: $A(h/4) + \text{correction} = 2.0030 - 0.0030 = 2.0000$.
+
+Check: the results decrease as $h$ shrinks ($2.0480 \to 2.0120 \to 2.0030$), and the improved value continues that trend.
 
 ## When to use
 

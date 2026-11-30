@@ -27,7 +27,7 @@ In technical terms: it is a second-order, explicit, symplectic and time-reversib
 | Stiff problem: very fast modes you do not need to resolve | An implicit method such as `backward-euler` or `implicit-midpoint` |
 | Non-separable Hamiltonian, e.g. position-dependent mass | `implicit-midpoint` (symplectic for any Hamiltonian) |
 | You need adaptive step sizes or output at arbitrary times | `dormand-prince-rk45`. Changing $h$ from step to step destroys the long-time energy behaviour of Verlet. |
-| Holonomic constraints (fixed bond lengths) | A constrained variant such as RATTLE or SHAKE (not in this library) |
+| Holonomic constraints (fixed bond lengths, rigid molecules) | A constrained variant such as RATTLE or SHAKE, or SETTLE for rigid water (not in this library) |
 
 ## 4. Algorithm
 

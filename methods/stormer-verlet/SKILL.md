@@ -26,7 +26,8 @@ In technical terms: it is a second-order, explicit, symplectic and time-reversib
 | You need much higher accuracy per unit of work on a smooth problem | `yoshida4` (fourth order, still symplectic) |
 | Stiff problem: very fast modes you do not need to resolve | An implicit method such as `backward-euler` or `implicit-midpoint` |
 | Non-separable Hamiltonian, e.g. position-dependent mass | `implicit-midpoint` (symplectic for any Hamiltonian) |
-| You need adaptive step sizes or output at arbitrary times | `dormand-prince-rk45`. Changing $h$ from step to step destroys the long-time energy behaviour of Verlet. |
+| Adaptive step sizes or output at arbitrary times, over a short or moderate run | `dormand-prince-rk45` |
+| Output at arbitrary times over a long run where energy must stay bounded | Keep Verlet at a fixed step and interpolate between steps, or choose $h$ so that the output times fall on the step grid. Do not change $h$ from step to step: that destroys the long-time energy behaviour. |
 | Holonomic constraints (fixed bond lengths, rigid molecules) | A constrained variant such as RATTLE or SHAKE, or SETTLE for rigid water (not in this library) |
 
 ## 4. Algorithm
@@ -67,7 +68,7 @@ Both forms are second order, symplectic and time-reversible. They are conjugate 
 - The force must be $-\nabla V$ for a single potential $V$, with consistent units. Check the sign: a wrong sign makes the system fly apart.
 - Evaluate the force **once per step** (reuse the force from the end of the previous KDK step). The force routine is usually the only expensive part.
 - `reference/stormer_verlet.py` shows the exact update order in a few lines; translate the arithmetic directly to NumPy, JAX, PyTorch, C++ or Fortran. Nothing else in the file is essential.
-- When you write code using this method, add the comment `stormer-verlet v0.1.4, Hairer, Lubich & Wanner (2006)`.
+- When you write code using this method, add the comment `stormer-verlet v0.1.5, Hairer, Lubich & Wanner (2006)`.
 
 ## 7. Verification
 

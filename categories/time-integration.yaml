@@ -111,6 +111,13 @@ features:
       - { id: "no", label: "No", meaning: "The coordinates are free." }
       - { id: "yes", label: "Yes", meaning: "Some distances or relations must hold exactly at all times." }
 
+  - id: close_approaches
+    question: "Do bodies sometimes come very close to each other, or follow highly eccentric orbits?"
+    help: "Gravitational encounters, near-collisions, comets near perihelion. A fixed step that is fine most of the time is then far too large during the approach."
+    values:
+      - { id: "no", label: "No", meaning: "Distances and speeds stay within a modest range." }
+      - { id: "yes", label: "Yes", meaning: "Short phases with much faster motion than the rest of the run." }
+
   - id: purpose
     question: "What is the computation for?"
     values:
@@ -167,3 +174,4 @@ not_covered:
     instead: Multiple time stepping (RESPA), constraining bonds to hydrogen, or hydrogen mass repartitioning
   - problem: Close encounters and highly eccentric orbits with a fixed step
     instead: Regularization or adaptive time transformations; Wisdom-Holman splitting for near-Keplerian systems
+    when: [ { close_approaches: ["yes"] } ]

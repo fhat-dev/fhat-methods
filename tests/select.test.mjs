@@ -151,3 +151,18 @@ test('long conservative run with arbitrary output times or adaptive steps: outsi
     assert.ok(r.outside_library.some((n) => /symplectic method at a fixed step/i.test(n.instead)));
   }
 });
+
+test('when nothing fits, relaxations say which changed answer would give candidates', () => {
+  const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', step_control: 'tolerance' });
+  assert.equal(r.none_fit, true);
+  const fixed = r.relaxations.find((x) => x.feature === 'step_control' && x.to === 'fixed');
+  assert.ok(fixed && fixed.top === 'stormer-verlet', JSON.stringify(r.relaxations));
+  assert.equal(r.relaxations[0].feature === 'step_control' || r.relaxations[0].feature === 'long_time' || r.relaxations[0].feature === 'structure', true);
+  assert.deepEqual(selectMethods(ti, methods, { structure: 'general' }).relaxations, []);
+});
+
+test('close approaches point to regularization without excluding methods', () => {
+  const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', close_approaches: 'yes' });
+  assert.ok(r.outside_library.some((n) => /Wisdom-Holman/.test(n.instead)));
+  assert.ok(r.candidates.length > 0);
+});

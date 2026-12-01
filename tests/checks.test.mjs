@@ -141,3 +141,45 @@ test('a method without an origin source is accepted silently', () => {
   const { errors } = checkMethods();
   assert.ok(!has(errors, /backward-euler|implicit-midpoint/), errors.join('\n'));
 });
+
+test('check enforces the rules for index entries', async () => {
+  const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const YAML = (await import('yaml')).default;
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const tmp = mkdtempSync(join(tmpdir(), 'fhat-check-'));
+  try {
+    cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
+    cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
+    assert.deepEqual(checkMethods(tmp).errors, []);
+    const dir = join(tmp, 'methods/wyckoff-transformer');
+    const meta = YAML.parse(readFileSync(join(dir, 'meta.yaml'), 'utf8'));
+    const repo = meta.upstream.repository;
+    meta.upstream.guides[0].url = `${repo}/blob/main/README.md`;          // not pinned
+    meta.evidence = [{ script: 'verify/x.py', checks: 'nothing at all here' }]; // not allowed for index
+    writeFileSync(join(dir, 'meta.yaml'), YAML.stringify(meta));
+    let skill = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+    skill = skill
+      .replace('> **Index entry.**', '> **Note.**')                         // notice removed
+      .replace(/(## When to use\n\n- [^\n]*?) \(\[paper\]\([^)]*\)\)/, '$1') // statement without a source
+      .replace('## Key cautions\n', '## Key cautions\n\nIt is usually fast enough.\n\n- Works best on [main](' + repo + '/blob/main/README.md).\n')
+      .replace('## Official guides', '```sh\npip install something\n```\n\n## Official guides');
+    writeFileSync(join(dir, 'SKILL.md'), skill);
+    const { errors } = checkMethods(tmp);
+    for (const re of [
+      /index entry must not have evidence or runtime/,
+      /upstream\.guides\[0\] must link to .*\/blob\/[0-9a-f]{40}\//,
+      /must start its text with the notice/,
+      /must not contain code blocks/,
+      /"when to use": statement without a source link/,
+      /"key cautions": only bulleted statements with sources/,
+      /links into the repository without the reviewed commit: .*\/blob\/main\/README\.md/,
+      /"key cautions": .*blob\/main\/README\.md is neither a source/,
+      /"Official guides" does not link README/,
+    ]) assert.ok(has(errors, re), `expected an error matching ${re}\n${errors.join('\n')}`);
+    assert.ok(errors.every((e) => e.startsWith('wyckoff-transformer: ')), errors.join('\n'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

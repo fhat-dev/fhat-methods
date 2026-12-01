@@ -7,6 +7,7 @@ Each method is a folder with:
 - `SKILL.md`: what problem it solves, when to use it, when **not** to use it and what to use instead, the algorithm, how to port it into your code, how to verify the result, and what failure looks like;
 - `meta.yaml`: structured metadata (category, attributes such as order or stability, sources, evidence);
 - for complete skills, a minimal reference implementation, small examples, `checks/` to check **your own** implementation after porting, and `verify/`, the evidence that the claims in `SKILL.md` hold.
+- for **index entries** (`level: index`), no code: a short, sourced `SKILL.md` that points to an external project's official guides at a reviewed commit. fhat does not verify those projects.
 
 The browsable site and an MCP server for agents are at [fhat.dev](https://fhat.dev).
 

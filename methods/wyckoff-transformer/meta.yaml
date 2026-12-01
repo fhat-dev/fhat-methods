@@ -1,0 +1,81 @@
+schema_version: 2
+id: wyckoff-transformer
+version: 0.1.0
+status: published
+level: index
+title: "Generate new symmetric crystal structures with pretrained models"
+summary: "Transformer that generates crystals as a space group plus occupied Wyckoff positions; pretrained models, element and stability conditioning."
+tags: [ crystal-generation, materials, generative-model, transformer, wyckoff-positions, space-group ]
+aliases: [ WyFormer ]
+categories: [ crystal-structure-generation ]
+attributes:
+  crystal-structure-generation:
+    space_group_input: true
+    element_conditioning: true
+    stability_conditioning: true
+    produces_3d: true
+    pretrained: true
+    gpu: optional
+sources:
+  - type: paper
+    role: origin
+    short: "Kazeev et al."
+    year: 2025
+    citation: "N. Kazeev, W. Nong, I. Romanov, R. Zhu, A. Ustyuzhanin, S. Yamazaki, K. Hippalgaonkar. Wyckoff Transformer: Generation of Symmetric Crystals. Proceedings of the 42nd International Conference on Machine Learning, PMLR 267 (2025) 29495–29526."
+    url: https://proceedings.mlr.press/v267/kazeev25a.html
+    arxiv: "2503.02407"
+  - type: software
+    role: reference
+    short: "Kazeev et al."
+    year: 2026
+    citation: "Wyckoff Transformer (Python package wyckoff-transformer), release v2.4. Apache-2.0."
+    url: https://github.com/SymmetryAdvantage/WyckoffTransformer/tree/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574
+upstream:
+  project: Wyckoff Transformer (WyFormer)
+  repository: https://github.com/SymmetryAdvantage/WyckoffTransformer
+  maintained_by: SymmetryAdvantage
+  license: Apache-2.0
+  reviewed:
+    release: v2.4
+    commit: aa8cdd5760c95d4261ac4fe8656cfd0c710a1574
+    date: "2026-12-01"
+  guides:
+    - title: README
+      url: https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/README.md
+      role: start
+    - title: Generating and relaxing structures
+      url: https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/generation.md
+      role: usage
+  author_reviewed: false
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: []
+applicability:
+  crystal-structure-generation:
+    requires:
+      target:
+        - bulk-crystal
+    good_for:
+      goal:
+        - new-candidates
+      elements:
+        - given-elements
+      stability:
+        - "yes"
+      symmetry:
+        - "yes"
+examples:
+  - category: crystal-structure-generation
+    problem: I want a few hundred new, hopefully stable Li-Mn-O structures to screen with DFT for battery cathodes.
+    features:
+      target: bulk-crystal
+      goal: new-candidates
+      elements: given-elements
+      stability: "yes"
+    fits: true
+  - category: crystal-structure-generation
+    problem: Suggest adsorption geometries of CO on a Pt(111) surface slab.
+    features:
+      target: other
+    fits: false

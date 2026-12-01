@@ -85,6 +85,73 @@ export function loadCategories(root = ROOT) {
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const REQUIRED_HEADINGS = [/^##\s+(\d+\.\s+)?when to use\b/im, /^##\s+(\d+\.\s+)?when not to use\b/im];
 
+// Index entries point to an external project. Everything they say about it must come from
+// a source, so the sections below may hold only bulleted statements, each with a link to
+// one of the entry's sources or into the project's repository at the reviewed commit, plus
+// italic notes (_..._). They must carry the index notice and contain no code blocks: how to
+// install and run the project is left to its own guides.
+const INDEX_SOURCED_SECTIONS = ['what it does', 'when to use', 'when not to use', 'key cautions'];
+const INDEX_HEADINGS = [/^##\s+(\d+\.\s+)?key cautions\b/im, /^##\s+(\d+\.\s+)?official guides\b/im];
+
+/** Body of the `## <title>` section (up to the next `## `), or null. */
+function section(body, title) {
+  const re = new RegExp(`^##\\s+(?:\\d+\\.\\s+)?${title.replace(/ /g, '\\s+')}\\b[^\\n]*\\n([\\s\\S]*?)(?=^##\\s|(?![\\s\\S]))`, 'im');
+  const m = re.exec(body);
+  return m ? m[1] : null;
+}
+
+/** Problems with an index entry's meta.yaml upstream block and SKILL.md body. */
+export function indexEntryErrors(meta, body) {
+  const errors = [];
+  const up = meta.upstream;
+  if (!up?.repository || !up?.reviewed?.commit) return ['index entry needs upstream.repository and upstream.reviewed.commit'];
+  if (meta.evidence || meta.runtime) errors.push('index entry must not have evidence or runtime: fhat does not run or verify external projects');
+  const pinned = [`${up.repository}/blob/${up.reviewed.commit}/`, `${up.repository}/tree/${up.reviewed.commit}`];
+  const isPinned = (url) => pinned.some((p) => url.startsWith(p));
+  const intoRepo = (url) => url === up.repository || url.startsWith(`${up.repository}/`);
+  for (const [i, g] of (up.guides ?? []).entries()) {
+    if (!isPinned(g.url)) errors.push(`upstream.guides[${i}] must link to ${up.repository}/blob/${up.reviewed.commit}/...`);
+  }
+  const sourceUrls = [];
+  for (const [i, src] of (meta.sources ?? []).entries()) {
+    if (src.url) {
+      if (intoRepo(src.url) && !isPinned(src.url)) errors.push(`sources[${i}] links into the repository without the reviewed commit`);
+      sourceUrls.push(src.url);
+    }
+    if (src.doi) sourceUrls.push(`https://doi.org/${src.doi}`);
+    if (src.arxiv) sourceUrls.push(`https://arxiv.org/abs/${src.arxiv}`);
+  }
+  const allowed = (url) => isPinned(url) || sourceUrls.some((u) => url === u || url.startsWith(`${u}#`));
+
+  if (!/^>\s*\*\*Index entry\.\*\*/m.test(body)) errors.push('SKILL.md must start its text with the notice "> **Index entry.** ..."');
+  if (!/contact@fhat\.dev/.test(body)) errors.push('SKILL.md notice must say where authors can request corrections (contact@fhat.dev)');
+  if (/^\s*(```|~~~)/m.test(body)) errors.push('SKILL.md of an index entry must not contain code blocks; leave commands to the project\'s guides');
+  for (const re of INDEX_HEADINGS) if (!re.test(body)) errors.push(`SKILL.md is missing a section matching ${re}`);
+
+  const links = (text) => [...text.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]);
+  for (const url of links(body)) if (intoRepo(url) && !isPinned(url)) errors.push(`SKILL.md links into the repository without the reviewed commit: ${url}`);
+
+  for (const title of INDEX_SOURCED_SECTIONS) {
+    const text = section(body, title);
+    if (text === null) { if (title !== 'what it does') errors.push(`SKILL.md has no "${title}" section`); continue; }
+    const items = [];
+    for (const line of text.split('\n')) {
+      if (!line.trim()) continue;
+      if (/^[-*]\s+/.test(line)) items.push(line);
+      else if (/^\s{2,}\S/.test(line) && items.length) items[items.length - 1] += ` ${line.trim()}`;
+      else if (!/^_.*_\s*$/.test(line.trim())) errors.push(`SKILL.md "${title}": only bulleted statements with sources and italic notes are allowed, found: ${line.trim().slice(0, 60)}`);
+    }
+    for (const item of items) {
+      const urls = links(item);
+      if (!urls.length) errors.push(`SKILL.md "${title}": statement without a source link: ${item.replace(/^[-*]\s+/, '').slice(0, 60)}`);
+      for (const url of urls) if (!allowed(url)) errors.push(`SKILL.md "${title}": ${url} is neither a source of this entry nor a pinned link into its repository`);
+    }
+  }
+  const guides = section(body, 'official guides') ?? '';
+  for (const g of up.guides ?? []) if (!guides.includes(g.url)) errors.push(`SKILL.md "Official guides" does not link ${g.title} (${g.url})`);
+  return errors;
+}
+
 export function checkMethods(root = ROOT) {
   const schema = JSON.parse(readFileSync(join(ROOT, 'schema/meta.schema.json'), 'utf8'));
   const validate = new Ajv2020({ allErrors: true, strict: true, strictRequired: false, allowUnionTypes: true }).compile(schema);
@@ -139,6 +206,7 @@ export function checkMethods(root = ROOT) {
     if (typeof data.description !== 'string' || !data.description.trim()) err('SKILL.md description is empty');
     else if (data.description.length > 1024) err(`SKILL.md description is ${data.description.length} characters; at most 1024`);
     for (const re of REQUIRED_HEADINGS) if (!re.test(body)) err(`SKILL.md is missing a section matching ${re}`);
+    if (meta.level === 'index') for (const e of indexEntryErrors(meta, body)) err(e);
 
     for (const ref of [...(meta.related ?? []), ...(meta.supersedes ? [meta.supersedes] : [])]) {
       if (ref === id) err('a method cannot reference itself');
@@ -192,7 +260,7 @@ export function checkMethods(root = ROOT) {
         }
       }
     } else if (files.some((f) => /^(reference|examples|verify|checks)\//.test(f))) {
-      err('stub has code folders; set level: full or remove them');
+      err(`${meta.level} entry has code folders; set level: full or remove them`);
     }
   }
   for (const [cid, c] of Object.entries(categories)) {

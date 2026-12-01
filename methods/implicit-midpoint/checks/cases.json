@@ -1,0 +1,100 @@
+{
+ "format": 1,
+ "method": "implicit-midpoint",
+ "version": "0.2.0",
+ "interface": "step(fun, jac, t, y, h) -> y_next: take one signed fixed step solving the implicit midpoint equation and return the real state vector at t+h. fun(t,y) gives y'; jac(t,y)[i][j] gives the partial derivative of fun component i with respect to state component j.",
+ "comparison": "Each state component differs from expected by at most tol (absolute).",
+ "problems": {
+  "decay": {
+   "rhs": "y' = -1000*y",
+   "jac": "[[-1000]]"
+  },
+  "nonlinear": {
+   "rhs": "y' = t^2 - y^2",
+   "jac": "[[-2*y]]"
+  },
+  "stiff-spring": {
+   "rhs": "y=(q1,q2,p1,p2). q1'=p1, q2'=p2, p1'=F, p2'=-F, F=500000*((q2-q1)-1).",
+   "jac": "[[0,0,1,0],[0,0,0,1],[-500000,500000,0,0],[500000,-500000,0,0]]"
+  },
+  "hamiltonian": {
+   "rhs": "q' = p + 0.4*q*p; p' = -q - 0.2*p^2",
+   "jac": "[[0.4*p,1+0.4*q],[-1,-0.4*p]]"
+  }
+ },
+ "cases": [
+  {
+   "name": "nonlinear h=0.31",
+   "problem": "nonlinear",
+   "t": 0.4,
+   "y": [
+    0.75
+   ],
+   "h": 0.31,
+   "expected": [
+    0.6857344178161127
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "nonlinear h=-0.28",
+   "problem": "nonlinear",
+   "t": 0.9,
+   "y": [
+    0.31
+   ],
+   "h": -0.28,
+   "expected": [
+    0.16399927166792033
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "hamiltonian h=0.44",
+   "problem": "hamiltonian",
+   "t": 0.2,
+   "y": [
+    0.6,
+    -0.7
+   ],
+   "h": 0.44,
+   "expected": [
+    0.18480916919468948,
+    -0.9311955968789303
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "decay h=0.08",
+   "problem": "decay",
+   "t": 0,
+   "y": [
+    1.0
+   ],
+   "h": 0.08,
+   "expected": [
+    -0.9512195121951219
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "stiff-spring h=0.1",
+   "problem": "stiff-spring",
+   "t": 0,
+   "y": [
+    0.0,
+    1.03,
+    0.1,
+    -0.2
+   ],
+   "h": 0.1,
+   "expected": [
+    0.024994002399040375,
+    0.9950059976009598,
+    0.39988004798080745,
+    -0.4998800479808075
+   ],
+   "tol": 2e-12
+  }
+ ]
+}

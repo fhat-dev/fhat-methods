@@ -1,0 +1,4 @@
+Torque-free rigid body, principal moments (1, 2, 3)
+Final state at t=100: 0.531186 -0.995672 0.128364
+Squared angular momentum error below 1e-10: True
+Kinetic energy error below 1e-10: True

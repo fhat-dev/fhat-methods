@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fhat.dev/schema/meta-2.json",
   "title": "fhat method metadata (meta.yaml), schema version 2",
-  "description": "Structured metadata for one method. The method's name and description live in the front matter of its SKILL.md. Categories are defined by the files in categories/: their attribute definitions validate `attributes`, and their problem forms define the features used in `applicability` and `examples` (checked by scripts/check.mjs). To change this format: adding an optional field needs no version bump; renaming, restructuring or making a field required needs a new schema_version and a migration script in scripts/migrate/.",
+  "description": "Structured metadata for one method. The method's name and description live in the front matter of its SKILL.md. Categories are defined by the files in categories/: their attribute definitions validate `attributes`, and their problem forms define the features used in `applicability` and `examples` (checked by scripts/check.mjs). To change this format: adding an optional field needs no version bump; renaming, restructuring or making a field required needs a new schema_version and a migration script in scripts/migrate/. Exception during the current development phase: the source fields role, short and year were made required and primary was removed without a version bump.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -101,6 +101,9 @@
         "additionalProperties": false,
         "required": [
           "type",
+          "role",
+          "short",
+          "year",
           "citation"
         ],
         "properties": {
@@ -112,8 +115,24 @@
               "software"
             ]
           },
-          "primary": {
-            "type": "boolean"
+          "role": {
+            "enum": [
+              "origin",
+              "reference"
+            ],
+            "description": "origin: where the method was first proposed (a real, checkable attribution; never invented). reference: where this skill's formulas and conventions come from, such as a textbook, or the paper for a new method."
+          },
+          "short": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Author part of a short citation: \"Euler\", \"Dormand & Prince\", \"Jiang et al.\"."
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1500,
+            "maximum": 2100,
+            "description": "Year of publication."
           },
           "citation": {
             "type": "string",
@@ -131,6 +150,71 @@
             "type": "string",
             "pattern": "^https://"
           }
+        }
+      },
+      "description": "Public sources of the method. Each source says whether it is where the method was first proposed (role: origin) or where this skill's formulas and conventions come from (role: reference). An origin must be a real, checkable attribution; never invent one. When unsure who first proposed the method, list only references. A method should have at least one origin; without one, its short citation falls back to its references."
+    },
+    "implementations": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Well-known general-purpose libraries that implement this method, with links to their official documentation. List a library only after checking that it really implements this method. The authors' own research code belongs in sources, as type software. Leave out when there are none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "library",
+          "language",
+          "api",
+          "url",
+          "match"
+        ],
+        "properties": {
+          "library": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "language": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "api": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "How to call it."
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://\\S+$",
+            "description": "Official documentation."
+          },
+          "match": {
+            "enum": [
+              "same",
+              "variant"
+            ],
+            "description": "same: the method as described in SKILL.md. variant: an equivalent or closely related form; explain the difference in note."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Required for match: variant; optional otherwise."
+          }
+        },
+        "if": {
+          "properties": {
+            "match": {
+              "const": "variant"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "note"
+          ]
         }
       }
     },

@@ -68,6 +68,12 @@ test('no candidates: no decisive unknowns are reported (questions that change no
   assert.ok(r.outside_library.some((n) => /single run/i.test(n.problem)));
 });
 
+test('irregular grid convergence gets relevant guidance outside the library', () => {
+  const r = selectMethods(ee, methods, { runs: 'several', asymptotic: 'no', goal: 'error-estimate' });
+  assert.equal(r.none_fit, true);
+  assert.ok(r.outside_library.some(({ problem }) => /stable power of the grid spacing/.test(problem)));
+});
+
 test('when nothing favours any candidate, the guide\'s default order decides and confidence says so', () => {
   const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian' });
   assert.equal(r.candidates[0].id, 'stormer-verlet');
@@ -99,7 +105,7 @@ test('incompatible answers are rejected, and never offered as decisive outcomes'
 });
 
 test('excludes_when: RK4 is excluded only when a conservative system is also run for a long time', () => {
-  const long = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', accuracy: 'moderate', step_control: 'fixed' });
+  const long = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', accuracy: 'moderate', step_control: 'fixed', force_source: 'given' });
   const rk4 = long.excluded.find((e) => e.id === 'rk4');
   assert.ok(rk4 && rk4.because.some((b) => b.rule === 'excludes_when' && b.features.structure === 'separable-hamiltonian' && b.features.long_time === 'yes'));
   assert.equal(long.candidates[0].id, 'stormer-verlet');
@@ -176,4 +182,17 @@ test('spec fields render order and cost as labelled fields', async () => {
   const be = methods.find((m) => m.id === 'backward-euler').attributes['time-integration'];
   assert.deepEqual(specFields(ti, be).map((f) => [f.text, f.sup]), [['O(h', null], ['nonlinear solve / step', null]]);
   assert.deepEqual(restFacts(ti, sv), ['Symplectic', 'Reversible', 'Explicit']);
+});
+
+test('force_source: a trainable potential puts processed-leapfrog MEAL first; a given force law excludes it', () => {
+  const form = { structure: 'separable-hamiltonian', rhs_cost: 'expensive', step_control: 'fixed', output: 'fixed-grid', stiff: 'no', long_time: 'yes', accuracy: 'moderate' };
+  const trained = selectMethods(ti, methods, { ...form, force_source: 'trainable' });
+  assert.equal(trained.candidates[0].id, 'processed-dkd-meal');
+  assert.equal(trained.confidence, 'clear');
+  const given = selectMethods(ti, methods, { ...form, force_source: 'given' });
+  assert.equal(given.candidates[0].id, 'stormer-verlet');
+  assert.ok(given.excluded.some((e) => e.id === 'processed-dkd-meal' && e.because.some((b) => b.feature === 'force_source')));
+  const unknown = selectMethods(ti, methods, form);
+  assert.equal(unknown.candidates[0].id, 'stormer-verlet');
+  assert.ok(unknown.decisive_unknowns.some((d) => d.feature === 'force_source'));
 });

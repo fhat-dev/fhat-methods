@@ -1,8 +1,8 @@
 schema_version: 2
 id: backward-euler
-version: 0.1.1
-status: published
-level: stub
+version: 0.2.0
+status: draft
+level: full
 demo: true
 title: "Large, stable time steps for stiff systems"
 summary: "First-order implicit, L-stable method; damps fast modes instead of blowing up. One nonlinear solve per step."
@@ -22,14 +22,58 @@ attributes:
     evals_note: One nonlinear solve per step, usually Newton iterations with the Jacobian; the number of evaluations depends on the solver.
 sources:
   - type: book
-    primary: true
+    role: origin
+    short: Euler
+    year: 1768
+    citation: "L. Euler. Institutionum calculi integralis, vol. 1. Imperial Academy of Sciences, St. Petersburg, 1768. Part I, Sect. II, Ch. VII, Probl. 86, §656 (Opera Omnia I.11, pp. 427–428)."
+    url: https://scholarlycommons.pacific.edu/euler-works/342/
+  - type: book
+    role: reference
+    short: "Hairer & Wanner"
+    year: 1996
     citation: "E. Hairer, G. Wanner. Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems, 2nd rev. ed. Springer, 1996."
     doi: 10.1007/978-3-642-05221-7
-related: [ implicit-midpoint, explicit-euler ]
+  - type: preprint
+    role: reference
+    short: "Hairer & Lubich"
+    year: 2015
+    citation: "E. Hairer, C. Lubich. Numerical solution of ordinary differential equations. In N. J. Higham (ed.), The Princeton Companion to Applied Mathematics, 293–305. Princeton University Press, 2015. Link is the author preprint."
+    url: https://www.unige.ch/~hairer/preprints/pcam-ode.pdf
+implementations:
+  - library: "DifferentialEquations.jl"
+    language: "Julia"
+    api: "solve(prob, ImplicitEuler(nlsolve=nl); dt=h, adaptive=false, reltol=1e-13, abstol=1e-13)"
+    url: https://docs.sciml.ai/OrdinaryDiffEq/stable/implicit/SDIRK/#OrdinaryDiffEqSDIRK.ImplicitEuler
+    match: same
+    note: "For the fixtures use NLNewton(always_new=true, max_iter=30) from OrdinaryDiffEqNonlinearSolve as nl and take one fixed step."
+  - library: "Diffrax"
+    language: "Python (JAX)"
+    api: "diffeqsolve(term, ImplicitEuler(root_finder=...), t0, t1, dt0, y0)"
+    url: https://docs.kidger.site/diffrax/api/solvers/ode_solvers/#diffrax.ImplicitEuler
+    match: same
+    note: "Same endpoint update. For the fixed cases use float64, Newton with rtol=1e-13 and atol=3e-12, and root_find_max_steps=30."
+runtime:
+  language: Python 3.11+
+  dependencies: []
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+evidence:
+  - script: verify/check_method.py
+    checks: First-order convergence, stiff amplification, 200-point heat equation, and the closed recurrence for the Fig. 1 relaxation problem with h=0.1.
+  - script: verify/check_negative.py
+    checks: An undamped oscillation loses energy on large steps, and an unsolvable endpoint equation reports a failure.
+  - script: verify/check_cases.py
+    checks: Reference passes regenerated fixtures, and the fixed cases reject nine faulty ports, including a transposed Jacobian, a premature Newton exit, and a residual-only stopping test defeated by roundoff.
+related: [ implicit-midpoint, explicit-euler, stormer-verlet, rk4, dormand-prince-rk45 ]
 categories: [ time-integration ]
 applicability:
   time-integration:
     excludes:
+      step_control:
+        - tolerance
+      output:
+        - arbitrary-times
       constraints:
         - "yes"
       structure:
@@ -47,6 +91,8 @@ examples:
       structure: general
       stiff: decaying
       accuracy: low
+      step_control: fixed
+      output: fixed-grid
     fits: true
   - category: time-integration
     problem: A frictionless spring-mass chain run for a long time, where energy must not leak away.
@@ -55,3 +101,19 @@ examples:
       long_time: "yes"
     fits: false
     use_instead: stormer-verlet
+  - category: time-integration
+    problem: A damped mechanical system has fast oscillations I want to suppress while resolving its slow response on a fixed grid.
+    features:
+      structure: dissipative-or-driven
+      stiff: oscillating
+      accuracy: low
+      step_control: fixed
+    fits: true
+  - category: time-integration
+    problem: Stiff reaction kinetics need a tight adaptive tolerance, with a BDF or Radau solver appropriate.
+    features:
+      structure: general
+      stiff: decaying
+      accuracy: high
+      step_control: tolerance
+    fits: false

@@ -1,0 +1,70 @@
+{
+ "format": 1,
+ "method": "rk4",
+ "version": "0.2.0",
+ "interface": "step(fun, t, y, h) -> y_next: take one classical RK4 step of signed size h. fun(t,y) gives a real derivative vector of the same length as y. Return the state at t+h.",
+ "comparison": "Each state component differs from expected by at most tol (absolute).",
+ "problems": {
+  "exp": "y' = y",
+  "nonautonomous": "y' = t^2 - y^2",
+  "coupled": "y'[0] = y[1]+t*y[0], y'[1] = -y[0]^2+t/2"
+ },
+ "cases": [
+  {
+   "name": "exp h=0.5",
+   "problem": "exp",
+   "t": 0.0,
+   "y": [
+    1.0
+   ],
+   "h": 0.5,
+   "expected": [
+    1.6484375
+   ],
+   "tol": 2e-13
+  },
+  {
+   "name": "nonautonomous h=0.31",
+   "problem": "nonautonomous",
+   "t": 0.4,
+   "y": [
+    0.75
+   ],
+   "h": 0.31,
+   "expected": [
+    0.6917303376833727
+   ],
+   "tol": 2e-13
+  },
+  {
+   "name": "coupled h=0.44",
+   "problem": "coupled",
+   "t": 0.2,
+   "y": [
+    0.6,
+    -0.7
+   ],
+   "h": 0.44,
+   "expected": [
+    0.3676879070119974,
+    -0.7106379447866277
+   ],
+   "tol": 2e-13
+  },
+  {
+   "name": "coupled h=-0.41",
+   "problem": "coupled",
+   "t": 0.8,
+   "y": [
+    -0.17,
+    0.63
+   ],
+   "h": -0.41,
+   "expected": [
+    -0.34404886065926943,
+    0.5369238136006251
+   ],
+   "tol": 2e-13
+  }
+ ]
+}

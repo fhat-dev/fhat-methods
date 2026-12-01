@@ -1,8 +1,8 @@
 schema_version: 2
 id: rk4
-version: 0.1.3
-status: published
-level: stub
+version: 0.2.0
+status: draft
+level: full
 demo: true
 title: "Accurate short-to-medium runs for smooth, non-stiff ODEs"
 summary: "Classical fourth-order Runge-Kutta method; four evaluations per step; fixed step, no error control."
@@ -20,11 +20,50 @@ attributes:
     dense_output: false
     evals_per_step: 4
 sources:
+  - type: paper
+    role: origin
+    short: "Kutta"
+    year: 1901
+    citation: "W. Kutta. Beitrag zur näherungsweisen Integration totaler Differentialgleichungen. Zeitschrift für Mathematik und Physik 46, 435–453, 1901. Classical tableau at p. 443, case (V)."
+    url: https://archive.org/details/zeitschriftfrma12runggoog
+  - type: paper
+    role: reference
+    short: Runge
+    year: 1895
+    citation: "C. Runge. Ueber die numerische Auflösung von Differentialgleichungen. Mathematische Annalen 46 (1895) 167–178."
+    doi: 10.1007/BF01446807
   - type: book
-    primary: true
+    role: reference
+    short: "Hairer et al."
+    year: 1993
     citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
     doi: 10.1007/978-3-540-78862-1
-related: [ explicit-midpoint, dormand-prince-rk45, yoshida4 ]
+implementations:
+  - library: "DifferentialEquations.jl"
+    language: "Julia"
+    api: "solve(prob, RK4(); dt=h, adaptive=false)"
+    url: https://docs.sciml.ai/OrdinaryDiffEq/stable/explicit/LowOrderRK/#OrdinaryDiffEqLowOrderRK.RK4
+    match: same
+    note: "Adaptive by default with residual error control. Pass adaptive=false and dt for the classical fixed-step method."
+  - library: Boost.Odeint
+    language: C++
+    api: "boost::numeric::odeint::runge_kutta4<State>{}.do_step(system, state, t, h)"
+    url: https://www.boost.org/doc/libs/latest/libs/numeric/odeint/doc/html/boost_numeric_odeint/getting_started/overview.html
+    match: same
+runtime:
+  language: Python 3.11+
+  dependencies: []
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+evidence:
+  - script: verify/check_method.py
+    checks: Fourth-order convergence on a forced oscillator, stage count and times, and the classical stability polynomial.
+  - script: verify/check_negative.py
+    checks: An oversized step makes stiff decay grow, while stable steps can dissipate oscillator energy over a long run.
+  - script: verify/check_cases.py
+    checks: Fixed cases regenerate, accept the reference and an independent port, and reject six broken implementations.
+related: [ explicit-midpoint, dormand-prince-rk45, yoshida4, implicit-midpoint, backward-euler ]
 categories: [ time-integration ]
 applicability:
   time-integration:
@@ -36,6 +75,8 @@ applicability:
         - "yes"
       output:
         - arbitrary-times
+      step_control:
+        - tolerance
     good_for:
       accuracy:
         - moderate
@@ -52,9 +93,9 @@ applicability:
           - "yes"
 examples:
   - category: time-integration
-    problem: A Lorenz-system trajectory over a short window at a fixed small step, as accurately as possible.
+    problem: Compare a driven oscillator against a benchmark over a few periods on a validated fixed grid.
     features:
-      structure: general
+      structure: dissipative-or-driven
       stiff: "no"
       accuracy: high
       step_control: fixed
@@ -68,12 +109,12 @@ examples:
     fits: false
     use_instead: backward-euler
   - category: time-integration
-    problem: A frictionless double pendulum followed for a hundred thousand swings, where the energy must not creep.
+    problem: A frictionless double pendulum in canonical angle and momentum coordinates followed for a hundred thousand swings.
     features:
-      structure: separable-hamiltonian
+      structure: nonseparable-hamiltonian
       long_time: "yes"
       accuracy: moderate
       step_control: fixed
       stiff: "no"
     fits: false
-    use_instead: stormer-verlet
+    use_instead: implicit-midpoint

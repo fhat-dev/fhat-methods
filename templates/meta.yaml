@@ -30,11 +30,29 @@ examples:                     # at least one fitting example per category; CI ru
     features: {}
     fits: false
     use_instead: <id>         # optional: the method that should rank above this one
-sources:                      # at least one public source; mark one primary
+sources:                      # at least one public source
+  # role: origin    = where the method was first proposed. Must be a real, checkable
+  #                   attribution; never invent one. When unsure, list only references.
+  # role: reference = where this skill's formulas and conventions come from (a textbook,
+  #                   or the paper for a new method).
+  # A method should have at least one origin; without one, its short citation falls back
+  # to its references. The site shows "short year", e.g. "Dormand & Prince 1980".
   - type: paper               # paper | preprint | book | software
-    primary: true
+    role: origin              # origin | reference
+    short: <Author>           # author part of a short citation: Euler, Dormand & Prince, Jiang et al.
+    year: <yyyy>              # integer
     citation: "<authors. title. venue (year) pages.>"
     doi: <10.xxxx/...>
+# implementations:            # optional, at most 4: well-known general-purpose libraries only,
+#                             # listed after checking that the library really implements this
+#                             # method. Link to official docs. Your own research code belongs in
+#                             # sources (type: software). Leave out when there are none.
+#   - library: <name>
+#     language: <language>
+#     api: <how to call it>
+#     url: https://<official documentation>
+#     match: same             # same | variant (an equivalent or related form)
+#     note: <required for variant: how it differs; optional for same>
 evidence:                     # required for level: full; one entry per verify/*.py
   - script: verify/check_<what>.py
     checks: <what the script checks, in one sentence>

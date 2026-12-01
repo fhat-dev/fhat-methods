@@ -1,0 +1,6 @@
+Classical stiffness              2.00000000
+MEAL stiffness for h = 0.2       1.99118926
+MEAL loss below 1e-28            True
+Classical + leapfrog error       2.135113e-02
+MEAL + processed leapfrog error  1.498663e-04
+Processed gradient evaluations   58 (= 50 + 4 + 4)

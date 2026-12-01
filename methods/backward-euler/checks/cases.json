@@ -1,0 +1,132 @@
+{
+ "format": 1,
+ "method": "backward-euler",
+ "version": "0.2.0",
+ "interface": "step(fun, jac, t, y, h) -> y_next: take one signed fixed step solving the backward Euler equation and return the real state vector at t+h. fun(t,y) gives y'; jac(t,y)[i][j] gives the partial derivative of fun component i with respect to state component j.",
+ "comparison": "Each state component differs from expected by at most tol (absolute).",
+ "problems": {
+  "decay": {
+   "rhs": "y' = -1000*y",
+   "jac": "[[-1000]]"
+  },
+  "nonlinear": {
+   "rhs": "y' = t^2 - y^2",
+   "jac": "[[-2*y]]"
+  },
+  "strong-nonlinearity": {
+   "rhs": "y' = 2*t - 40*y^3",
+   "jac": "[[-120*y^2]]"
+  },
+  "asymmetric-stiff": {
+   "rhs": "y'[0] = -1000*y[0], y'[1] = 500*y[0] - y[1]",
+   "jac": "[[-1000,0],[500,-1]]"
+  },
+  "stiff-roundoff": {
+   "rhs": "y'[0] = -20000*(y[0] - 1) + y[1], y'[1] = -20000*(y[1] - 1)",
+   "jac": "[[-20000,1],[0,-20000]]"
+  },
+  "coupled": {
+   "rhs": "y'[0]=-50*y[0]+3*y[1]+t; y'[1]=2*y[0]-y[1]+t^2",
+   "jac": "[[-50,3],[2,-1]]"
+  }
+ },
+ "cases": [
+  {
+   "name": "nonlinear h=0.31",
+   "problem": "nonlinear",
+   "t": 0.4,
+   "y": [
+    0.75
+   ],
+   "h": 0.31,
+   "expected": [
+    0.7376098361709829
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "nonlinear h=-0.28",
+   "problem": "nonlinear",
+   "t": 0.9,
+   "y": [
+    0.31
+   ],
+   "h": -0.28,
+   "expected": [
+    0.21535360960792557
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "coupled h=0.44",
+   "problem": "coupled",
+   "t": 0.2,
+   "y": [
+    0.6,
+    -0.7
+   ],
+   "h": 0.44,
+   "expected": [
+    0.018254971462901767,
+    -0.34979973966156
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "decay h=0.08",
+   "problem": "decay",
+   "t": 0,
+   "y": [
+    1.0
+   ],
+   "h": 0.08,
+   "expected": [
+    0.012345679012345678
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "asymmetric-stiff h=0.1",
+   "problem": "asymmetric-stiff",
+   "t": 0,
+   "y": [
+    1.0,
+    0.0
+   ],
+   "h": 0.1,
+   "expected": [
+    0.009900990099009901,
+    0.45004500450045004
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "strong-nonlinearity h=0.3",
+   "problem": "strong-nonlinearity",
+   "t": 0.2,
+   "y": [
+    0.9
+   ],
+   "h": 0.3,
+   "expected": [
+    0.40468675429584455
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "stiff-roundoff h=1.0",
+   "problem": "stiff-roundoff",
+   "t": 0,
+   "y": [
+    0.0,
+    0.0
+   ],
+   "h": 1.0,
+   "expected": [
+    0.9999999975002499,
+    0.999950002499875
+   ],
+   "tol": 2e-12
+  }
+ ]
+}

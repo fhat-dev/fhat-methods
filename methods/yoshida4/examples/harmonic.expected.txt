@@ -1,0 +1,6 @@
+Harmonic oscillator at t=2 (KDK)
+steps    state error   ratio
+   10    3.499e-04     -
+   20    2.166e-05     16.15
+   40    1.350e-06     16.04
+   80    8.435e-08     16.01

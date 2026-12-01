@@ -20,13 +20,48 @@ attributes:
     dense_output: false
     evals_per_step: 1
 sources:
+  - type: paper
+    role: origin
+    short: "Störmer"
+    year: 1907
+    citation: "C. Störmer. Sur les trajectoires des corpuscules électrisés dans l'espace sous l'action du magnétisme terrestre avec application aux aurores boréales. Archives des sciences physiques et naturelles 24, 1907."
+  - type: paper
+    role: origin
+    short: "Verlet"
+    year: 1967
+    citation: 'L. Verlet. Computer "experiments" on classical fluids. I. Thermodynamical properties of Lennard-Jones molecules. Physical Review 159, 98–103, 1967.'
+    doi: 10.1103/PhysRev.159.98
   - type: book
-    primary: true
+    role: reference
+    short: "Hairer et al."
+    year: 2006
     citation: "E. Hairer, C. Lubich, G. Wanner. Geometric Numerical Integration, 2nd ed. Springer, 2006."
     doi: 10.1007/3-540-30666-8
   - type: paper
+    role: reference
+    short: "Hairer et al."
+    year: 2003
     citation: "E. Hairer, C. Lubich, G. Wanner. Geometric numerical integration illustrated by the Störmer–Verlet method. Acta Numerica 12 (2003) 399–450."
     doi: 10.1017/S0962492902000144
+implementations:
+  - library: "DifferentialEquations.jl"
+    language: "Julia"
+    api: "solve(prob, VelocityVerlet(); dt=h) with a SecondOrderODEProblem or DynamicalODEProblem"
+    url: https://docs.sciml.ai/DiffEqDocs/stable/solvers/dynamical_solve/
+    match: same
+    note: "Kick-drift-kick (velocity Verlet) form."
+  - library: "LAMMPS"
+    language: "LAMMPS input script"
+    api: "fix ID group-ID nve"
+    url: https://docs.lammps.org/fix_nve.html
+    match: same
+    note: "Velocity-Verlet (kick-drift-kick) form; LAMMPS stores velocities and uses its own unit system."
+  - library: "OpenMM"
+    language: "Python / C++"
+    api: "openmm.VerletIntegrator(stepSize)"
+    url: https://docs.openmm.org/latest/api-python/generated/openmm.openmm.VerletIntegrator.html
+    match: variant
+    note: "Leap-frog form: velocities are reported half a step offset from positions. Equivalent dynamics; convert before comparing with kick-drift-kick output."
 evidence:
   - script: verify/check_order.py
     checks: Global error at a fixed time converges at order 2 for KDK and DKD (harmonic oscillator, Kepler orbit, non-unit masses).

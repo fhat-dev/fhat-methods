@@ -1,8 +1,8 @@
 schema_version: 2
 id: yoshida4
-version: 0.1.2
-status: published
-level: stub
+version: 0.2.0
+status: draft
+level: full
 demo: true
 title: "Higher-accuracy long-time simulation of conservative mechanical systems"
 summary: "Fourth-order explicit symplectic method: three Störmer-Verlet substeps with tuned weights; three force evaluations per step."
@@ -21,13 +21,70 @@ attributes:
     evals_per_step: 3
 sources:
   - type: paper
-    primary: true
+    role: origin
+    short: Yoshida
+    year: 1990
     citation: "H. Yoshida. Construction of higher order symplectic integrators. Physics Letters A 150 (1990) 262–268."
     doi: 10.1016/0375-9601(90)90092-3
   - type: paper
+    role: origin
+    short: "Forest & Ruth"
+    year: 1990
     citation: "E. Forest, R. D. Ruth. Fourth-order symplectic integration. Physica D 43 (1990) 105–117."
     doi: 10.1016/0167-2789(90)90019-L
-related: [ stormer-verlet ]
+  - type: paper
+    role: origin
+    short: "Creutz & Gocksch"
+    year: 1989
+    citation: "M. Creutz, A. Gocksch. Higher-order hybrid Monte Carlo algorithms. Physical Review Letters 63 (1989) 9–12."
+    doi: 10.1103/PhysRevLett.63.9
+  - type: paper
+    role: origin
+    short: Suzuki
+    year: 1990
+    citation: "M. Suzuki. Fractal decomposition of exponential operators with applications to many-body theories and Monte Carlo simulations. Physics Letters A 146 (1990) 319–323."
+    doi: 10.1016/0375-9601(90)90962-N
+  - type: paper
+    role: reference
+    short: "Candy & Rozmus"
+    year: 1991
+    citation: "J. Candy, W. Rozmus. A symplectic integration algorithm for separable Hamiltonian functions. Journal of Computational Physics 92 (1991) 230–256."
+    doi: 10.1016/0021-9991(91)90299-Z
+  - type: paper
+    role: reference
+    short: "Yoshida"
+    year: 1992
+    citation: "H. Yoshida. Symplectic integrators for Hamiltonian systems: Basic theory. IAU Symposium 152 (1992) 407–411."
+    doi: 10.1017/S0074180900091440
+  - type: book
+    role: reference
+    short: "Hairer et al."
+    year: 2006
+    citation: "E. Hairer, C. Lubich, G. Wanner. Geometric Numerical Integration, 2nd ed. Springer, 2006."
+    doi: 10.1007/3-540-30666-8
+implementations:
+  - library: PETSc
+    language: C
+    api: 'TSSetType(ts, TSBASICSYMPLECTIC); TSBasicSymplecticSetType(ts, TSBASICSYMPLECTIC4)'
+    url: https://petsc.org/release/manualpages/TS/TSBasicSymplecticSetType/
+    match: variant
+    note: "Drift–kick–drift with position and momentum RHS splits. Use the dkd cases with RHS functions M^-1 p and F(q). The scheme is defined in basicsymplectic.c."
+evidence:
+  - script: verify/check_order.py
+    checks: "Matches Forest and Ruth's independent coefficient parametrization and measures fourth-order global convergence on two unequal-mass oscillators and an eccentric Kepler orbit."
+  - script: verify/check_structure.py
+    checks: "Preserves the canonical two-form on a coupled quartic system, bounds the energy error and conserves angular momentum for 1,000 Kepler orbits, and checks reversibility and force counts."
+  - script: verify/check_negative.py
+    checks: "The closed-form half-trace of the harmonic-oscillator map predicts stability at h=1.5 and instability at h=1.7; the two reference maps reproduce both behaviours."
+  - script: verify/check_cases.py
+    checks: "Fixed cases match the regenerated data, accept the reference and an independent port, and reject eight typical porting mistakes."
+runtime:
+  language: Python 3.11+
+  dependencies: []
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: [ stormer-verlet, implicit-midpoint, dormand-prince-rk45 ]
 categories: [ time-integration ]
 applicability:
   time-integration:
@@ -44,6 +101,8 @@ applicability:
         - arbitrary-times
       step_control:
         - tolerance
+      close_approaches:
+        - "yes"
     good_for:
       long_time:
         - "yes"
@@ -53,16 +112,30 @@ applicability:
         - "no"
 examples:
   - category: time-integration
-    problem: Long-term evolution of a smooth few-body system with a tight error budget per period, at a fixed step.
+    problem: Follow a smooth, nearly circular planetary system for thousands of orbits on a fixed grid, with a tight phase error budget.
     features:
       structure: separable-hamiltonian
       long_time: "yes"
       accuracy: high
       step_control: fixed
       stiff: "no"
+      constraints: "no"
+      output: fixed-grid
+      close_approaches: "no"
     fits: true
   - category: time-integration
     problem: A satellite in low orbit slowed by atmospheric drag.
     features:
       structure: dissipative-or-driven
+      stiff: "no"
+      long_time: "no"
+      step_control: tolerance
+    fits: false
+    use_instead: dormand-prince-rk45
+  - category: time-integration
+    problem: Follow a highly eccentric comet through brief near-Sun passages using one fixed step across the entire orbit.
+    features:
+      structure: separable-hamiltonian
+      step_control: fixed
+      close_approaches: "yes"
     fits: false

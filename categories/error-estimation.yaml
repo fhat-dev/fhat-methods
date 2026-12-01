@@ -6,7 +6,7 @@ description: Checking how accurate a computed result is, and improving it.
 
 attributes:
   - { id: applies_to, label: Applies to, type: text, compare: false }
-  - { id: needs_known_order, label: Needs known order, type: boolean, fact_true: Needs the order, fact_false: Order estimated from the runs }
+  - { id: needs_known_order, label: Needs known order, type: boolean, fact_true: Needs the order, fact_false: Order can be estimated }
   - { id: runs_needed, label: Runs needed, type: count, fact: "{}+ runs" }
   - { id: runs_note, label: Runs note, type: text, required: false, compare: false }
   - { id: outputs, label: Outputs, type: list, values: [improved-estimate, error-estimate, observed-order], fact: "{}" }
@@ -65,3 +65,6 @@ not_covered:
   - problem: Error estimate from a single run
     instead: An embedded or adjoint-based estimator in the solver itself, or two extra coarser runs for Richardson extrapolation
     when: [ { runs: [one] } ]
+  - problem: Results do not converge as a stable power of the grid spacing
+    instead: Check resolution, solver error and noise, or report the observed sensitivity to grid spacing
+    when: [ { asymptotic: ["no"] } ]

@@ -1,0 +1,4 @@
+Eccentric Kepler orbit, 100 exact periods (DKD)
+Max absolute energy error: 1.120e-05
+Angular momentum error below 1e-11: True
+Final state error: 1.045e-01

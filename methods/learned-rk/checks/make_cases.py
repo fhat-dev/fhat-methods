@@ -6,6 +6,7 @@
 
 import json
 import sys
+import warnings
 from pathlib import Path
 
 from check_port import evaluate_case
@@ -14,8 +15,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "reference"))
 from learned_rk import objective, step
 from train_rk import flow_derivatives, rk_derivatives, train
 
+
+def quiet_train(*args, **options):
+    """The fixed training case uses two stages on a small family and does not reach second
+    order there; the reference rightly warns, which is not news when generating fixtures."""
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="the fitted tableau does not match", category=RuntimeWarning)
+        return train(*args, **options)
+
+
 REFERENCE = dict(step=step, objective=objective, rk_derivatives=rk_derivatives,
-                 flow_derivatives=flow_derivatives, train=train)
+                 flow_derivatives=flow_derivatives, train=quiet_train)
 
 
 def training_samples():

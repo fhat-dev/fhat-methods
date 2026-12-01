@@ -7,7 +7,12 @@
 import json
 import math
 import sys
+import warnings
 from pathlib import Path
+
+# The two-stage fixture family does not reach second order; the reference rightly warns,
+# and the mutants below inherit that. The warning itself is tested in check_order_target.py.
+warnings.filterwarnings("ignore", message="the fitted tableau does not match", category=RuntimeWarning)
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "checks"), str(ROOT / "reference")]

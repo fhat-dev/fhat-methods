@@ -135,7 +135,7 @@ evidence:
   - script: verify/check_paper.py
     checks: Checks the Eq. (23)–(24) closed-form square tableau and the order shown in Fig. 4 on new tasks. It compares Heun on the square family and demonstrates worse error after a nonlinear family shift.
   - script: verify/check_order_target.py
-    checks: On a pendulum family with three stages and order target 4, the unweighted fit warns and drops to first order with far more error than RK3; weighting the lower orders keeps third order and beats RK3 on new tasks.
+    checks: "Pendulum family, three stages, order target 4, errors against RK3 on new tasks from h=0.05 down to 5e-4. Without keep_order, the Taylor-only fit and the paper's full objective both warn and drop to first order; the full objective is better than RK3 only at the training steps. With keep_order=3, either objective keeps third order exactly and is no worse than RK3 at any tested step, from RK3 or a random start."
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore

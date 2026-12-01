@@ -24,9 +24,9 @@ attributes:
 
 # find_methods ranks by matched good_for conditions; equal scores follow default_order
 # (the preference of the guide below), then tie_break (smaller first; null last), then name.
-default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, dormand-prince-rk45, backward-euler, bdf2, radau-iia-5, rk4, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
+default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, gauss-legendre-4, dormand-prince-rk45, backward-euler, bdf2, radau-iia-5, rk4, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
 # Draft integrations can be wired before their folders are present.
-optional_methods: [rattle, bdf2, radau-iia-5]
+optional_methods: [rattle, bdf2, radau-iia-5, gauss-legendre-4]
 tie_break: evals_per_step
 
 # Answer combinations that cannot occur together; find_methods rejects them.
@@ -156,7 +156,9 @@ guide: |
      steps, processed-leapfrog MEAL trains it for the step size so that each step still costs
      one force but the simulation is fourth order; it needs a fixed step and output on a
      regular grid. <!-- /only_with -->For a conservative system that is not separable, use the implicit midpoint
-     rule. Any damping or forcing removes this reason: use a general solver.
+     rule. <!-- only_with: gauss-legendre-4 -->For higher fixed-step accuracy in a
+     canonical nonseparable system, use fourth-order Gauss–Legendre.<!-- /only_with -->
+     For damping or forcing, choose a solver for that ODE.
   2. **Is the problem stiff?** If fast components decay, use an implicit, L-stable method
      (backward Euler for rough accuracy). <!-- only_with: bdf2 -->For second-order
      accuracy on a fixed grid, use BDF2 after a backward Euler startup.<!-- /only_with -->

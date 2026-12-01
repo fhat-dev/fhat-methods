@@ -5,7 +5,7 @@ description: "<At most 1024 characters. What the user gets, in plain words, then
 
 # <Project name>
 
-> **Index entry.** An external project maintained by <owner>, indexed by fhat from public sources. Not affiliated with or reviewed by its authors, and not verified by fhat. Follow the official guides below. Reviewed at release <tag> (commit <short SHA>). Authors can request corrections or removal at contact@fhat.dev.
+> **Index entry.** An external project maintained by <owner>, indexed by fhat from public sources. Not affiliated with or reviewed by its authors, and not verified by fhat. Follow the official guides below. Indexed at release <tag> (commit <short SHA>). Authors can request corrections or removal at contact@fhat.dev.
 
 ## What it does
 

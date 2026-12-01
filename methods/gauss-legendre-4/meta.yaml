@@ -1,0 +1,60 @@
+schema_version: 2
+id: gauss-legendre-4
+version: 0.1.0
+status: draft
+level: full
+title: Fourth-order geometric steps for coupled Hamiltonian dynamics
+summary: Two-stage implicit Gauss collocation is symplectic, reversible and A-stable. It preserves quadratic invariants with exact stage solves.
+categories: [time-integration]
+tags: [ode, hamiltonian, symplectic, implicit, collocation]
+aliases: [two-stage Gauss–Legendre, Gauss–Legendre order 4]
+attributes:
+  time-integration:
+    problem_class: general-ode
+    order: 4
+    symplectic: true
+    time_reversible: true
+    implicit: true
+    stability: A-stable
+    adaptive_step: false
+    dense_output: false
+    evals_per_step: null
+    evals_note: Two coupled implicit stages per step; the reference returns fixed-grid states.
+applicability:
+  time-integration:
+    requires: {structure: [nonseparable-hamiltonian]}
+    excludes: {stiff: [decaying], constraints: ["yes"], output: [arbitrary-times], step_control: [tolerance]}
+    good_for: {structure: [nonseparable-hamiltonian], accuracy: [high], long_time: ["yes"]}
+examples:
+  - category: time-integration
+    problem: Follow a smooth canonical system whose potential couples position and momentum, with tight fixed-step accuracy and small long-term energy error.
+    features: {structure: nonseparable-hamiltonian, stiff: "no", constraints: "no", accuracy: high, long_time: "yes", step_control: fixed, output: fixed-grid}
+    fits: true
+  - category: time-integration
+    problem: Take stable large fixed steps across fast decaying modes in a two-rate thermal relaxation model and resolve its slow response.
+    features: {structure: dissipative-or-driven, stiff: decaying, accuracy: moderate, step_control: fixed, output: fixed-grid}
+    fits: false
+    use_instead: bdf2
+sources:
+  - type: paper
+    role: reference
+    short: Butcher
+    year: 1964
+    citation: "J. C. Butcher. Implicit Runge-Kutta processes. Mathematics of Computation 18 (1964), 50–64."
+    doi: 10.1090/S0025-5718-1964-0159424-9
+  - type: book
+    role: reference
+    short: Hairer, Lubich & Wanner
+    year: 2006
+    citation: "E. Hairer, C. Lubich and G. Wanner. Geometric Numerical Integration, 2nd ed. Springer, 2006."
+    doi: 10.1007/3-540-30666-8
+evidence:
+  - script: verify/check_cases.py
+    checks: Regenerates fixtures and verifies order, invariants, reversibility, comparison with midpoint, bounded long-run energy, imaginary-axis stability and broken ports.
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: [implicit-midpoint, yoshida4, radau-iia-5, bdf2]
+runtime:
+  language: Python 3.11+
+  dependencies: []

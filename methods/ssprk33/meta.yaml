@@ -1,0 +1,58 @@
+schema_version: 2
+id: ssprk33
+version: 0.1.0
+status: draft
+level: full
+title: Keep forward Euler stability properties with third-order time steps
+summary: Three-stage Shu–Osher Runge–Kutta retains a forward Euler TVD or positivity bound at the same step limit.
+categories: [time-integration]
+tags: [explicit, runge-kutta, strong-stability-preserving, tvd, method-of-lines]
+aliases: ["SSPRK(3,3)", Shu–Osher RK3, SSPRK3]
+attributes:
+  time-integration:
+    problem_class: semidiscrete-pde
+    order: 3
+    symplectic: false
+    time_reversible: false
+    implicit: false
+    stability: conditional
+    adaptive_step: false
+    dense_output: false
+    evals_per_step: 3
+    evals_note: Three RHS evaluations. The SSP bound is the forward Euler step bound for the operator.
+applicability:
+  time-integration:
+    requires: {ssp_property: [required], stiff: ["no"], structure: [general, dissipative-or-driven]}
+    excludes: {constraints: ["yes"], step_control: [tolerance], output: [arbitrary-times]}
+    good_for: {ssp_property: [required], stiff: ["no"], step_control: [fixed], accuracy: [moderate, high]}
+examples:
+  - category: time-integration
+    problem: Advance a periodic finite-volume transport model whose values must stay in the previous global range. Forward Euler is monotone at the spatial CFL limit and the fixed step stays within it.
+    features: {structure: general, ssp_property: required, stiff: "no", accuracy: moderate, step_control: fixed, output: fixed-grid}
+    fits: true
+  - category: time-integration
+    problem: Step over the very fast decaying mode in a thermal model while adjusting step sizes to satisfy a tight tolerance.
+    features: {structure: general, ssp_property: unneeded, stiff: decaying, step_control: tolerance}
+    fits: false
+    use_instead: radau-iia-5
+  - category: time-integration
+    problem: A high-order spatial flux must keep its solution positive, but its forward Euler positivity condition has yet to be established.
+    features: {structure: general, ssp_property: unchecked, stiff: "no", step_control: fixed}
+    fits: false
+sources:
+  - type: paper
+    role: origin
+    short: Shu & Osher
+    year: 1988
+    citation: "C.-W. Shu and S. Osher. Efficient implementation of essentially non-oscillatory shock-capturing schemes. Journal of Computational Physics 77 (1988), 439–471."
+    doi: 10.1016/0021-9991(88)90177-5
+evidence:
+  - script: verify/check_cases.py
+    checks: Confirms third order and the forward Euler TVD and range guarantees on periodic Burgers, then rejects three broken ports and verifies a third-order counterexample.
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: [explicit-euler, rk4, bdf2, radau-iia-5]
+runtime:
+  language: Python 3.11+
+  dependencies: []

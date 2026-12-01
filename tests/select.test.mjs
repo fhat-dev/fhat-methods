@@ -209,3 +209,17 @@ test('force_source: a trainable potential puts processed-leapfrog MEAL first; a 
   assert.equal(unknown.candidates[0].id, 'stormer-verlet');
   assert.ok(unknown.decisive_unknowns.some((d) => d.feature === 'force_source'));
 });
+
+test('SSPRK is selected when the forward Euler property and step bound are known', () => {
+  const form = { structure: 'general', stiff: 'no', accuracy: 'moderate', step_control: 'fixed' };
+  const unknown = selectMethods(ti, methods, form);
+  assert.ok(unknown.decisive_unknowns.some((f) => f.feature === 'ssp_property'
+    && f.outcomes.some(({ value, top }) => value === 'required' && top === 'ssprk33')));
+
+  const required = selectMethods(ti, methods, { ...form, ssp_property: 'required' });
+  assert.equal(required.candidates[0].id, 'ssprk33');
+  for (const ssp_property of ['unchecked', 'unneeded']) {
+    const result = selectMethods(ti, methods, { ...form, ssp_property });
+    assert.ok(result.excluded.some((m) => m.id === 'ssprk33'));
+  }
+});

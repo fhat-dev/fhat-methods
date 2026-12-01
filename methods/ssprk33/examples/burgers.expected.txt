@@ -1,0 +1,3 @@
+Periodic Burgers, 10 steps at initial CFL 1
+Initial/final TV: 2.000000/0.414603
+Final range: [0.222087, 0.429388]; mass: 2.000000

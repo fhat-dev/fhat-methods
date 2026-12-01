@@ -87,7 +87,7 @@ test('check validates only_with on category features and guide text', async () =
     const catPath = join(tmp, 'categories/time-integration.yaml');
     writeFileSync(catPath, readFileSync(catPath, 'utf8')
       .replace('only_with: [ processed-dkd-meal ]', 'only_with: [ processed-dkd-meal, no-such-method ]')
-      .replace('<!-- /only_with -->', ''));
+      .replaceAll('<!-- /only_with -->', ''));
     const { errors } = checkMethods(tmp);
     assert.ok(errors.some((e) => /rk4: uses feature "force_source", which is only_with processed-dkd-meal/.test(e)), errors.join('\n'));
     assert.ok(errors.some((e) => /feature "force_source" only_with lists "no-such-method"/.test(e)), errors.join('\n'));

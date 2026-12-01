@@ -74,10 +74,13 @@ export function loadCategories(root = ROOT) {
     (c.incompatible ?? []).forEach((set, i) => checkSet(set, `incompatible[${i}]`));
     (c.not_covered ?? []).forEach((n, i) => {
       (n.when ?? []).forEach((set, j) => checkSet(set, `not_covered[${i}].when[${j}]`));
+      if (n.unless_with !== undefined && !isIdList(n.unless_with)) err(`not_covered[${i}]: unless_with must be a list of distinct method ids`);
+      if (n.unless_with && !(n.when ?? []).length) err(`not_covered[${i}]: unless_with needs when conditions`);
       if (n.exclusive !== undefined && typeof n.exclusive !== 'boolean') err(`not_covered[${i}].exclusive must be true or false`);
       if (n.exclusive && !(n.when ?? []).length) err(`not_covered[${i}]: exclusive needs when conditions`);
     });
     if (c.default_order !== undefined && (!Array.isArray(c.default_order) || new Set(c.default_order).size !== c.default_order.length)) err('default_order must be a list of distinct method ids');
+    if (c.optional_methods !== undefined && !isIdList(c.optional_methods)) err('optional_methods must be a list of distinct method ids');
     categories[id] = c;
   }
   return { categories, errors };
@@ -196,14 +199,24 @@ export function checkMethods(root = ROOT) {
     }
   }
   for (const [cid, c] of Object.entries(categories)) {
-    for (const mid of c.default_order ?? []) {
+    // An explicitly optional id may be absent while catalog changes are staged.
+    // If present, its metadata must still declare this category.
+    const inCategory = (mid) => {
       const m = loaded.find((x) => x.id === mid);
-      if (!m) errors.push(`categories/${cid}.yaml: default_order lists unknown method "${mid}"`);
-      else if (!(m.categories ?? []).includes(cid)) errors.push(`categories/${cid}.yaml: default_order lists "${mid}", which is not in this category`);
+      return m ? (m.categories ?? []).includes(cid) : (c.optional_methods ?? []).includes(mid);
+    };
+    for (const mid of c.optional_methods ?? []) {
+      if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: optional_methods lists "${mid}", which is not in this category`);
     }
-    // only_with: the listed methods must exist here, and a feature that can disappear from
-    // a build may only be used by those methods and not by the category's own rules.
-    const inCategory = (mid) => loaded.some((x) => x.id === mid && (x.categories ?? []).includes(cid));
+    for (const mid of c.default_order ?? []) {
+      if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: default_order lists unknown method "${mid}" in this category`);
+    }
+    for (const n of c.not_covered ?? []) {
+      for (const mid of Array.isArray(n.unless_with) ? n.unless_with : []) {
+        if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: not_covered unless_with lists "${mid}", which is not a method in this category`);
+      }
+    }
+    // A question that can disappear from a build may only be used by its methods.
     const guideIds = [...c.guide.matchAll(ONLY_WITH_BLOCK)].flatMap((b) => b[1].split(',').map((s) => s.trim()));
     for (const mid of guideIds) if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: guide only_with lists "${mid}", which is not a method in this category`);
     for (const f of (c.features ?? []).filter((x) => Array.isArray(x.only_with))) {

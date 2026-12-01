@@ -11,7 +11,7 @@ description: "Advancing differential equations in time: from the simplest explic
 # "spec" shows an attribute as a labelled field on the site (e.g. error O(h^2));
 # in "format", {} is the value and ^{} the value as an exponent (omitted when 1).
 attributes:
-  - { id: problem_class, label: Problem class, type: enum, values: [separable-hamiltonian, general-ode], compare: false }
+  - { id: problem_class, label: Problem class, type: enum, values: [separable-hamiltonian, constrained-hamiltonian, general-ode], compare: false }
   - { id: order, label: Order, type: order, fact: "Order {}", spec: { label: error, format: "O(h^{})", math: true } }
   - { id: symplectic, label: Symplectic, type: boolean, fact_true: Symplectic }
   - { id: time_reversible, label: Reversible, type: boolean, fact_true: Reversible }
@@ -24,7 +24,9 @@ attributes:
 
 # find_methods ranks by matched good_for conditions; equal scores follow default_order
 # (the preference of the guide below), then tie_break (smaller first; null last), then name.
-default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, dormand-prince-rk45, backward-euler, rk4, explicit-midpoint, symplectic-euler, explicit-euler]
+default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, dormand-prince-rk45, backward-euler, rk4, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
+# Draft integrations can be wired before their folders are present.
+optional_methods: [rattle]
 tie_break: evals_per_step
 
 # Answer combinations that cannot occur together; find_methods rejects them.
@@ -43,7 +45,7 @@ features:
     values:
       - id: separable-hamiltonian
         label: Conservative mechanics, position-dependent forces
-        meaning: "q' = M^-1 p, p' = F(q) with F = -grad V and constant masses: planets, molecules (without constraints), springs, pendulums."
+        meaning: "q' = M^-1 p, p' = F(q) with F = -grad V and constant masses: planets, molecules with or without fixed bonds, springs, pendulums."
       - id: nonseparable-hamiltonian
         label: Conservative, but not separable
         meaning: "A Hamiltonian H(q, p) that does not split into kinetic plus potential energy: position-dependent mass, rigid bodies, some field models."
@@ -138,7 +140,12 @@ features:
       - { id: teaching-or-prototype, label: "Teaching or a quick prototype", meaning: "Simplicity matters more than efficiency." }
 
 guide: |
-  Choosing a time integrator comes down to four questions, asked in this order.
+  Check these requirements before choosing a time integrator.
+
+  <!-- only_with: rattle -->**Must the motion stay on a position constraint?** For
+  constant masses and conservative position-dependent forces, use RATTLE on a fixed
+  grid. Supply independent constraints and initial positions and velocities that
+  satisfy them. <!-- /only_with -->
 
   1. **Is there a conservation law to respect?** For conservative mechanics with
      position-dependent forces (separable Hamiltonian), use a symplectic method:
@@ -161,13 +168,13 @@ guide: |
      already trust, classical RK4 gives high accuracy per unit of work. Explicit Euler and
      the explicit midpoint rule are for teaching and quick checks.
 
-  Two cases are outside this library for now: constraints (use RATTLE or SHAKE) and
-  stiff problems that need high accuracy (use BDF or Radau IIA solvers).
+  For stiff problems that need high accuracy, use BDF or Radau IIA solvers.
 
 not_covered:
   - problem: Holonomic constraints, such as fixed bond lengths or rigid molecules
     instead: Constrained integrators such as RATTLE, SHAKE or SETTLE
     when: [ { constraints: ["yes"] } ]
+    unless_with: [rattle]
     exclusive: true
   - problem: Stochastic or thermostatted dynamics (Langevin, Brownian, Nosé-Hoover)
     instead: "Integrators designed for those equations: BAOAB-type splittings for Langevin or Brownian dynamics; Nosé-Hoover chains with a reversible splitting (Martyna, Tuckerman and Klein) for deterministic thermostats"

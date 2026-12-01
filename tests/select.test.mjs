@@ -19,10 +19,22 @@ test('a conservative long run puts a symplectic method first', () => {
   assert.ok(r.excluded.some((e) => e.id === 'backward-euler'));
 });
 
-test('constraints: no method fits, and the matching not_covered entry is returned', () => {
-  const r = selectMethods(ti, methods, { constraints: 'yes' });
-  assert.equal(r.none_fit, true);
-  assert.ok(r.outside_library.some((n) => /constraint/i.test(n.problem) && /RATTLE/.test(n.instead)));
+test('constrained guidance is replaced only by an eligible and visible method', () => {
+  const catalog = methods.filter((m) => m.id !== 'rattle');
+  const rattle = {
+    id: 'rattle',
+    categories: [ti.id],
+    applicability: { [ti.id]: { requires: { structure: ['separable-hamiltonian'] } } },
+  };
+  const form = { constraints: 'yes', structure: 'separable-hamiltonian' };
+  const covered = selectMethods(ti, [...catalog, rattle], form);
+  assert.equal(covered.candidates[0].id, 'rattle');
+  assert.ok(!covered.outside_library.some((n) => /constraint/i.test(n.problem)));
+  for (const r of [selectMethods(ti, catalog, form),
+    selectMethods(ti, [...catalog, rattle], { ...form, structure: 'general' })]) {
+    assert.equal(r.none_fit, true);
+    assert.ok(r.outside_library.some((n) => /constraint/i.test(n.problem) && /RATTLE/.test(n.instead)));
+  }
 });
 
 test('unknown required features are kept and reported as assumptions', () => {

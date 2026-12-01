@@ -1,7 +1,7 @@
 schema_version: 2
 id: learned-rk
 version: 0.1.0
-status: draft
+status: published
 level: full
 title: More accurate fixed steps for a family of differential equations
 summary: Fit a fixed-step Runge–Kutta tableau to a non-stiff ODE family. Choose the stage count and verify the fitted order on that family.

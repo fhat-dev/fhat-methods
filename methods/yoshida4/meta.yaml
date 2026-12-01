@@ -1,7 +1,7 @@
 schema_version: 2
 id: yoshida4
 version: 0.2.0
-status: published
+status: draft
 level: full
 demo: true
 title: "Higher-accuracy long-time simulation of conservative mechanical systems"

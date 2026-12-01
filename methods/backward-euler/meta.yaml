@@ -27,6 +27,18 @@ sources:
     year: 1996
     citation: "E. Hairer, G. Wanner. Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems, 2nd rev. ed. Springer, 1996."
     doi: 10.1007/978-3-642-05221-7
+implementations:
+  - library: "DifferentialEquations.jl"
+    language: "Julia"
+    api: "solve(prob, ImplicitEuler())"
+    url: https://docs.sciml.ai/DiffEqDocs/stable/solvers/ode_solve/
+    match: same
+    note: "Adaptive by default; pass adaptive=false and dt for fixed steps."
+  - library: "Diffrax"
+    language: "Python (JAX)"
+    api: "diffrax.diffeqsolve(term, diffrax.ImplicitEuler(), ...)"
+    url: https://docs.kidger.site/diffrax/api/solvers/ode_solvers/
+    match: same
 related: [ implicit-midpoint, explicit-euler ]
 categories: [ time-integration ]
 applicability:

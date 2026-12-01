@@ -43,6 +43,16 @@ sources:                      # at least one public source
     year: <yyyy>              # integer
     citation: "<authors. title. venue (year) pages.>"
     doi: <10.xxxx/...>
+# implementations:            # optional, at most 4: well-known general-purpose libraries only,
+#                             # listed after checking that the library really implements this
+#                             # method. Link to official docs. Your own research code belongs in
+#                             # sources (type: software). Leave out when there are none.
+#   - library: <name>
+#     language: <language>
+#     api: <how to call it>
+#     url: https://<official documentation>
+#     match: same             # same | variant (an equivalent or related form)
+#     note: <required for variant: how it differs; optional for same>
 evidence:                     # required for level: full; one entry per verify/*.py
   - script: verify/check_<what>.py
     checks: <what the script checks, in one sentence>

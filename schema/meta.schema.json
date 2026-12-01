@@ -154,6 +154,70 @@
       },
       "description": "Public sources of the method. Each source says whether it is where the method was first proposed (role: origin) or where this skill's formulas and conventions come from (role: reference). An origin must be a real, checkable attribution; never invent one. When unsure who first proposed the method, list only references. A method should have at least one origin; without one, its short citation falls back to its references."
     },
+    "implementations": {
+      "type": "array",
+      "maxItems": 4,
+      "description": "Well-known general-purpose libraries that implement this method, with links to their official documentation. List a library only after checking that it really implements this method. The authors' own research code belongs in sources, as type software. Leave out when there are none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "library",
+          "language",
+          "api",
+          "url",
+          "match"
+        ],
+        "properties": {
+          "library": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "language": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "api": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "How to call it."
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://\\S+$",
+            "description": "Official documentation."
+          },
+          "match": {
+            "enum": [
+              "same",
+              "variant"
+            ],
+            "description": "same: the method as described in SKILL.md. variant: an equivalent or closely related form; explain the difference in note."
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Required for match: variant; optional otherwise."
+          }
+        },
+        "if": {
+          "properties": {
+            "match": {
+              "const": "variant"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "note"
+          ]
+        }
+      }
+    },
     "evidence": {
       "type": "array",
       "items": {

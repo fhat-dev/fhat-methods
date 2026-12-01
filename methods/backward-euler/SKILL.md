@@ -28,6 +28,10 @@ Uses the slope at the end of the step: $y_{n+1} = y_n + h\, f(t_{n+1}, y_{n+1})$
 
 Order 1, implicit, L-stable, not symplectic, not time-reversible. The cost per step depends on the nonlinear solver.
 
+## Applying it to your own code
+
+If one of the libraries listed under `implementations` in `meta.yaml` is already in the project, prefer calling it over writing your own.
+
 ## Sources
 
 - E. Hairer, G. Wanner. *Solving Ordinary Differential Equations II*, 2nd rev. ed. Springer, 1996. https://doi.org/10.1007/978-3-642-05221-7

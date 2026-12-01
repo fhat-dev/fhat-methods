@@ -28,6 +28,10 @@ Each step computes two solutions, of order 5 and order 4, from the same seven st
 
 Order 5 with an embedded order-4 error estimate, explicit, adaptive step size, dense output, not symplectic, conditionally stable, six new evaluations per accepted step.
 
+## Applying it to your own code
+
+If one of the libraries listed under `implementations` in `meta.yaml` is already in the project, prefer calling it over writing your own.
+
 ## Sources
 
 - J. R. Dormand, P. J. Prince. A family of embedded Runge-Kutta formulae. *Journal of Computational and Applied Mathematics* 6 (1980) 19–26. https://doi.org/10.1016/0771-050X(80)90013-3

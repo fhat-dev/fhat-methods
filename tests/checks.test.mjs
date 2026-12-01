@@ -67,7 +67,7 @@ test('check catches an example that contradicts the method\'s applicability', as
   }
 });
 
-test('check requires role, short and year on sources', async () => {
+test('check requires role, short and year on sources and validates implementations', async () => {
   const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -83,6 +83,12 @@ test('check requires role, short and year on sources', async () => {
     delete meta.sources[0].short;
     meta.sources[1].year = '1993';
     meta.sources[1].primary = true;
+    const impl = { library: 'Lib', language: 'Python', api: 'lib.rk4(f, y0, h)', url: 'https://example.org/docs', match: 'same' };
+    meta.implementations = [
+      { ...impl, url: 'http://example.org/docs' },
+      { ...impl, match: 'variant' },
+      impl, impl, impl,
+    ];
     writeFileSync(path, YAML.stringify(meta));
     const { errors } = checkMethods(tmp);
     for (const re of [
@@ -90,6 +96,9 @@ test('check requires role, short and year on sources', async () => {
       /rk4: sources\[0\] needs short/,
       /rk4: sources\[1\] needs year/,
       /rk4: meta\.yaml \/sources\/1 must NOT have additional properties/,
+      /rk4: implementations lists 5 libraries; at most 4/,
+      /rk4: implementations\[0\] url must be an https link/,
+      /rk4: implementations\[1\] has match: variant and needs a note/,
     ]) assert.ok(has(errors, re), `expected an error matching ${re}\n${errors.join('\n')}`);
     assert.ok(errors.every((e) => e.startsWith('rk4: ')), errors.join('\n'));
   } finally {

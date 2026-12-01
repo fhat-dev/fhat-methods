@@ -33,6 +33,23 @@ sources:
     year: 1993
     citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
     doi: 10.1007/978-3-540-78862-1
+implementations:
+  - library: "SciPy"
+    language: "Python"
+    api: "scipy.integrate.solve_ivp(fun, t_span, y0, method=\"RK45\")"
+    url: https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html
+    match: same
+    note: "Dormand–Prince 5(4) with SciPy's own step-size control and error norm; results differ slightly from other implementations."
+  - library: "DifferentialEquations.jl"
+    language: "Julia"
+    api: "solve(prob, DP5())"
+    url: https://docs.sciml.ai/DiffEqDocs/stable/solvers/ode_solve/
+    match: same
+  - library: "Diffrax"
+    language: "Python (JAX)"
+    api: "diffrax.diffeqsolve(term, diffrax.Dopri5(), ...)"
+    url: https://docs.kidger.site/diffrax/api/solvers/ode_solvers/
+    match: same
 related: [ rk4, backward-euler ]
 categories: [ time-integration ]
 applicability:

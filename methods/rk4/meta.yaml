@@ -31,6 +31,13 @@ sources:
     year: 1993
     citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
     doi: 10.1007/978-3-540-78862-1
+implementations:
+  - library: "DifferentialEquations.jl"
+    language: "Julia"
+    api: "solve(prob, RK4(); dt=h, adaptive=false)"
+    url: https://docs.sciml.ai/DiffEqDocs/stable/solvers/ode_solve/
+    match: same
+    note: "Adaptive by default with an embedded error estimate; pass adaptive=false and dt for the classical fixed-step method."
 related: [ explicit-midpoint, dormand-prince-rk45, yoshida4 ]
 categories: [ time-integration ]
 applicability:

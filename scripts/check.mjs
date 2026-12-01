@@ -138,6 +138,15 @@ export function checkMethods(root = ROOT) {
       if (typeof s?.short !== 'string' || !s.short.trim()) err(`sources[${i}] needs short (the author part of a short citation)`);
       if (!Number.isInteger(s?.year)) err(`sources[${i}] needs year (an integer)`);
     }
+    // Implementations in well-known libraries: at most 4, https documentation links, a note for variants.
+    const impls = meta.implementations ?? [];
+    if (impls.length > 4) err(`implementations lists ${impls.length} libraries; at most 4`);
+    for (const [i, x] of impls.entries()) {
+      let url;
+      try { url = new URL(x?.url); } catch { url = null; }
+      if (!url || url.protocol !== 'https:') err(`implementations[${i}] url must be an https link to the library's documentation`);
+      if (x?.match === 'variant' && !(typeof x.note === 'string' && x.note.trim())) err(`implementations[${i}] has match: variant and needs a note explaining the difference`);
+    }
 
     loaded.push({ ...meta, name: (/^#\s+(.+)$/m.exec(body) ?? [])[1]?.trim() ?? id });
 

@@ -6,7 +6,7 @@ Thank you for your interest. During the current phase, **contributions are by in
 
 A method is accepted when it has:
 
-1. **A clear, public source**: a paper, preprint, book or established software, cited in `meta.yaml`. Unpublished work cannot be included until it is public. Each source has a `role`, a `short` author citation and a `year` (see [Sources and libraries](#sources)).
+1. **A clear, public source**: a paper, preprint, book or established software, cited in `meta.yaml`. Unpublished work cannot be included until it is public. Each source has a `role`, a `short` author citation and a `year` (see [Sources and libraries](#sources-and-libraries)).
 2. **Evidence that it works**: verification scripts that check the method's claims (for example convergence order, conservation, or reproduction of a reported number), listed under `evidence` in `meta.yaml`, that run offline in seconds to minutes on a CPU.
 3. **Applicability conditions**: `SKILL.md` must state when to use the method, when not to use it and what to use instead, and what failure looks like.
 4. **A minimal reference implementation** that runs on its own, without your original research codebase.
@@ -22,12 +22,13 @@ A method is accepted when it has:
 
 `prompts/skill-generation.md` can help you draft a skill from your paper and code. The draft must still be checked by the method's author.
 
-## Sources
+## Sources and libraries
 
 - Every source in `meta.yaml` has `role`, `short` (the author part of a short citation, such as `Euler`, `Dormand & Prince` or `Jiang et al.`) and `year`. The site shows the short citation as `Dormand & Prince 1980`.
 - `role: origin` marks where the method was first proposed. It must be a real attribution that a reader can check in the cited work; never invent one. When you are not sure who first proposed a method, list only references.
 - `role: reference` marks where the skill's formulas and conventions come from: a textbook, or, for a new method, its paper (which can then also be the origin; use `role: origin`).
 - A method should have at least one origin. Without one, its short citation falls back to its references; this is allowed.
+- `implementations` (optional, at most 4) lists well-known general-purpose libraries that implement the method, with a link to their official documentation and how to call them. List a library only after checking that it really implements this method; use `match: variant` with a `note` when it implements an equivalent or related form. Your own research code belongs in `sources` as `type: software`. Leave the field out when there are none.
 
 ## Rules for code and text
 

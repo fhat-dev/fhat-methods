@@ -28,6 +28,10 @@ Combines four slope evaluations per step, at the start, twice at the midpoint an
 
 Order 4, explicit, not symplectic, not time-reversible, conditionally stable, four evaluations per step.
 
+## Applying it to your own code
+
+If one of the libraries listed under `implementations` in `meta.yaml` is already in the project, prefer calling it over writing your own.
+
 ## Sources
 
 - E. Hairer, S. P. Nørsett, G. Wanner. *Solving Ordinary Differential Equations I*, 2nd rev. ed. Springer, 1993. https://doi.org/10.1007/978-3-540-78862-1

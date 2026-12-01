@@ -79,9 +79,10 @@ def build():
         dict(name="classical order conditions up to order 4 for a four-stage tableau",
              operation="order_conditions", a=[[], [0.4], [0.1, 0.5], [0.3, -0.2, 0.6]],
              b=[0.1, 0.4, 0.3, 0.2], order=4),
-        dict(name="keep third order exactly while fitting a fourth-order target",
+        dict(name="keep third order exactly while fitting a fourth-order target on Duffing oscillators",
              operation="train", compare="loss and order conditions", keep_order=3,
-             samples=[{k: v for k, v in task.items() if k in ("rhs", "state")} for task in training_samples()],
+             samples=[dict(rhs="duffing-0.5", state=[1.2, 0.0]), dict(rhs="duffing-2", state=[0.4, 0.9]),
+                      dict(rhs="duffing-1", state=[-0.8, 0.5])],
              a0=RK3_ROWS, logits0=RK3_LOGITS, order=4, fit_weight=0.0, order_weight=1.0, max_iters=None),
     ]
     for case in cases:
@@ -137,6 +138,9 @@ def build():
             "decay": "For y=(x,), rhs(y) = (-0.5*x,).",
             "decay-quadratic-low": "For y=(x,), rhs(y) = (-0.5*x-0.15*x*x,).",
             "decay-quadratic-high": "For y=(x,), rhs(y) = (-0.5*x-0.4*x*x,).",
+            "duffing-0.5": "For y=(x,v), rhs(y) = (v, -x-0.5*x^3).",
+            "duffing-1": "For y=(x,v), rhs(y) = (v, -x-x^3).",
+            "duffing-2": "For y=(x,v), rhs(y) = (v, -x-2*x^3).",
         },
         "cases": cases,
     }

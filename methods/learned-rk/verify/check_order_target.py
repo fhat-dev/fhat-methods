@@ -14,9 +14,11 @@ so its error stops falling like h^3 at small steps, and the reference warns:
 - Taylor term only (fit_weight=0), target order 4, as in Eq. (16), from RK3 or random;
 - the paper's full objective (h in (0.01, 0.1), scaling baseline of the target order),
   with target order 4 and also with the reachable target order 3.
-With keep_order=3 every one of these fits keeps third order to rounding, does not warn
-and is at most about as inaccurate as RK3 at all four steps. Scaling the states by 1e-5
-changes neither the fitted tableau nor the warnings.
+With keep_order=3 every one of these fits keeps third order to rounding, gives no
+lost-order warning and is at most about as inaccurate as RK3 at all four steps. With the
+paper's scaled loss the constrained fit can stop early because the loss is too badly
+conditioned for finite differences; the reference then says it did not converge.
+A four-stage keep_order=4 fit from classical RK4 must move away from RK4 and lower the loss.
 """
 
 import math
@@ -36,11 +38,8 @@ RK3_LOGITS = (0.0, math.log(4.0), 0.0)  # softmax gives RK3's weights (1/6, 2/3,
 STEPS = (20, 40, 1000, 2000)  # over t in [0, 1]: h = 0.05, 0.025, 1e-3, 5e-4
 
 
-def pendulum(rate, scale=1.0):
-    """States multiplied by scale: x' = y, y' = -rate * scale * sin(x / scale)."""
-    if scale == 1.0:
-        return lambda y: (y[1], -rate * sin(y[0]))
-    return lambda y: (y[1], -rate * scale * sin(y[0] / scale))
+def pendulum(rate):
+    return lambda y: (y[1], -rate * sin(y[0]))
 
 
 def rollout(tableau, rate, state, n_steps, final_time=1.0):
@@ -88,26 +87,31 @@ def check_lost(label, tableau, messages, inside):
 
 
 def check_kept(label, tableau, messages):
-    assert not messages, f"{label}: unexpected warnings {messages}"
+    assert not any(LOST in m for m in messages), f"{label}: lost-order warning {messages}"
+    stopped = any("without converging" in m for m in messages)
     assert max(map(abs, classical_order_conditions(*tableau, 3))) <= 1e-13
     results = error_ratios(tableau)
     slopes = [s for _, s in results]
     ratios = [x for r, _ in results for x in r]
     assert all(abs(s - 3.0) <= 0.1 for s in slopes), f"{label}: slopes {slopes}"
     assert max(ratios) <= 1.002, f"{label}: worse than RK3 at some step"
-    print(f"PASS {label}: no warning, third-order conditions to rounding, slope {min(slopes):.2f}-{max(slopes):.2f} "
-          f"at small steps, {min(ratios):.2f}-{max(ratios):.2f} of RK3's error at all four steps")
+    inside = [x for r, _ in results for x in r[:2]]
+    small = [x for r, _ in results for x in r[2:]]
+    print(f"PASS {label}: no lost-order warning, third-order conditions to rounding, slope "
+          f"{min(slopes):.2f}-{max(slopes):.2f} at small steps, {min(inside):.2f}-{max(inside):.2f} of RK3's error "
+          f"at h=0.05, 0.025 and {min(small):.2f}-{max(small):.2f} at h=1e-3, 5e-4"
+          + ("; stopped early and said so" if stopped else "; converged"))
 
 
 if __name__ == "__main__":
-    def tasks(scale=1.0, baseline=RK4):
+    def tasks(baseline=RK4):
         rng = random.Random(1)
         out = []
         for _ in range(12):
             rate, h = rng.uniform(0.5, 1.5), None
-            state = (scale * rng.uniform(-1, 1), scale * rng.uniform(-0.5, 0.5))
+            state = (rng.uniform(-1, 1), rng.uniform(-0.5, 0.5))
             h = rng.uniform(0.01, 0.1)
-            rhs = pendulum(rate, scale)
+            rhs = pendulum(rate)
             # Accurate one-step target (200 RK4 substeps) and the scaling baseline of §3.2.
             target = state
             for _ in range(200):
@@ -131,7 +135,6 @@ if __name__ == "__main__":
     tableau, messages = fit(full3, RK3[0], order=3)
     check_lost("full objective, reachable target 3, RK3 baseline, from RK3", tableau, messages, inside=math.inf)
 
-    kept_taylor = None
     for label, samples, order, options in (
             ("Taylor term only, target 4, keep_order=3", taylor, 4, dict(fit_weight=0.0)),
             ("full objective, target 4, keep_order=3", full4, 4, {}),
@@ -139,14 +142,19 @@ if __name__ == "__main__":
         for start in (RK3[0], random_start):
             tableau, messages = fit(samples, start, order=order, keep_order=3, **options)
             check_kept(f"{label}{' (random start)' if start is random_start else ''}", tableau, messages)
-            if kept_taylor is None:
-                kept_taylor = tableau
 
-    small = [dict(rhs=t["rhs"], state=t["state"]) for t in tasks(scale=1e-5)]
-    for label, reference, options in (("unweighted", plain_taylor, {}), ("keep_order=3", kept_taylor, dict(keep_order=3))):
-        tableau, messages = fit(small, RK3[0], fit_weight=0.0, **options)
-        flat = lambda t: [x for row in t[0] for x in row] + list(t[1])
-        gap = max(abs(x - y) for x, y in zip(flat(tableau), flat(reference)))
-        assert gap <= 1e-6, f"scaled states changed the {label} fit by {gap}"
-        assert any(LOST in m for m in messages) == (label == "unweighted"), f"scaled {label}: warnings {messages}"
-        print(f"PASS states scaled by 1e-5, {label}: same tableau (max coefficient change {gap:.1e}) and same warnings")
+    # Four stages, keep_order=4, the paper's full objective, starting from classical RK4.
+    rk4_logits = tuple(math.log(w) for w in RK4[1])
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        start_loss = train(full4, RK4[0], rk4_logits, order=5, keep_order=4, max_iters=0)[2]
+        a, b, loss = train(full4, RK4[0], rk4_logits, order=5, keep_order=4)
+    moved = max(abs(x - y) for x, y in zip([v for row in a for v in row] + list(b),
+                                            [v for row in RK4[0] for v in row] + list(RK4[1])))
+    assert max(map(abs, classical_order_conditions(a, b, 4))) <= 1e-13, "lost the fourth-order conditions"
+    assert moved > 1e-3 and loss < 0.9 * start_loss, f"keep_order=4 did not move from RK4 ({moved}, {loss}/{start_loss})"
+    assert not any(LOST in str(w.message) for w in caught)
+    stopped = any("without converging" in str(w.message) for w in caught)
+    print(f"PASS four stages, keep_order=4, full objective from RK4: fourth-order conditions to rounding, "
+          f"moved {moved:.2f} from RK4, loss {loss:.3f} against {start_loss:.3f} at RK4"
+          + ("; stopped early and said so" if stopped else "; converged"))

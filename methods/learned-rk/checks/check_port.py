@@ -38,8 +38,13 @@ def decay_quadratic_high(y):
     return (-0.5 * y[0] - 0.4 * y[0] ** 2,)
 
 
+def duffing(stiffness):
+    return lambda y: (y[1], -y[0] - stiffness * y[0] ** 3)
+
+
 RHS = {"affine": affine, "nonlinear": nonlinear, "square": square, "decay": decay,
-       "decay-quadratic-low": decay_quadratic_low, "decay-quadratic-high": decay_quadratic_high}
+       "decay-quadratic-low": decay_quadratic_low, "decay-quadratic-high": decay_quadratic_high,
+       "duffing-0.5": duffing(0.5), "duffing-1": duffing(1.0), "duffing-2": duffing(2.0)}
 OPERATIONS = ("step", "objective", "rk_derivatives", "flow_derivatives", "train", "order_conditions")
 
 

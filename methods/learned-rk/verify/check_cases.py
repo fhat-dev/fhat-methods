@@ -99,6 +99,26 @@ def ignore_keep_order(samples, a0, logits0, order, fit_weight, order_weight, max
     return REFERENCE["train"](samples, a0, logits0, order, fit_weight, order_weight, max_iters)
 
 
+def fit_then_project(samples, a0, logits0, order, fit_weight, order_weight, max_iters, keep_order=None):
+    """Fit without the constraint, then move the result onto the order conditions."""
+    a, b, _ = REFERENCE["train"](samples, a0, logits0, order, fit_weight, order_weight, max_iters)
+    if keep_order is None:
+        return a, b, _
+    starts = [i * (i - 1) // 2 for i in range(len(b) + 1)]
+
+    def tableau(values):
+        rows = tuple(tuple(values[i:j]) for i, j in zip(starts, starts[1:]))
+        logits = [*values[starts[-1]:], 0.0]
+        weights = [math.exp(z - max(logits)) for z in logits]
+        return rows, tuple(w / sum(weights) for w in weights)
+
+    values = [x for row in a for x in row] + [math.log(w / b[-1]) for w in b[:-1]]
+    values = _project(lambda v: classical_order_conditions(*tableau(v), keep_order), values)
+    a, b = tableau(values)
+    loss = REFERENCE["train"](samples, a, [math.log(w) for w in b], order, fit_weight, order_weight, 0)[2]
+    return a, b, loss
+
+
 def only_previous_stage(rhs, state, h, a, b):
     rows = [([0.0] * (len(row) - 1) + [row[-1]]) if row else [] for row in a]
     return step(rhs, state, h, rows, b)
@@ -245,6 +265,7 @@ if __name__ == "__main__":
         ("skip the finite-step term during training", "train", skip_finite_step_term),
         ("use 1/3 instead of 1/6 for the b.Ac condition", "order_conditions", wrong_order_constant),
         ("ignore keep_order during training", "train", ignore_keep_order),
+        ("fit without keep_order, then project onto the conditions", "train", fit_then_project),
     ):
         ports = dict(REFERENCE, **{operation: mutant})
         caught = [case["name"] for case in stored["cases"]

@@ -9,7 +9,10 @@
     "square": "For y=(x,), rhs(y) = (-0.4*x*x,).",
     "decay": "For y=(x,), rhs(y) = (-0.5*x,).",
     "decay-quadratic-low": "For y=(x,), rhs(y) = (-0.5*x-0.15*x*x,).",
-    "decay-quadratic-high": "For y=(x,), rhs(y) = (-0.5*x-0.4*x*x,)."
+    "decay-quadratic-high": "For y=(x,), rhs(y) = (-0.5*x-0.4*x*x,).",
+    "duffing-0.5": "For y=(x,v), rhs(y) = (v, -x-0.5*x^3).",
+    "duffing-1": "For y=(x,v), rhs(y) = (v, -x-x^3).",
+    "duffing-2": "For y=(x,v), rhs(y) = (v, -x-2*x^3)."
   },
   "cases": [
     {
@@ -469,14 +472,14 @@
         [
           [],
           [
-            1.5359755303030878
+            1.5359755345810324
           ]
         ],
         [
-          0.6895612139057147,
-          0.3104387860942854
+          0.6895612147137336,
+          0.31043878528626645
         ],
-        0.12603038963035926
+        0.1260303896303671
       ],
       "tol": 3e-05
     },
@@ -543,27 +546,30 @@
       "tol": 1e-12
     },
     {
-      "name": "keep third order exactly while fitting a fourth-order target",
+      "name": "keep third order exactly while fitting a fourth-order target on Duffing oscillators",
       "operation": "train",
       "compare": "loss and order conditions",
       "keep_order": 3,
       "samples": [
         {
-          "rhs": "decay",
+          "rhs": "duffing-0.5",
           "state": [
-            1.2
+            1.2,
+            0.0
           ]
         },
         {
-          "rhs": "decay-quadratic-high",
+          "rhs": "duffing-2",
           "state": [
-            1.8
+            0.4,
+            0.9
           ]
         },
         {
-          "rhs": "decay-quadratic-low",
+          "rhs": "duffing-1",
           "state": [
-            1.4
+            -0.8,
+            0.5
           ]
         }
       ],
@@ -590,19 +596,19 @@
         [
           [],
           [
-            0.44359097763079364
+            0.38947610756994766
           ],
           [
-            -2.5387481608733204,
-            3.8527594265506817
+            -1.4643014862311672,
+            2.5965246314778505
           ]
         ],
         [
-          0.06419078760254328,
-          0.8382891088768831,
-          0.09752010352057369
+          0.03051784141840695,
+          0.8046752239083557,
+          0.16480693467323745
         ],
-        0.013868854988244868
+        19.018927926854115
       ],
       "tol": 3e-05
     }

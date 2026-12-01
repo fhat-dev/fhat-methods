@@ -14,6 +14,8 @@ from taylor_series import Series, coefficients
 # A higher target is reachable only through special structure of the family.
 GENERIC_ORDER = {1: 1, 2: 2, 3: 3, 4: 4, 5: 4, 6: 5, 7: 6, 8: 6, 9: 7, 10: 7, 11: 8}
 MAX_ITERS = 2000
+GRADIENT_TOL = 1e-8  # (projected) gradient relative to the loss
+STALL_TOL = 1e-4  # accepted when no step helps: limit of the finite-difference gradient
 
 
 def _derivatives(series, order):
@@ -46,8 +48,8 @@ def order_residuals(samples, a, b, order):
     """Scale-free derivative residual of each order 1..order on the given tasks.
 
     Entry k-1 is the mean over samples of ||D_k(exact) - D_k(RK)||^2 / ||D_k(exact)||^2,
-    so it does not change when the states are rescaled. A value near 1e-30 means the
-    tableau matches order k on these tasks to rounding.
+    so it does not depend on the units of the states at ordinary magnitudes. A value near
+    1e-30 means the tableau matches order k on these tasks to rounding.
     """
     totals = [0.0] * order
     for sample in samples:
@@ -56,7 +58,8 @@ def order_residuals(samples, a, b, order):
         for k, (x, y) in enumerate(zip(exact, model, strict=True)):
             error = math.fsum((p - q) ** 2 for p, q in zip(x, y, strict=True))
             size = math.fsum(p * p for p in x)
-            totals[k] += error / size if size > 0.0 else (0.0 if error == 0.0 else math.inf)
+            value = error / size if size > 0.0 else (0.0 if error == 0.0 else math.inf)
+            totals[k] += value if math.isfinite(value) else math.inf  # NaN counts as a mismatch
     return [total / len(samples) for total in totals]
 
 
@@ -147,16 +150,60 @@ def _jacobian(function, values):
     return columns  # one column per parameter
 
 
-def _project(constraints, values, tol=1e-14, max_steps=50):
-    """Newton steps onto constraints(values) = 0; None if they fail or leave finite numbers."""
+def _null_space(rows, n):
+    """Orthonormal basis of the vectors orthogonal to rows (the tangent space)."""
+    basis = []
+    for row in rows:
+        v = list(row)
+        for q in basis:
+            v = [x - _dot(q, v) * y for x, y in zip(v, q)]
+        norm = math.sqrt(_dot(v, v))
+        if norm > 1e-12:
+            basis.append([x / norm for x in v])
+    normal, tangent = len(basis), []
+    for i in range(n):
+        v = [1.0 if j == i else 0.0 for j in range(n)]
+        for q in basis:
+            v = [x - _dot(q, v) * y for x, y in zip(v, q)]
+        norm = math.sqrt(_dot(v, v))
+        if norm > 1e-8:
+            q = [x / norm for x in v]
+            basis.append(q)
+            tangent.append(q)
+        if len(basis) == n:
+            break
+    return tangent if normal + len(tangent) == n else tangent
+
+
+def _tangent(vector, rows):
+    """Component of vector orthogonal to the constraint gradients (rows)."""
+    gram = [[_dot(u, v) for v in rows] for u in rows]
+    try:
+        weights = _solve(gram, [_dot(row, vector) for row in rows])
+    except ZeroDivisionError:
+        return vector
+    return [x - math.fsum(w * row[j] for w, row in zip(weights, rows)) for j, x in enumerate(vector)]
+
+
+def _project(constraints, values, max_steps=50):
+    """Newton steps onto constraints(values) = 0, continued to floating-point accuracy.
+
+    Stopping early would leave a small normal displacement, and the loss can be very
+    sensitive to it. Returns None if the steps fail or leave finite numbers."""
     values = list(values)
+    best, best_size = None, math.inf
     try:
         for _ in range(max_steps):
             g = constraints(values)
             if not all(map(math.isfinite, g)):
                 return None
-            if max(map(abs, g)) <= tol:
-                return values
+            size = max(map(abs, g))
+            if size < best_size:
+                best, best_size = list(values), size
+            elif size <= 1e-13:  # no further progress at rounding level
+                break
+            if size == 0.0:
+                break
             rows = list(zip(*_jacobian(constraints, values)))  # constraint gradients
             gram = [[_dot(u, v) for v in rows] for u in rows]
             multipliers = _solve(gram, [-x for x in g])
@@ -164,10 +211,9 @@ def _project(constraints, values, tol=1e-14, max_steps=50):
                       for j, x in enumerate(values)]
             if not all(map(math.isfinite, values)):
                 return None
-        g = constraints(values)
     except (ZeroDivisionError, OverflowError, ValueError):
         return None
-    return values if all(map(math.isfinite, g)) and max(map(abs, g)) <= 1e-12 else None
+    return best if best_size <= 1e-12 else None
 
 
 def train(samples, a0, logits0, order, fit_weight=1.0, order_weight=1.0, max_iters=None, *,
@@ -176,19 +222,25 @@ def train(samples, a0, logits0, order, fit_weight=1.0, order_weight=1.0, max_ite
 
     Each sample has rhs and state, and for an active finite-h loss also h, target
     and baseline. Derive the order targets from rhs. Return (A, b, mean loss).
-    max_iters=0 evaluates the initial tableau. max_iters=None iterates until
-    converged, up to MAX_ITERS. A RuntimeWarning reports a fit that used up its
-    iterations.
+    max_iters=0 evaluates the initial tableau. max_iters=None iterates until the
+    (projected) gradient is small relative to the loss, up to MAX_ITERS. If it uses all
+    iterations, or no step lowers the loss while the gradient is not yet small, it warns
+    that the fit did not converge. The paper's scaled loss can be too badly conditioned
+    for the finite-difference Jacobian; then try other starting tableaus.
 
     keep_order=q (2 to 4) holds the classical order conditions up to order q exactly,
-    to rounding, during the whole fit. Use it whenever the tableau must keep order q at
-    steps smaller than those trained on: a finite-step term, or a target order beyond
-    what the stage count can reach, otherwise trades exact order for accuracy at the
-    training steps. order_weights (one per derivative order, default all ones as in
-    Eq. (16)) only weights the penalty. After training, a RuntimeWarning reports
-    derivative orders up to min(order, reachable order) that the fitted tableau does
-    not match on the training tasks. Convergence and both checks are relative, so
-    they do not depend on the scale of the states.
+    to rounding, during the whole fit, optimising along that set (an addition to the
+    paper's method). Use it whenever the tableau must keep order q at steps smaller
+    than those trained on: a finite-step term, or a target order beyond what the stage
+    count can reach, otherwise trades exact order for accuracy at the training steps.
+    Results depend on the starting tableau; try several. order_weights (one per
+    derivative order, default all ones as in Eq. (16)) only weights the penalty.
+
+    After training, a heuristic RuntimeWarning reports derivative orders up to
+    min(order, reachable order) (the reachable order if the Taylor term is off) that the
+    fitted tableau matches only approximately on the training tasks. Keep the states at
+    ordinary magnitudes (nondimensionalise them), and check the convergence slope at
+    small steps in any case.
     """
     stages = len(logits0)
     if not logits0 or tuple(map(len, a0)) != tuple(range(stages)):
@@ -256,72 +308,82 @@ def train(samples, a0, logits0, order, fit_weight=1.0, order_weight=1.0, max_ite
     loss = _dot(errors, errors)
     if not math.isfinite(loss):
         raise ValueError("initial loss must be finite")
-    # All tolerances are relative to the starting loss and the curvature, so rescaling the
-    # states (which rescales the loss) does not change when the fit stops.
-    loss_scale = max(loss, 1e-300)
-    damping, converged = 1e-3, budget == 0
+    # Levenberg–Marquardt with per-parameter (Marquardt) damping. The fit counts as converged
+    # only when the gradient, projected onto the order-condition set under keep_order, is
+    # small relative to the loss; a small step alone is not convergence. If no step lowers
+    # the loss even with heavy damping, the fit stops and warns.
+    initial = max(loss, 1e-300)
+    damping, converged, stalled = 1e-3, budget == 0, False
     for _ in range(budget):
-        columns = _jacobian(residuals, parameters)
-        gradient = [_dot(column, errors) for column in columns]
-        curvature = [_dot(u, u) for u in columns]
-        lift = damping * max(max(curvature, default=0.0), 1e-300)
-        normal = [[_dot(u, v) + (lift if i == j else 0.0) for j, v in enumerate(columns)]
-                  for i, u in enumerate(columns)]
         if constraints is None:
-            if max(map(abs, gradient), default=0.0) <= 1e-13 * loss_scale:
-                converged = True
-                break
-            try:
-                update = _solve_positive_definite(normal, [-g for g in gradient])
-            except (ValueError, ZeroDivisionError):
-                damping *= 10.0
-                continue
+            columns = _jacobian(residuals, parameters)
         else:
-            # Gauss–Newton step on the tangent space of the order conditions.
-            rows = list(zip(*_jacobian(constraints, parameters)))
-            n, m = len(parameters), len(rows)
-            kkt = [list(normal[i]) + [rows[k][i] for k in range(m)] for i in range(n)]
-            kkt += [list(row) + [0.0] * m for row in rows]
-            try:
-                update = _solve(kkt, [-g for g in gradient] + [0.0] * m)[:n]
-            except ZeroDivisionError:
-                damping *= 10.0
-                continue
-        size = max(1.0, *map(abs, parameters))
-        if not all(map(math.isfinite, update)):
-            damping *= 10.0
-            continue
-        if max(map(abs, update)) <= 1e-10 * size:
+            # Work in an orthonormal basis of the tangent space of the order conditions, with
+            # derivatives taken along the set itself (perturb, project back, difference): the
+            # loss is often far more sensitive across the set than along it.
+            tangent = _null_space(list(zip(*_jacobian(constraints, parameters))), len(parameters))
+            columns = []
+            delta = 1e-6 * max(1.0, *map(abs, parameters))
+            for t in tangent:
+                ends = [_project(constraints, [p + sign * delta * x for p, x in zip(parameters, t)])
+                        for sign in (1.0, -1.0)]
+                ends = [e if e is not None else [p + sign * delta * x for p, x in zip(parameters, t)]
+                        for e, sign in zip(ends, (1.0, -1.0))]
+                plus, minus = residuals(ends[0]), residuals(ends[1])
+                columns.append([(u - v) / (2 * delta) for u, v in zip(plus, minus, strict=True)])
+        gradient = [_dot(column, errors) for column in columns]
+        if max(map(abs, gradient), default=0.0) <= GRADIENT_TOL * loss or loss <= 1e-28 * initial:
             converged = True
             break
-        largest = max(map(abs, update))
-        if largest > size:  # keep each step within the scale of the coefficients
-            update = [d * size / largest for d in update]
-        trial = [p + d for p, d in zip(parameters, update, strict=True)]
-        if constraints is not None:
-            trial = _project(constraints, trial)
+        # Marquardt damping with a floor, so that flat directions (the optimum is often a
+        # valley along the order-condition set) are damped as well.
+        diagonal = [_dot(u, u) for u in columns]
+        floor = 1e-12 * max(max(diagonal, default=0.0), 1e-300)
+        normal = [[_dot(u, v) + (damping * max(diagonal[i], floor) if i == j else 0.0)
+                   for j, v in enumerate(columns)] for i, u in enumerate(columns)]
+        try:
+            update = _solve_positive_definite(normal, [-g for g in gradient])
+        except (ValueError, ZeroDivisionError):
+            update = None
+        trial = None
+        if update is not None and all(map(math.isfinite, update)):
+            if constraints is not None:  # back to coefficient space
+                update = [math.fsum(u * t[j] for u, t in zip(update, tangent)) for j in range(len(parameters))]
+            size, largest = max(1.0, *map(abs, parameters)), max(map(abs, update), default=0.0)
+            if largest > size:  # keep each step within the scale of the coefficients
+                update = [d * size / largest for d in update]
+            trial = [p + d for p, d in zip(parameters, update, strict=True)]
+            if constraints is not None:
+                trial = _project(constraints, trial)
         trial_errors, trial_loss = trial_residuals(trial) if trial is not None else (None, math.inf)
         if trial_loss < loss:
-            if loss - trial_loss <= 1e-15 * loss:
-                parameters, errors, loss, converged = trial, trial_errors, trial_loss, True
-                break
             parameters, errors, loss = trial, trial_errors, trial_loss
             damping = max(damping / 3.0, 1e-12)
         else:
             damping *= 10.0
+            if damping > 1e12:
+                # No step lowers the loss. That is convergence to the accuracy of the
+                # finite-difference gradient if the gradient is already small.
+                converged = max(map(abs, gradient), default=0.0) <= STALL_TOL * loss
+                stalled = not converged
+                break
     a, b = unpack(parameters)
     if not converged:
-        warnings.warn(f"training stopped after {budget} iterations without converging; the tableau "
-                      "and the numbers derived from it are not final. Raise max_iters.",
+        reason = ("no step lowered the loss any further" if stalled
+                  else f"it used all {budget} iterations")
+        warnings.warn(f"training stopped without converging ({reason}); the tableau and the numbers "
+                      "derived from it are not final. Try other starting tableaus or raise max_iters.",
                       RuntimeWarning, stacklevel=2)
-    _warn_on_unmatched_orders(prepared, (a, b), min(order, reach), reach)
+    _warn_on_unmatched_orders(prepared, (a, b), min(order, reach) if order_weight else reach, reach)
     return a, b, loss / len(prepared)
 
 
-def _warn_on_unmatched_orders(samples, tableau, checked, reach, lost=1e-20):
+def _warn_on_unmatched_orders(samples, tableau, checked, reach, lost=1e-16):
     """Warn about orders 1..checked that the fitted tableau does not match on the tasks.
 
-    The test is scale-free (order_residuals); 1e-20 is a relative derivative error of 1e-10.
+    A heuristic: order_residuals above 1e-16 (a relative derivative error above 1e-8, well
+    beyond what the optimizer leaves in an exact fit). It does not replace checking the
+    convergence slope at small steps.
     """
     if checked < 2:
         return

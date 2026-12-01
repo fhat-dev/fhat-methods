@@ -31,6 +31,7 @@ applicability:
       constraints: ["no"]
     excludes:
       structure: [stochastic-or-thermostatted]
+      purpose: [teaching-or-prototype]
     good_for:
       ode_family_reuse: ["yes"]
       step_control: [fixed]
@@ -109,7 +110,8 @@ sources:
     role: reference
     short: Anastassi
     year: 2014
-    citation: A. A. Anastassi. Constructing Runge–Kutta methods with the use of artificial neural networks. Neural Computing and Applications 25 (2014), 229–236.
+    citation: A. A. Anastassi. Constructing Runge–Kutta methods with the use of artificial neural networks. Neural Computing and Applications 25(1) (2014), 229–236.
+    doi: 10.1007/s00521-013-1476-x
     arxiv: "1106.1194"
   - type: paper
     role: reference
@@ -131,11 +133,11 @@ sources:
     url: https://github.com/GUOYUE-Cynthia/Learning-ODE-Integrators/tree/babdc4e40cb60a9b5cd32d25f1ef6e2a26e814fa
 evidence:
   - script: verify/check_cases.py
-    checks: Verifies fixed step, loss, derivative, order-condition and training cases (including keep_order), checks the fitted tableau against an independent optimum and the order conditions against the checker's rooted-tree sums, accepts an independent first-order port that sets its own iteration count, and detects twelve deliberate porting errors.
+    checks: Verifies fixed step, loss, derivative, order-condition and training cases (including keep_order), checks the fitted tableau against an independent optimum and the order conditions against the checker's rooted-tree sums, accepts an independent first-order port that sets its own iteration count, and detects thirteen deliberate porting errors, including fitting without keep_order and projecting at the end.
   - script: verify/check_paper.py
     checks: Checks the Eq. (23)–(24) closed-form square tableau and the order shown in Fig. 4 on new tasks. It compares Heun on the square family and demonstrates worse error after a nonlinear family shift.
   - script: verify/check_order_target.py
-    checks: "Pendulum family, three stages, errors against RK3 on new tasks from h=0.05 down to 5e-4. Without keep_order, the Taylor-only fit with target 4 and the paper's full objective with target 4 or the reachable target 3 all warn and drop to first order at small steps; the full objective is better than RK3 only at the training steps. With keep_order=3 each keeps third order to rounding, does not warn and stays within 0.2% of RK3's error or below at every tested step, from RK3 or a random start. States scaled by 1e-5 give the same tableau and warnings."
+    checks: "Pendulum family, three stages, errors against RK3 on new tasks from h=0.05 down to 5e-4. Without keep_order, the Taylor-only fit with target 4 and the paper's full objective with target 4 or the reachable target 3 all warn and drop to first order at small steps; the full objective is better than RK3 only at the training steps. With keep_order=3 each keeps third order to rounding and stays within 0.2% of RK3's error or below at every tested step, from RK3 or a random start. A four-stage keep_order=4 fit from RK4 moves away from RK4 and lowers the loss. Fits that stop early say so."
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore

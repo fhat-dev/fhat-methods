@@ -37,6 +37,12 @@ sources:
     year: 1993
     citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
     doi: 10.1007/978-3-540-78862-1
+  - type: paper
+    role: reference
+    short: Roache
+    year: 1994
+    citation: "P. J. Roache. Perspective: A method for uniform reporting of grid refinement studies. Journal of Fluids Engineering 116 (1994) 405–413."
+    doi: 10.1115/1.2910291
 runtime:
   language: Python 3.11+
   dependencies: []
@@ -47,9 +53,9 @@ evidence:
   - script: verify/check_method.py
     checks: Leading-power cancellation, signed error and observed order on exact models, and quadrature accuracy improves from order two to four.
   - script: verify/check_negative.py
-    checks: A coarse non-asymptotic extrapolation worsens the estimate, and oscillating or roundoff-limited differences cannot yield an order.
+    checks: A coarse non-asymptotic extrapolation worsens the estimate, and oscillating gaps or identical samples cannot yield an order.
   - script: verify/check_cases.py
-    checks: Regenerated cases agree within rounding and reject six broken implementations.
+    checks: Regenerated cases agree within rounding and reject nine broken implementations, including invalid ratio, order and gap handling.
 related: [ dormand-prince-rk45 ]
 categories: [ error-estimation ]
 applicability:

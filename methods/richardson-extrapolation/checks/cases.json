@@ -36,7 +36,7 @@
    "tol": 2e-13
   },
   {
-   "name": "subtle extrapolation when the grid ratio is near one",
+   "name": "finite result for a near-unit refinement ratio",
    "operation": "extrapolate",
    "args": [
     1.000001,
@@ -104,7 +104,7 @@
    "tol": 2e-13
   },
   {
-   "name": "roundoff plateau",
+   "name": "identical values cannot determine order",
    "operation": "observed_order",
    "args": [
     1.0,
@@ -138,6 +138,90 @@
     2.0,
     1.0,
     1,
+    2
+   ],
+   "expected": {
+    "error": "ValueError"
+   },
+   "tol": 2e-13
+  },
+  {
+   "name": "inverted extrapolation ratio",
+   "operation": "extrapolate",
+   "args": [
+    2.048,
+    2.012,
+    0.5,
+    2
+   ],
+   "expected": {
+    "error": "ValueError"
+   },
+   "tol": 2e-13
+  },
+  {
+   "name": "zero extrapolation order",
+   "operation": "extrapolate",
+   "args": [
+    2.048,
+    2.012,
+    2,
+    0
+   ],
+   "expected": {
+    "error": "ValueError"
+   },
+   "tol": 2e-13
+  },
+  {
+   "name": "negative extrapolation order",
+   "operation": "extrapolate",
+   "args": [
+    2.048,
+    2.012,
+    2,
+    -1
+   ],
+   "expected": {
+    "error": "ValueError"
+   },
+   "tol": 2e-13
+  },
+  {
+   "name": "inverted order-estimation ratio",
+   "operation": "observed_order",
+   "args": [
+    2.048,
+    2.012,
+    2.003,
+    0.5
+   ],
+   "expected": {
+    "error": "ValueError"
+   },
+   "tol": 2e-13
+  },
+  {
+   "name": "unit order-estimation ratio",
+   "operation": "observed_order",
+   "args": [
+    2.048,
+    2.012,
+    2.003,
+    1
+   ],
+   "expected": {
+    "error": "ValueError"
+   },
+   "tol": 2e-13
+  },
+  {
+   "name": "equal nonzero successive gaps",
+   "operation": "observed_order",
+   "args": [
+    3.0,
+    2.0,
+    1.0,
     2
    ],
    "expected": {

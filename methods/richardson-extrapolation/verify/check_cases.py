@@ -18,9 +18,10 @@ import richardson
 
 
 def make_port(*, wrong_sign=False, no_subtraction=False, binary_only=False,
-              round_order=False, reversed_gaps=False, ignore_oscillation=False):
+              round_order=False, reversed_gaps=False, ignore_oscillation=False,
+              accept_inverted_ratio=False, accept_nonpositive_order=False, accept_equal_gaps=False):
     def extrapolate(coarse, fine, ratio, order):
-        if ratio <= 1 or order <= 0:
+        if ratio == 1 or (ratio < 1 and not accept_inverted_ratio) or (order <= 0 and not accept_nonpositive_order):
             raise ValueError("need ratio greater than one and positive order")
         base = 2 if binary_only else ratio
         denominator = base**order - (0 if no_subtraction else 1)
@@ -29,7 +30,9 @@ def make_port(*, wrong_sign=False, no_subtraction=False, binary_only=False,
 
     def observed_order(coarse, middle, fine, ratio):
         first, second = coarse-middle, middle-fine
-        if (ratio <= 1 or abs(first) <= abs(second) or second == 0
+        equal_gaps = abs(first) == abs(second)
+        if (ratio == 1 or (ratio < 1 and not accept_inverted_ratio)
+                or abs(first) < abs(second) or (equal_gaps and not accept_equal_gaps) or second == 0
                 or (not ignore_oscillation and (first < 0) != (second < 0))):
             raise ValueError("invalid refinement")
         magnitude = abs(first / second)
@@ -69,6 +72,9 @@ if __name__ == "__main__":
         ("rounding the observed order to an integer", make_port(round_order=True)),
         ("successive differences in reversed order", make_port(reversed_gaps=True)),
         ("taking absolute values before testing for oscillation", make_port(ignore_oscillation=True)),
+        ("accepting inverted refinement ratios", make_port(accept_inverted_ratio=True)),
+        ("accepting nonpositive order", make_port(accept_nonpositive_order=True)),
+        ("accepting equal nonzero gaps", make_port(accept_equal_gaps=True)),
     ):
         failures = check_port.run_checks(port, out=lambda _: None, fixed_only=True)
         assert failures > 0, name

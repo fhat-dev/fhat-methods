@@ -28,8 +28,7 @@ if __name__ == "__main__":
     assert ok, detail
     print(f"PASS trapezoid applied to exp(x): {detail}")
 
-    # A near-unit refinement ratio must use expm1, rather than subtract
-    # nearly equal floats after computing r**p.
+    # Check a small, nonzero denominator for a known fractional order.
     ratio = 1 + 2**-40
     order = 0.125
     estimate, error = richardson.extrapolate(-2**-43, 0, ratio, order)

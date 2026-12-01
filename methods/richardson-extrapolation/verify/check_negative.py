@@ -29,5 +29,5 @@ if __name__ == "__main__":
     require_no_order(samples)
     print(f"PASS leading-order extrapolation outside its regime worsens error from {abs(middle - exact):.5f} to {abs(accelerated - exact):.5f}")
 
-    require_no_order((1 + 2**-55, 1 + 2**-57, 1 + 2**-59))
-    print("PASS roundoff plateau has no measurable observed order")
+    require_no_order((1.0, 1.0, 1.0))
+    print("PASS identical values have no measurable observed order")

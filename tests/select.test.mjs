@@ -68,6 +68,12 @@ test('no candidates: no decisive unknowns are reported (questions that change no
   assert.ok(r.outside_library.some((n) => /single run/i.test(n.problem)));
 });
 
+test('irregular grid convergence gets relevant guidance outside the library', () => {
+  const r = selectMethods(ee, methods, { runs: 'several', asymptotic: 'no', goal: 'error-estimate' });
+  assert.equal(r.none_fit, true);
+  assert.ok(r.outside_library.some(({ problem }) => /stable power of the grid spacing/.test(problem)));
+});
+
 test('when nothing favours any candidate, the guide\'s default order decides and confidence says so', () => {
   const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian' });
   assert.equal(r.candidates[0].id, 'stormer-verlet');

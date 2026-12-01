@@ -24,8 +24,14 @@ sources:
     role: origin
     short: "Kutta"
     year: 1901
-    citation: "W. Kutta. Beitrag zur näherungsweisen Integration totaler Differentialgleichungen. Zeitschrift für Mathematik und Physik 46, 435–453, 1901."
-    url: https://books.google.com/books?id=Zc4TAQAAIAAJ
+    citation: "W. Kutta. Beitrag zur näherungsweisen Integration totaler Differentialgleichungen. Zeitschrift für Mathematik und Physik 46, 435–453, 1901. Classical tableau at p. 443, case (V)."
+    url: https://archive.org/details/zeitschriftfrma12runggoog
+  - type: paper
+    role: reference
+    short: Runge
+    year: 1895
+    citation: "C. Runge. Ueber die numerische Auflösung von Differentialgleichungen. Mathematische Annalen 46 (1895) 167–178."
+    doi: 10.1007/BF01446807
   - type: book
     role: reference
     short: "Hairer et al."
@@ -89,7 +95,7 @@ examples:
   - category: time-integration
     problem: Compare a driven oscillator against a benchmark over a few periods on a validated fixed grid.
     features:
-      structure: general
+      structure: dissipative-or-driven
       stiff: "no"
       accuracy: high
       step_control: fixed

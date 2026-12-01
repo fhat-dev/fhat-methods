@@ -15,14 +15,20 @@ from richardson import extrapolate, observed_order
 SPECS = (
     ("positive signed fine error", "extrapolate", (2.048, 2.012, 2, 2)),
     ("negative error, nonbinary ratio and fractional order", "extrapolate", (-3.375, -3.125, 9, 0.5)),
-    ("subtle extrapolation when the grid ratio is near one", "extrapolate", (1.000001, 1.0, 1.0001, 1)),
+    ("finite result for a near-unit refinement ratio", "extrapolate", (1.000001, 1.0, 1.0001, 1)),
     ("identical results with known order", "extrapolate", (4.0, 4.0, 2, 2)),
     ("fractional observed order on decreasing data", "observed_order", (1.5, 1.0625, 1.0078125, 4)),
     ("observed order on increasing data", "observed_order", (0.5, 0.875, 0.96875, 2)),
     ("oscillating differences", "observed_order", (0.9, 1.025, 0.999, 2)),
-    ("roundoff plateau", "observed_order", (1.0, 1.0, 1.0, 2)),
+    ("identical values cannot determine order", "observed_order", (1.0, 1.0, 1.0, 2)),
     ("nonshrinking differences", "observed_order", (2.0, 1.9, 1.7, 2)),
     ("invalid unit refinement ratio", "extrapolate", (2.0, 1.0, 1, 2)),
+    ("inverted extrapolation ratio", "extrapolate", (2.048, 2.012, 0.5, 2)),
+    ("zero extrapolation order", "extrapolate", (2.048, 2.012, 2, 0)),
+    ("negative extrapolation order", "extrapolate", (2.048, 2.012, 2, -1)),
+    ("inverted order-estimation ratio", "observed_order", (2.048, 2.012, 2.003, 0.5)),
+    ("unit order-estimation ratio", "observed_order", (2.048, 2.012, 2.003, 1)),
+    ("equal nonzero successive gaps", "observed_order", (3.0, 2.0, 1.0, 2)),
 )
 
 

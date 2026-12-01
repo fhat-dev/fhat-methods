@@ -23,6 +23,9 @@ This skill takes scalar approximations to the same quantity $A$, with a leading 
 | --- | --- |
 | Only one result is available | An embedded or problem-specific a posteriori estimator, if the solver provides one. |
 | Differences oscillate, grow, or change erratically | Inspect the discretization, refine into an asymptotic regime if feasible, or report the observed resolution sensitivity. |
+| Singularities, shocks or other nonsmooth solutions change the error expansion | Measure the order where the differences settle. Fractional powers or terms such as $h^p\log h$ can invalidate extrapolation with the nominal order. |
+| Comparing adaptive runs by tightening the solver tolerance | Check convergence against a tighter reference. Use comparable fixed grids if you want a spacing-based extrapolation. |
+| Long-time trajectories of a chaotic system separate under refinement | Compare observables with demonstrated convergence, such as statistics with sampling uncertainty estimated separately. |
 | Roundoff, iterative errors or sampling dominate | Resolve these error sources or choose coarser grids where the differences are measurable. |
 | You need local step control within a nonstiff ODE run | `dormand-prince-rk45`. |
 | You need a map of local error or a statistical interval | Use a spatial estimator or a statistical uncertainty method suited to the data. |
@@ -36,7 +39,7 @@ $$
 A_{\rm ext}=A_f-\widehat e_f.
 $$
 
-The sign convention is **computed minus exact**. The correction applied to $A_f$ is $-\widehat e_f$. If the fine result is too high, the estimated signed error is positive and the correction lowers it. For a fixed $r$, the extrapolated error is $O(h_f^q)$ when the known leading term is cancelled. The formula estimates the fine grid's error. Estimating the error left in the extrapolated result requires additional information or refinement.
+The sign convention is **computed minus exact**. The correction applied to $A_f$ is $-\widehat e_f$. If the fine result is too high, the estimated signed error is positive and the correction lowers it. For a fixed $r$, the extrapolated error is $O(h_f^q)$ when the known leading term is cancelled. The formula gives an asymptotic estimate of the fine grid's error and supplies no guaranteed upper bound. This skill cancels one leading power. Estimating the remaining error or cancelling another power requires more information about the expansion and additional refinement.
 
 **Unknown order.** For three levels $h_c>h_m>h_f$ with $h_c/h_m=h_m/h_f=r$, put $d_0=A_c-A_m$ and $d_1=A_m-A_f$. In the pure leading model their ratio is $r^p$, so use
 
@@ -61,15 +64,18 @@ At spacings $h,h/2,h/4$, values of $2.048,2.012,2.003$ give $d_0/d_1=4$ and $p_{
 ## 6. Applying it to your own code
 
 - Label each estimate with its physical spacing. Compare the same scalar observable, using the same final time, physical coordinate or integral domain. For vector outputs with a known order, apply the formula componentwise. An observed order of one component need not describe the others.
-- Pass values from coarse to fine. For ratios close to one use `expm1(p*log(r))` to evaluate the denominator. Report both the extrapolated result and the estimated signed error of the original fine result.
+- Pass values from coarse to fine. For ratios close to one, `expm1(p*log(r))` can reduce cancellation in the denominator. The gaps between the computed values may still be poorly resolved. Report both the extrapolated result and the estimated signed error of the original fine result.
 - For whole-trajectory refinement, use the global order for the quantity at a common time. A single local-error order or an adaptive tolerance setting is a different quantity.
 - Add the comment `richardson-extrapolation v0.2.0, Richardson (1911), Richardson & Gaunt (1927)` when writing code using this method.
 
 ## 7. Verification
 
-**Step 1. Check your implementation.** Keep `checks/check_port.py` beside `checks/cases.json`. Expose `extrapolate(coarse, fine, ratio, order) -> (improved, signed_error)` and `observed_order(coarse, middle, fine, ratio) -> p` in `port_adapter.py`. Run `python <skill>/checks/check_port.py` from its directory and show the output. The fixed cases cover both signs, fractional orders, ratios other than two, and invalid triplets. Other languages can read the explicit inputs and expected outputs in `cases.json`.
+**Step 1. Check your implementation.** Keep `checks/check_port.py` beside `checks/cases.json`. Expose `extrapolate(coarse, fine, ratio, order) -> (improved, signed_error)` and `observed_order(coarse, middle, fine, ratio) -> p` in `port_adapter.py`. Run `python <skill>/checks/check_port.py` from the working directory containing `port_adapter.py` and show the output. The fixed cases cover both signs, fractional orders, ratios other than two, and invalid triplets. Other languages can read the explicit inputs and expected outputs in `cases.json`.
 
 **Step 2. Check your problem.** Tabulate the raw results, successive differences and observed order across grid levels. Compare a finer run against the extrapolated estimate if the decision depends on its accuracy. With a known exact value on a calibration problem, check that the signed estimate approaches the actual fine error and that the extrapolated error decreases faster. For smooth trapezoid quadrature, the leading error is quadratic and the next term is quartic, so one cancellation raises order from two to four.
+
+For spatial grid studies, the fine-grid Grid Convergence Index reports
+$\mathrm{GCI}_f = F_s|\widehat e_f|/|A_f|$ as a fraction, or 100 times that value as a percentage. Use $F_s=1.25$ for a study with at least three grids and checked asymptotic behaviour, or $F_s=3$ for a two-grid study with a justified order. If the fine value is close to zero, report the scaled error $F_s|\widehat e_f|$ in the original units. The safety factor widens an estimate and does not establish a bound.
 
 ## 8. Failure signatures
 
@@ -95,9 +101,10 @@ uv run verify/check_cases.py
 - `reference/richardson.py` implements the two-grid correction and the three-grid order estimate.
 - `examples/trapezoid.expected.txt` records the observed order and signed error for an integral with a known exact value.
 - `checks/` checks your implementation. Regenerate fixtures with `uv run checks/make_cases.py > checks/cases.json`.
-- `verify/` tests power cancellation, measured order, signed error, a pre-asymptotic failure and six broken ports.
+- `verify/` tests power cancellation, measured order, signed error, a pre-asymptotic failure and nine broken ports.
 
 ## 10. Sources
 
 - Richardson introduced the deferred approach for finite-difference results. Richardson and Gaunt give the later detailed treatment. [Richardson (1911)](https://doi.org/10.1098/rsta.1911.0009) · [Richardson & Gaunt (1927)](https://doi.org/10.1098/rsta.1927.0008)
-- Hairer, Nørsett and Wanner show cancellation and error estimation for a coarse/fine pair in section II.4, Theorem 4.1. The arbitrary-ratio and three-grid formulas above follow by eliminating $C$ and taking the ratio of gaps in the same leading-power model. [Solving Ordinary Differential Equations I, 2nd ed. (1993)](https://doi.org/10.1007/978-3-540-78862-1)
+- Hairer, Nørsett and Wanner derive asymptotic expansions of the global error in section II.8 and illustrate two-level cancellation for local step doubling in section II.4. The formulas above follow by eliminating $C$ and taking the ratio of gaps in the fixed-grid leading-power model. [Solving Ordinary Differential Equations I, 2nd ed. (1993)](https://doi.org/10.1007/978-3-540-78862-1)
+- Roache introduces the Grid Convergence Index for reporting a grid refinement study. [Roache (1994)](https://doi.org/10.1115/1.2910291)

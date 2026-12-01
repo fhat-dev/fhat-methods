@@ -33,7 +33,7 @@ sources:
     year: 1996
     citation: "E. Hairer, G. Wanner. Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems, 2nd rev. ed. Springer, 1996."
     doi: 10.1007/978-3-642-05221-7
-  - type: book
+  - type: preprint
     role: reference
     short: "Hairer & Lubich"
     year: 2015
@@ -42,16 +42,16 @@ sources:
 implementations:
   - library: "DifferentialEquations.jl"
     language: "Julia"
-    api: "solve(prob, ImplicitEuler(); dt=h, adaptive=false, reltol=1e-13, abstol=1e-13)"
+    api: "solve(prob, ImplicitEuler(nlsolve=nl); dt=h, adaptive=false, reltol=1e-13, abstol=1e-13)"
     url: https://docs.sciml.ai/OrdinaryDiffEq/stable/implicit/SDIRK/#OrdinaryDiffEqSDIRK.ImplicitEuler
     match: same
-    note: "Uses adaptive steps by default. Use the fixed-step options shown and confirm convergence against the fixtures."
+    note: "For the fixtures use NLNewton(always_new=true, max_iter=30) from OrdinaryDiffEqNonlinearSolve as nl and take one fixed step."
   - library: "Diffrax"
     language: "Python (JAX)"
     api: "diffeqsolve(term, ImplicitEuler(root_finder=...), t0, t1, dt0, y0)"
     url: https://docs.kidger.site/diffrax/api/solvers/ode_solvers/#diffrax.ImplicitEuler
     match: same
-    note: "Same endpoint update. For a fixed-step controller, supply a root finder with explicit tolerances, for example Newton with rtol=1e-13 and atol=1e-13 in float64."
+    note: "Same endpoint update. For the fixed cases use float64, Newton with rtol=1e-13 and atol=3e-12, and root_find_max_steps=30."
 runtime:
   language: Python 3.11+
   dependencies: []
@@ -64,7 +64,7 @@ evidence:
   - script: verify/check_negative.py
     checks: An undamped oscillation loses energy on large steps, and an unsolvable endpoint equation reports a failure.
   - script: verify/check_cases.py
-    checks: Reference passes regenerated fixtures, and the fixed cases reject eight faulty ports, including a transposed Jacobian and a premature Newton exit.
+    checks: Reference passes regenerated fixtures, and the fixed cases reject nine faulty ports, including a transposed Jacobian, a premature Newton exit, and a residual-only stopping test defeated by roundoff.
 related: [ implicit-midpoint, explicit-euler, stormer-verlet, rk4, dormand-prince-rk45 ]
 categories: [ time-integration ]
 applicability:

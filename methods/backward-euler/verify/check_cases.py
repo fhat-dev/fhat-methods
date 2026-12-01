@@ -50,6 +50,22 @@ def three_newton_updates(fun, jac, t, y, h):
     return u
 
 
+def residual_only(fun, jac, t, y, h):
+    """Stop on the original state-scaled residual test."""
+    u = tuple(y)
+    for attempt in range(21):
+        residual = [a - b - h*f for a, b, f in zip(u, y, fun(t + h, u), strict=True)]
+        if max(map(abs, residual)) <= 1e-13 * max(1.0, *map(abs, y), *map(abs, u)):
+            return u
+        if attempt == 20:
+            break
+        matrix = [[float(i == j) - h*df for j, df in enumerate(row)]
+                  for i, row in enumerate(jac(t + h, u))]
+        delta = _linear_solve(matrix, residual)
+        u = tuple(a - b for a, b in zip(u, delta, strict=True))
+    raise RuntimeError("Newton iteration failed to reach the residual tolerance")
+
+
 if __name__ == "__main__":
     assert check_port.load_cases() == json.loads(json.dumps(make_cases.build()))
     print("PASS regenerated cases match the stored fixtures")
@@ -63,14 +79,21 @@ if __name__ == "__main__":
         ("residual uses the opposite sign for the increment", modified(1, -1)),
         ("transposed Jacobian in the Newton matrix", transposed),
         ("returning a fixed three Newton updates", three_newton_updates),
+        ("requiring an unattainably small residual", residual_only),
     ):
         failures = check_port.run_checks(mutant, out=lambda _: None, fixed_only=True)
         assert failures > 0, name
         print(f"PASS fixed cases catch {name} ({failures} failures)")
-    for name, mutant in (("asymmetric-stiff", transposed), ("strong-nonlinearity", three_newton_updates)):
+    for name, mutant in (("asymmetric-stiff", transposed), ("strong-nonlinearity", three_newton_updates),
+                         ("stiff-roundoff", residual_only)):
         case = next(c for c in check_port.load_cases()["cases"] if c["problem"] == name)
         try:
             ok, detail = check_port.fixed_case(mutant, case)
         except RuntimeError:
             continue
         assert not ok, (name, detail)
+
+    case = next(c for c in check_port.load_cases()["cases"] if c["problem"] == "stiff-roundoff")
+    # Solve the upper-triangular endpoint equations at h=1 in closed form.
+    exact = (20000 * 20002 / 20001**2, 20000 / 20001)
+    assert check_port.difference(case["expected"], exact) <= 2e-16

@@ -48,10 +48,10 @@ sources:
 implementations:
   - library: DifferentialEquations.jl
     language: Julia
-    api: "solve(prob, ImplicitMidpoint(); dt=h, adaptive=false)"
+    api: "solve(prob, ImplicitMidpoint(); dt=h, adaptive=false, abstol=1e-13, reltol=1e-13)"
     url: https://docs.sciml.ai/OrdinaryDiffEq/stable/implicit/SDIRK/#OrdinaryDiffEqSDIRK.ImplicitMidpoint
     match: same
-    note: "Use fixed steps in Float64. Start with abstol=1e-13 and reltol=1e-13 and check agreement with the fixed cases."
+    note: "Use one fixed step in Float64 for each case."
 runtime:
   language: Python 3.11+
   dependencies: []

@@ -59,12 +59,14 @@ For $y'=\lambda y$, the amplification is $R(z)=1/(1-z)$ for $z=h\lambda$. Its ma
 
 - Use the RHS Jacobian $J_f$ with derivative rows indexed by output components. Retain the minus sign and full $h$ in $I-hJ_f$. For small dense systems the reference uses elimination with partial pivoting.
 - Track the root that tends to $y$ as $h\to0$. A converged residual can still correspond to the wrong root at a large step. Step refinement helps diagnose this.
-- If one of the listed libraries is already in the project, call it instead of porting, and run the checks on that call through `port_adapter.py`. Use 64-bit states and a fully converged nonlinear solve for the checker. For OrdinaryDiffEq use `ImplicitEuler()` with `adaptive=false`, `dt=h`, `abstol=1e-13` and `reltol=1e-13`. For Diffrax use `ImplicitEuler` with `ConstantStepSize()` and an explicit root finder such as `optimistix.Newton` with `rtol=1e-13` and `atol=1e-13`. Check the resulting endpoint against the $2\times 10^{-12}$ absolute fixture tolerance.
+- If one of the listed libraries is already in the project, call it instead of porting, and run the checks on that call through `port_adapter.py`. Use 64-bit states.
+- For OrdinaryDiffEq pass `adaptive=false`, `dt=h`, `abstol=1e-13` and `reltol=1e-13` to `solve`. For the fixed cases, pass `nlsolve=nl` to `ImplicitEuler`, with `nl = NLNewton(always_new=true, max_iter=30)` from `OrdinaryDiffEqNonlinearSolve`. Refreshing the Newton matrix helps the solve on the nonlinear fixtures. [OrdinaryDiffEq nonlinear solver options](https://docs.sciml.ai/OrdinaryDiffEq/stable/api/ordinarydiffeqcore/)
+- For Diffrax use `ConstantStepSize()` and configure `ImplicitEuler` with `root_find_max_steps=30` and an `optimistix.Newton` root finder with `rtol=1e-13` and `atol=3e-12`. The root-finder absolute tolerance accommodates the rounded residual in the stiff fixture. Check the resulting endpoints against the $2\times 10^{-12}$ absolute fixture tolerance.
 - Add the comment `backward-euler v0.2.0, Hairer & Wanner (1996)` when writing code using this method.
 
 ## 7. Verification
 
-**Step 1. Check your implementation.** Keep `check_port.py` beside `cases.json`. From the working directory containing `port_adapter.py` run `python <skill>/checks/check_port.py` and show its output. Export `step(fun, jac, t, y, h) -> y_next`, returning the endpoint at the requested signed step. From other languages, use the RHS and Jacobian formulas with the fixed cases. The tests cover nonlinear endpoint evaluations, first-order convergence and damping of a fast mode.
+**Step 1. Check your implementation.** Keep `check_port.py` beside `cases.json`. From the working directory containing `port_adapter.py` run `python <skill>/checks/check_port.py` and show its output. Export `step(fun, jac, t, y, h) -> y_next`, returning the endpoint at the requested signed step. From other languages, use the RHS and Jacobian formulas with the fixed cases. The tests cover nonlinear endpoint evaluations, Newton convergence when the residual is limited by roundoff, first-order convergence and damping of a fast mode.
 
 **Step 2. Check your problem.** Compare results at the same physical times using at least two refinements. Inspect the Newton corrections and the residual trend. A residual can plateau from rounding even when the corrections and endpoint errors are small. Distinguish solve failures from stable but inaccurate time stepping. Confirm that the modes you intend to damp are the ones that the step is too large to resolve.
 
@@ -92,7 +94,7 @@ uv run verify/check_cases.py
 - `reference/backward_euler.py` provides a Newton-solved step and a fixed-grid iterator.
 - The example in `examples/` compares stiff forced relaxation with its exact solution. Its output is in the matching `*.expected.txt` file.
 - `checks/` checks a port. Regenerate fixtures with `uv run checks/make_cases.py > checks/cases.json`.
-- `verify/` checks first order, A- and L-stability behaviour, the stiff relaxation problem from the literature, misuse and six deliberately broken ports.
+- `verify/` checks first order, A- and L-stability behaviour, the stiff relaxation problem from the literature, misuse and nine deliberately broken ports.
 
 ## 10. Sources
 

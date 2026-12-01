@@ -17,8 +17,8 @@ def oscillator_force(q):
 
 
 def half_trace(z):
-    # Multiply three Verlet oscillator matrices and take half their trace.
-    # The quadratic and quartic terms match the exact trace cos(z).
+    # Closed-form half-trace of the composed Verlet oscillator map.
+    # The quadratic and quartic terms match the expansion of cos(z).
     a = 1 / (2 - 2 ** (1 / 3))
     b = 1 - 2 * a
     return 1 - z ** 2 / 2 + z ** 4 / 24 - a ** 3 * b * (a + b) ** 2 * z ** 6 / 8

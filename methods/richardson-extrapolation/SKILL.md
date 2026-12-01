@@ -106,5 +106,5 @@ uv run verify/check_cases.py
 ## 10. Sources
 
 - Richardson introduced the deferred approach for finite-difference results. Richardson and Gaunt give the later detailed treatment. [Richardson (1911)](https://doi.org/10.1098/rsta.1911.0009) · [Richardson & Gaunt (1927)](https://doi.org/10.1098/rsta.1927.0008)
-- Hairer, Nørsett and Wanner derive asymptotic expansions of the global error in section II.8 and illustrate two-level cancellation for local step doubling in section II.4. The formulas above follow by eliminating $C$ and taking the ratio of gaps in the fixed-grid leading-power model. [Solving Ordinary Differential Equations I, 2nd ed. (1993)](https://doi.org/10.1007/978-3-540-78862-1)
+- Hairer, Nørsett and Wanner give the global error expansion for smooth one-step methods in section II.8, Theorem 8.1 (p. 217). Section II.4, Theorem 4.1 (pp. 164–165), covers local step doubling. The formulas above follow by eliminating $C$ and taking the ratio of gaps in the fixed-grid leading-power model. [Solving Ordinary Differential Equations I, 2nd ed. (1993), chapter II](https://doi.org/10.1007/978-3-540-78862-1_2)
 - Roache introduces the Grid Convergence Index for reporting a grid refinement study. [Roache (1994)](https://doi.org/10.1115/1.2910291)

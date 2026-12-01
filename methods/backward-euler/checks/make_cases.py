@@ -19,6 +19,8 @@ PROBLEMS = {
     "strong-nonlinearity": {"rhs": "y' = 2*t - 40*y^3", "jac": "[[-120*y^2]]"},
     "asymmetric-stiff": {"rhs": "y'[0] = -1000*y[0], y'[1] = 500*y[0] - y[1]",
                          "jac": "[[-1000,0],[500,-1]]"},
+    "stiff-roundoff": {"rhs": "y'[0] = -20000*(y[0] - 1) + y[1], y'[1] = -20000*(y[1] - 1)",
+                       "jac": "[[-20000,1],[0,-20000]]"},
     "coupled": {
         "rhs": "y'[0]=-50*y[0]+3*y[1]+t; y'[1]=2*y[0]-y[1]+t^2",
         "jac": "[[-50,3],[2,-1]]",
@@ -37,6 +39,7 @@ def build():
         ("decay", 0, [1.0], 0.08),
         ("asymmetric-stiff", 0, [1.0, 0.0], 0.1),
         ("strong-nonlinearity", 0.2, [0.9], 0.3),
+        ("stiff-roundoff", 0, [0.0, 0.0], 1.0),
     ):
         f, j = problem(name)
         cases.append(dict(name=f"{name} h={h}", problem=name, t=t, y=y, h=h,

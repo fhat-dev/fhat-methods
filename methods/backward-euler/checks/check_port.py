@@ -29,6 +29,9 @@ def problem(name):
     if name == "asymmetric-stiff":
         return (lambda t, y: (-1000*y[0], 500*y[0] - y[1]),
                 lambda t, y: ((-1000, 0), (500, -1)))
+    if name == "stiff-roundoff":
+        return (lambda t, y: (-20000*(y[0] - 1) + y[1], -20000*(y[1] - 1)),
+                lambda t, y: ((-20000, 1), (0, -20000)))
     if name == "coupled":
         return (lambda t, y: (-50*y[0] + 3*y[1] + t, 2*y[0] - y[1] + t*t),
                 lambda t, y: ((-50, 3), (2, -1)))

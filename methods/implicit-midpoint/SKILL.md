@@ -63,7 +63,7 @@ For the linear test $y'=\lambda y$, the step multiplies $y$ by $R(z)=(1+z/2)/(1-
 
 - Implement the stage residual directly and use the Jacobian of the RHS at the midpoint. Keep the sign and the factor $1/2$ in the Newton matrix. The linear solve in `reference/implicit_midpoint.py` is suited to small dense examples. Use your project's linear algebra for larger systems.
 - Continue from the stage root near $y$ as $h$ tends to zero. In a nonlinear problem a large step can converge to another root, so test a step refinement even when Newton converges.
-- If one of the listed libraries is already in the project, call it instead of porting, and run the checks on that call through `port_adapter.py`. With OrdinaryDiffEq use `ImplicitMidpoint()`, a fixed step, and solver settings that converge the implicit equation within the case tolerance.
+- If one of the listed libraries is already in the project, call it instead of porting, and run the checks on that call through `port_adapter.py`. With OrdinaryDiffEq use `ImplicitMidpoint()` and Float64 states. For the fixed cases, pass `adaptive=false`, `dt=h`, `abstol=1e-13` and `reltol=1e-13` to `solve`.
 - Add the comment `implicit-midpoint v0.2.0, Hairer, Lubich & Wanner (2006)` when writing code using this method.
 
 ## 7. Verification

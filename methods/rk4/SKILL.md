@@ -95,4 +95,4 @@ uv run verify/check_cases.py
 ## 10. Sources
 
 - Kutta gives the classical four-stage formula on p. 443, case (V). Runge's earlier paper gives the multistage approach that Kutta extended. [Kutta (1901), scanned journal volume](https://archive.org/details/zeitschriftfrma12runggoog) · [Runge (1895)](https://doi.org/10.1007/BF01446807)
-- Hairer, Nørsett and Wanner give the classical four-stage scheme and its order theory in section II.1, Table 1.2. The stability polynomial follows by substituting the linear test problem into those stages. [Solving Ordinary Differential Equations I, 2nd ed. (1993)](https://doi.org/10.1007/978-3-540-78862-1)
+- Hairer, Nørsett and Wanner derive the fourth-order conditions in section II.1 and give the classical four-stage tableau in Table 1.2, p. 138. The stability polynomial follows by substituting the linear test problem into those stages. [Solving Ordinary Differential Equations I, 2nd ed. (1993), chapter II](https://doi.org/10.1007/978-3-540-78862-1_2)

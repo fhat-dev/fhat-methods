@@ -37,6 +37,7 @@ What the paper reports (Jiang, Guo, Zhu & Li, 2026, Section 5), on all ten molec
 | Holonomic constraints (rigid water, fixed bond lengths) | RATTLE, SHAKE or SETTLE (not in this library) |
 | Non-separable Hamiltonian or position-dependent mass | `implicit-midpoint` |
 | Non-diagonal constant mass matrix | Not covered by the paper or the reference; the paper assumes $M = \operatorname{diag}(m_i)$ |
+| Your model predicts forces directly, without an energy (a non-conservative force head) | Not applicable: the correction acts on a scalar potential. Train an energy model whose forces are its gradient first, or run your model with `stormer-verlet` |
 | You learn the full vector field, not a potential | The general MEAL objective with an automatic-differentiation modified field (paper Section 3), for example with RK2; not this skill |
 | You need sixth order | Not available with this processor: an $h^4$ velocity term remains for any potential (paper Appendix A.4) |
 | Fast modes you want to step over, or close encounters | Multiple time stepping, regularization or adaptive time transformations (not in this library). The leapfrog stability limit still applies |
@@ -97,6 +98,22 @@ so $N + 8$ with output only at the end. The processor depends on $|h|$, so runni
 - **Analytic check.** For a known smooth potential, $V^\star_h = V_0 - \tfrac{h^2}{24}\nabla V_0^\top M^{-1}\nabla V_0$ stands in for a perfectly trained model; use it to test your simulation code for order 4 before training anything.
 - `reference/processed_dkd.py` shows the loss and the exact shear order in a few lines with hand-written gradients and Hessian-vector products; translate the arithmetic to NumPy, JAX or PyTorch and take the derivatives from your autodiff. Nothing else in the file is essential.
 - When you write code using this method, add the comment `processed-dkd-meal v0.1.0, Jiang, Guo, Zhu & Li (2026)`.
+
+### Using a model other than the paper's
+
+The method does not depend on the architecture: training needs a scalar energy $V_\theta(q)$, simulation needs only its gradient. The paper demonstrates processed-leapfrog MEAL with one model, a MACE potential on rMD17 (paper Section 5). Any other model is untested until you validate it. Check these before training:
+
+1. **Energy model.** Forces must be $-\nabla_q V_\theta$. Models with a separate force output cannot be used (see section 3 of this skill).
+2. **Smooth to second order in positions.** The loss differentiates the gradient once more. Use smooth activations (SiLU, tanh, softplus; not ReLU, whose second derivative is zero or jumps) and a cutoff envelope that is at least twice continuously differentiable, so neighbours crossing the cutoff do not cause jumps.
+3. **Double backward works.** `create_graph=True` (PyTorch) or nested `jax.grad` must run through the whole model. Custom or fused GPU kernels sometimes lack second derivatives; this shows up as an error or as silently zero gradients. Test it as in step 1 below. Expect training to cost roughly two to three times ordinary force matching; simulation costs the same as before.
+4. **The paper's setting.** Constant masses, energy-conserving dynamics, no thermostat, no constraints. Periodic boundary conditions were not tested in the paper: keep drift steps on unwrapped coordinates (or wrap consistently with the neighbour list) and validate.
+5. **One checkpoint per step size.** Start from your ordinary force-matched checkpoint and train a separate model for each $h$.
+6. **Your MD code needs the processed integrator.** A standard velocity-Verlet loop (LAMMPS, OpenMM, ASE) cannot be used unchanged: add the preprocessing step at the start and a postprocessing step on a copy of the state at each saved frame, four force calls each. Saving every step removes the speed-up.
+
+Two quick tests on your model before a full training run:
+
+1. **Loss gradient.** On a few configurations in float64, compare the autodiff derivative of the loss with respect to a few parameters against central finite differences. A mismatch, or a derivative of exactly zero, means the second derivative is not flowing through the model.
+2. **Order.** On a small system, train (or fine-tune briefly) at $h$ and $h/2$, simulate the same initial states to the same physical time, and compare with a fine reference. The error ratio should clearly exceed the classical value of about 4 (order 2); the paper's MACE models reached a fitted order of about 3.6, an error ratio of about 12.
 
 ## 7. Verification
 

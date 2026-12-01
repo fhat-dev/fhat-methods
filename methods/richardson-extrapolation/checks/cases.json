@@ -1,0 +1,149 @@
+{
+ "format": 1,
+ "method": "richardson-extrapolation",
+ "version": "0.2.0",
+ "interface": "extrapolate(coarse, fine, ratio, order) -> (improved, estimated_signed_fine_error); observed_order(coarse, middle, fine, ratio) -> p. For both, inputs are real scalars in coarse-to-fine grid order and ratio is coarse spacing / fine spacing, > 1. For observed_order ratio is the common ratio of both successive spacings. Signed error means fine minus exact. Reject invalid inputs with ValueError.",
+ "comparison": "Expected exceptions must match. Compare numeric results componentwise at absolute tol.",
+ "cases": [
+  {
+   "name": "positive signed fine error",
+   "operation": "extrapolate",
+   "args": [
+    2.048,
+    2.012,
+    2,
+    2
+   ],
+   "expected": [
+    2.0,
+    0.01200000000000001
+   ],
+   "tol": 2e-13
+  },
+  {
+   "name": "negative error, nonbinary ratio and fractional order",
+   "operation": "extrapolate",
+   "args": [
+    -3.375,
+    -3.125,
+    9,
+    0.5
+   ],
+   "expected": [
+    -3.0,
+    -0.12499999999999997
+   ],
+   "tol": 2e-13
+  },
+  {
+   "name": "subtle extrapolation when the grid ratio is near one",
+   "operation": "extrapolate",
+   "args": [
+    1.000001,
+    1.0,
+    1.0001,
+    1
+   ],
+   "expected": [
+    0.9900000000008216,
+    0.009999999999178435
+   ],
+   "tol": 2e-13
+  },
+  {
+   "name": "identical results with known order",
+   "operation": "extrapolate",
+   "args": [
+    4.0,
+    4.0,
+    2,
+    2
+   ],
+   "expected": [
+    4.0,
+    0.0
+   ],
+   "tol": 2e-13
+  },
+  {
+   "name": "fractional observed order on decreasing data",
+   "operation": "observed_order",
+   "args": [
+    1.5,
+    1.0625,
+    1.0078125,
+    4
+   ],
+   "expected": 1.5,
+   "tol": 2e-13
+  },
+  {
+   "name": "observed order on increasing data",
+   "operation": "observed_order",
+   "args": [
+    0.5,
+    0.875,
+    0.96875,
+    2
+   ],
+   "expected": 2.0,
+   "tol": 2e-13
+  },
+  {
+   "name": "oscillating differences",
+   "operation": "observed_order",
+   "args": [
+    0.9,
+    1.025,
+    0.999,
+    2
+   ],
+   "expected": {
+    "error": "ValueError"
+   },
+   "tol": 2e-13
+  },
+  {
+   "name": "roundoff plateau",
+   "operation": "observed_order",
+   "args": [
+    1.0,
+    1.0,
+    1.0,
+    2
+   ],
+   "expected": {
+    "error": "ValueError"
+   },
+   "tol": 2e-13
+  },
+  {
+   "name": "nonshrinking differences",
+   "operation": "observed_order",
+   "args": [
+    2.0,
+    1.9,
+    1.7,
+    2
+   ],
+   "expected": {
+    "error": "ValueError"
+   },
+   "tol": 2e-13
+  },
+  {
+   "name": "invalid unit refinement ratio",
+   "operation": "extrapolate",
+   "args": [
+    2.0,
+    1.0,
+    1,
+    2
+   ],
+   "expected": {
+    "error": "ValueError"
+   },
+   "tol": 2e-13
+  }
+ ]
+}

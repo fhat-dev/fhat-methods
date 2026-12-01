@@ -1,0 +1,7 @@
+Integral of exp(x) on [0,1], using 8, 16, 32 panels
+Observed order: 1.99965
+Fine grid: 1.7184216603
+Estimated signed fine error: +1.398228e-04
+True signed fine error: +1.398319e-04
+Extrapolated value: 1.7182818376
+Absolute extrapolated error: 9.102726e-09

@@ -1,8 +1,8 @@
 schema_version: 2
 id: richardson-extrapolation
-version: 0.1.3
+version: 0.2.0
 status: published
-level: stub
+level: full
 demo: true
 title: "Estimate the error of a computed result and make it more accurate"
 summary: "Combine results at two or more step sizes to cancel the leading error term; also gives an error estimate and the observed order."
@@ -13,7 +13,7 @@ attributes:
     applies_to: Any approximation whose error has an asymptotic expansion in a step size h, such as ODE solvers, quadrature and finite differences.
     needs_known_order: false
     runs_needed: 2
-    runs_note: Two runs (for example h and h/2) when the order p is known; three runs (h, h/2, h/4) estimate p as well, so the order need not be known in advance.
+    runs_note: Two runs when the order is known. Three runs at a common refinement ratio estimate the order.
     outputs:
       - improved-estimate
       - error-estimate
@@ -23,15 +23,34 @@ sources:
     role: origin
     short: "Richardson"
     year: 1911
-    citation: "L. F. Richardson. The approximate arithmetical solution by finite differences of physical problems involving differential equations. Philosophical Transactions of the Royal Society A 210 (1911) 307–357."
+    citation: "L. F. Richardson. The approximate arithmetical solution by finite differences of physical problems involving differential equations, with an application to the stresses in a masonry dam. Philosophical Transactions of the Royal Society A 210 (1911) 307–357."
     doi: 10.1098/rsta.1911.0009
   - type: paper
     role: reference
     short: "Richardson & Gaunt"
     year: 1927
-    citation: "L. F. Richardson, J. A. Gaunt. The deferred approach to the limit. Philosophical Transactions of the Royal Society A 226 (1927) 299–361."
+    citation: "L. F. Richardson, J. A. Gaunt. The deferred approach to the limit. Part I. Single lattice. Part II. Interpenetrating lattices. Philosophical Transactions of the Royal Society A 226 (1927) 299–361."
     doi: 10.1098/rsta.1927.0008
-related: []
+  - type: book
+    role: reference
+    short: "Hairer et al."
+    year: 1993
+    citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
+    doi: 10.1007/978-3-540-78862-1
+runtime:
+  language: Python 3.11+
+  dependencies: []
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+evidence:
+  - script: verify/check_method.py
+    checks: Leading-power cancellation, signed error and observed order on exact models, and quadrature accuracy improves from order two to four.
+  - script: verify/check_negative.py
+    checks: A coarse non-asymptotic extrapolation worsens the estimate, and oscillating or roundoff-limited differences cannot yield an order.
+  - script: verify/check_cases.py
+    checks: Regenerated cases agree within rounding and reject six broken implementations.
+related: [ dormand-prince-rk45 ]
 categories: [ error-estimation ]
 applicability:
   error-estimation:
@@ -55,10 +74,18 @@ examples:
       goal: error-estimate
       runs: several
       asymptotic: "yes"
+      known_order: "no"
     fits: true
   - category: error-estimation
     problem: One expensive simulation that cannot be repeated; I still want an error bar.
     features:
       goal: error-estimate
       runs: one
+    fits: false
+  - category: error-estimation
+    problem: A grid-refinement study where the reported value alternates and the observed differences do not settle.
+    features:
+      goal: improved-value
+      runs: several
+      asymptotic: "no"
     fits: false

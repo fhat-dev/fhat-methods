@@ -1,0 +1,484 @@
+{
+  "format": 1,
+  "method": "learned-rk",
+  "version": "0.1.0",
+  "interface": "Export step, objective, rk_derivatives, flow_derivatives and train from port_adapter.py in the working directory.\n\nstep(rhs, state, h, a, b) returns the next state vector. rhs maps a state vector to its autonomous derivative vector. With zero-based indices, A row i stores exactly i coefficients a[i][j] for j < i. From the unchanged step-start state, use K_i = rhs(state + h * sum_j a[i][j] K_j), then return state + h * sum_i b[i] K_i. Use the supplied b directly.\n\nobjective(samples, fit_weight, order_weight) returns a scalar. For each sample, add fit_weight * ||target - prediction||^2 / ||target - baseline||^2 and order_weight * sum_k ||target_derivatives[k] - prediction_derivatives[k]||^2. Take the arithmetic mean of the per-sample sums. Norms are Euclidean. The derivative lists contain state vectors for h derivatives of orders 1 through p evaluated at h=0, with factorials already included. Skip terms whose weight is zero. Fit-active samples have nonzero baseline error.\n\nrk_derivatives(rhs, state, a, b, order) and flow_derivatives(rhs, state, order) return lists of state vectors for the h derivatives of the RK step and the exact flow at zero, respectively. Entry k-1 is the kth derivative, including the k! factor.\n\ntrain(samples, a0, logits0, order, fit_weight, order_weight, max_iters) returns [A, b, mean objective]. Each sample contains rhs, state and, for an active finite-step term, h, target and baseline. The Python checker resolves rhs names to callables before invoking the adapter. For other languages use the functions in problems. Compute prediction and derivatives from the raw task. Fit a shared compact A and softmax logits to the weighted objective specified above. max_iters=0 evaluates the supplied initial tableau in softmax parameterization. Otherwise fit to the stated tolerance within the iteration budget using a suitable optimizer.\n\ntol is a componentwise absolute tolerance with double-precision arithmetic.",
+  "problems": {
+    "affine": "For y=(x,z), rhs(y) = (2*x-z+1, x+3*z-2).",
+    "nonlinear": "For y=(x,z), rhs(y) = (-x*x+z, x*z-2*z).",
+    "square": "For y=(x,), rhs(y) = (-0.4*x*x,).",
+    "decay": "For y=(x,), rhs(y) = (-0.5*x,).",
+    "decay-quadratic-low": "For y=(x,), rhs(y) = (-0.5*x-0.15*x*x,).",
+    "decay-quadratic-high": "For y=(x,), rhs(y) = (-0.5*x-0.4*x*x,)."
+  },
+  "cases": [
+    {
+      "name": "two-stage square tableau",
+      "operation": "step",
+      "rhs": "square",
+      "state": [
+        2.5
+      ],
+      "h": 0.125,
+      "a": [
+        [],
+        [
+          2.0
+        ]
+      ],
+      "b": [
+        0.75,
+        0.25
+      ],
+      "expected": [
+        2.2216796875
+      ],
+      "tol": 1e-12
+    },
+    {
+      "name": "three-stage coupled affine ODE",
+      "operation": "step",
+      "rhs": "affine",
+      "state": [
+        0.5,
+        -1.0
+      ],
+      "h": 0.25,
+      "a": [
+        [],
+        [
+          0.5
+        ],
+        [
+          -0.25,
+          0.75
+        ]
+      ],
+      "b": [
+        0.125,
+        0.375,
+        0.5
+      ],
+      "expected": [
+        1.62939453125,
+        -2.4736328125
+      ],
+      "tol": 1e-12
+    },
+    {
+      "name": "three-stage nonlinear ODE",
+      "operation": "step",
+      "rhs": "nonlinear",
+      "state": [
+        1.75,
+        0.5
+      ],
+      "h": 0.2,
+      "a": [
+        [],
+        [
+          0.8
+        ],
+        [
+          0.6,
+          -0.2
+        ]
+      ],
+      "b": [
+        0.2,
+        0.3,
+        0.5
+      ],
+      "expected": [
+        1.3947916224624,
+        0.4508657351328
+      ],
+      "tol": 1e-12
+    },
+    {
+      "name": "weighted per-sample loss and Taylor penalty",
+      "operation": "objective",
+      "samples": [
+        {
+          "target": [
+            2,
+            -1
+          ],
+          "prediction": [
+            2.5,
+            -1.25
+          ],
+          "baseline": [
+            3,
+            -0.5
+          ],
+          "target_derivatives": [
+            [
+              1,
+              -2
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              -6,
+              3
+            ]
+          ],
+          "prediction_derivatives": [
+            [
+              1,
+              -2
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              -4,
+              2
+            ]
+          ]
+        },
+        {
+          "target": [
+            -2,
+            3
+          ],
+          "prediction": [
+            -1.75,
+            2.5
+          ],
+          "baseline": [
+            -2.5,
+            3.5
+          ],
+          "target_derivatives": [
+            [
+              -1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              1,
+              -4
+            ]
+          ],
+          "prediction_derivatives": [
+            [
+              -1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              0,
+              -2
+            ]
+          ]
+        }
+      ],
+      "fit_weight": 2.0,
+      "order_weight": 0.125,
+      "expected": 1.6250000000000002,
+      "tol": 1e-12
+    },
+    {
+      "name": "Taylor-only loss with exact baseline",
+      "operation": "objective",
+      "samples": [
+        {
+          "target": [
+            2,
+            -1
+          ],
+          "prediction": [
+            2.5,
+            -1.25
+          ],
+          "baseline": [
+            2,
+            -1
+          ],
+          "target_derivatives": [
+            [
+              1,
+              -2
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              -6,
+              3
+            ]
+          ],
+          "prediction_derivatives": [
+            [
+              1,
+              -2
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              -4,
+              2
+            ]
+          ]
+        }
+      ],
+      "fit_weight": 0.0,
+      "order_weight": 0.5,
+      "expected": 3.500000000000001,
+      "tol": 1e-12
+    },
+    {
+      "name": "RK step derivatives at zero for a coupled ODE",
+      "operation": "rk_derivatives",
+      "rhs": "nonlinear",
+      "state": [
+        1.75,
+        0.5
+      ],
+      "a": [
+        [],
+        [
+          0.8
+        ],
+        [
+          0.6,
+          -0.2
+        ]
+      ],
+      "b": [
+        0.2,
+        0.3,
+        0.5
+      ],
+      "order": 4,
+      "expected": [
+        [
+          -2.5625,
+          -0.125
+        ],
+        [
+          7.7825,
+          -1.1
+        ],
+        [
+          4.7411249999999985,
+          -1.7497500000000006
+        ],
+        [
+          -70.60200000000002,
+          3.5550000000000015
+        ]
+      ],
+      "tol": 1e-12
+    },
+    {
+      "name": "exact flow derivatives at zero for a coupled ODE",
+      "operation": "flow_derivatives",
+      "rhs": "nonlinear",
+      "state": [
+        1.75,
+        0.5
+      ],
+      "order": 3,
+      "expected": [
+        [
+          -2.5625,
+          -0.125
+        ],
+        [
+          8.84375,
+          -1.25
+        ],
+        [
+          -45.3359375,
+          5.375
+        ]
+      ],
+      "tol": 1e-12
+    },
+    {
+      "name": "four exact flow derivatives of linear decay",
+      "operation": "flow_derivatives",
+      "rhs": "decay",
+      "state": [
+        1.5
+      ],
+      "order": 4,
+      "expected": [
+        [
+          -0.75
+        ],
+        [
+          0.375
+        ],
+        [
+          -0.1875
+        ],
+        [
+          0.09375
+        ]
+      ],
+      "tol": 1e-12
+    },
+    {
+      "name": "stable softmax on initial logits",
+      "operation": "train",
+      "samples": [
+        {
+          "rhs": "decay",
+          "state": [
+            1.2
+          ],
+          "h": 0.35,
+          "target": [
+            1.0073484249230489
+          ],
+          "baseline": [
+            1.008375
+          ]
+        },
+        {
+          "rhs": "decay-quadratic-high",
+          "state": [
+            1.8
+          ],
+          "h": 0.3,
+          "target": [
+            1.2904377004009195
+          ],
+          "baseline": [
+            1.3068697536
+          ]
+        },
+        {
+          "rhs": "decay-quadratic-low",
+          "state": [
+            1.4
+          ],
+          "h": 0.4,
+          "target": [
+            1.0651313221971292
+          ],
+          "baseline": [
+            1.0708158272
+          ]
+        }
+      ],
+      "a0": [
+        [],
+        [
+          0.8
+        ]
+      ],
+      "logits0": [
+        1002.0,
+        1000.0
+      ],
+      "order": 3,
+      "fit_weight": 1.0,
+      "order_weight": 0.02,
+      "max_iters": 0,
+      "expected": [
+        [
+          [],
+          [
+            0.8
+          ]
+        ],
+        [
+          0.8807970779778823,
+          0.11920292202211755
+        ],
+        103.62772766103285
+      ],
+      "tol": 1e-12
+    },
+    {
+      "name": "fit one tableau to several decay tasks using both terms",
+      "operation": "train",
+      "samples": [
+        {
+          "rhs": "decay",
+          "state": [
+            1.2
+          ],
+          "h": 0.35,
+          "target": [
+            1.0073484249230489
+          ],
+          "baseline": [
+            1.008375
+          ]
+        },
+        {
+          "rhs": "decay-quadratic-high",
+          "state": [
+            1.8
+          ],
+          "h": 0.3,
+          "target": [
+            1.2904377004009195
+          ],
+          "baseline": [
+            1.3068697536
+          ]
+        },
+        {
+          "rhs": "decay-quadratic-low",
+          "state": [
+            1.4
+          ],
+          "h": 0.4,
+          "target": [
+            1.0651313221971292
+          ],
+          "baseline": [
+            1.0708158272
+          ]
+        }
+      ],
+      "a0": [
+        [],
+        [
+          0.8
+        ]
+      ],
+      "logits0": [
+        1.25,
+        0.75
+      ],
+      "order": 3,
+      "fit_weight": 1.0,
+      "order_weight": 0.02,
+      "max_iters": 80,
+      "expected": [
+        [
+          [],
+          [
+            1.53597553429944
+          ]
+        ],
+        [
+          0.689561214658849,
+          0.310438785341151
+        ],
+        0.1260303896303606
+      ],
+      "tol": 3e-05
+    }
+  ]
+}

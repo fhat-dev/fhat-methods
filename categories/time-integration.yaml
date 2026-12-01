@@ -12,19 +12,19 @@ description: "Advancing differential equations in time: from the simplest explic
 # in "format", {} is the value and ^{} the value as an exponent (omitted when 1).
 attributes:
   - { id: problem_class, label: Problem class, type: enum, values: [separable-hamiltonian, general-ode], compare: false }
-  - { id: order, label: Order, type: order, fact: "Order {}", spec: { label: error, format: "O(h^{})", math: true } }
+  - { id: order, label: Order, type: order, required: false, fact: "Order {}", spec: { label: error, format: "O(h^{})", math: true } }
   - { id: symplectic, label: Symplectic, type: boolean, fact_true: Symplectic }
   - { id: time_reversible, label: Reversible, type: boolean, fact_true: Reversible }
   - { id: implicit, label: Implicit, type: boolean, fact_true: Implicit, fact_false: Explicit }
   - { id: stability, label: Stability, type: enum, values: [conditional, A-stable, L-stable], fact: "{}", fact_skip: [conditional] }
   - { id: adaptive_step, label: Adaptive, type: boolean, fact_true: Adaptive steps }
   - { id: dense_output, label: Dense output, type: boolean, fact_true: Dense output, compare: false }
-  - { id: evals_per_step, label: Evals / step, type: count, nullable: true, null_label: solver, fact: "{} evaluations / step", fact_one: "1 evaluation / step", fact_null: nonlinear solve per step, spec: { label: cost, format: "{} f / step", none: "nonlinear solve / step" } }
+  - { id: evals_per_step, label: Evals / step, type: count, required: false, nullable: true, null_label: solver, fact: "{} evaluations / step", fact_one: "1 evaluation / step", fact_null: nonlinear solve per step, spec: { label: cost, format: "{} f / step", none: "nonlinear solve / step" } }
   - { id: evals_note, label: Evaluation note, type: text, required: false, compare: false }
 
 # find_methods ranks by matched good_for conditions; equal scores follow default_order
 # (the preference of the guide below), then tie_break (smaller first; null last), then name.
-default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, dormand-prince-rk45, backward-euler, rk4, explicit-midpoint, symplectic-euler, explicit-euler]
+default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, learned-rk, dormand-prince-rk45, backward-euler, rk4, explicit-midpoint, symplectic-euler, explicit-euler]
 tie_break: evals_per_step
 
 # Answer combinations that cannot occur together; find_methods rejects them.
@@ -131,6 +131,12 @@ features:
     values:
       - { id: given, label: "A given force law or existing force field", meaning: "A formula, an existing potential, or a quantum-chemistry call at every step." }
       - { id: trainable, label: "A model you train from force data", meaning: "You fit a scalar potential to positions and forces, and can train it for the step size you will use." }
+  - id: ode_family_reuse
+    only_with: [learned-rk]
+    question: "Will you solve many ODEs from the same family?"
+    values:
+      - { id: "yes", label: "Yes, a reusable family", meaning: "Repeated solves from a shared distribution of right-hand sides and initial states at the intended step sizes." }
+      - { id: "no", label: "No", meaning: "A one-off solve or a collection of unrelated problems." }
   - id: purpose
     question: "What is the computation for?"
     values:

@@ -1,0 +1,4 @@
+Fitted a21=2.000000, b=(0.750000, 0.250000)
+Taylor objective below 1e-16: True
+rate=0.20, y0=1.5: learned error=6.215e-07, Heun error=2.502e-05
+rate=0.40, y0=2.5: learned error=1.689e-05, Heun error=2.392e-04

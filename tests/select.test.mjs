@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { ROOT, methodDirs, readYaml, parseFrontMatter } from '../scripts/lib.mjs';
 import { loadCategories } from '../scripts/check.mjs';
 import { selectMethods } from '../lib/select.mjs';
-import { keyFacts, compareColumns } from '../lib/attributes.mjs';
+import { keyFacts, compareColumns, specFields } from '../lib/attributes.mjs';
 
 const { categories } = loadCategories();
 const methods = methodDirs().map(({ id, dir }) => ({ ...readYaml(join(dir, 'meta.yaml')), name: /^#\s+(.+)$/m.exec(parseFrontMatter(readFileSync(join(dir, 'SKILL.md'), 'utf8')).body)[1] }));
@@ -57,6 +57,22 @@ test('key facts and comparison columns come from the category file', () => {
   const be = methods.find((m) => m.id === 'backward-euler');
   assert.deepEqual(keyFacts(ti, be.attributes['time-integration']), ['Order 1', 'Implicit', 'L-stable', 'nonlinear solve per step']);
   assert.deepEqual(compareColumns(ti).map(([label]) => label), ['Order', 'Symplectic', 'Reversible', 'Implicit', 'Stability', 'Adaptive', 'Evals / step']);
+});
+
+test('learned RK leads for compatible repeated ODE solves on a fixed grid', () => {
+  const fixedFamily = {
+    structure: 'general', stiff: 'no', step_control: 'fixed', output: 'fixed-grid',
+    constraints: 'no', long_time: 'no', ode_family_reuse: 'yes',
+  };
+  for (const extras of [{ rhs_cost: 'expensive', accuracy: 'moderate' }, { rhs_cost: 'cheap' }]) {
+    const result = selectMethods(ti, methods, { ...fixedFamily, ...extras });
+    assert.equal(result.candidates[0].id, 'learned-rk');
+    assert.equal(result.candidates[0].tier, 1);
+  }
+  const oneOff = selectMethods(ti, methods, { ...fixedFamily, ode_family_reuse: 'no' });
+  assert.ok(oneOff.excluded.some(({ id }) => id === 'learned-rk'));
+  const learned = methods.find(({ id }) => id === 'learned-rk');
+  assert.deepEqual(specFields(ti, learned.attributes['time-integration']), []);
 });
 
 const ee = categories['error-estimation'];

@@ -1,0 +1,140 @@
+schema_version: 2
+id: learned-rk
+version: 0.1.0
+status: draft
+level: full
+title: More accurate fixed steps for a family of differential equations
+summary: Fit a fixed-step Runge–Kutta tableau to a non-stiff ODE family. Choose the stage count and verify the fitted order on that family.
+categories: [time-integration]
+tags: [ode, runge-kutta, explicit, fixed-step, machine-learning]
+aliases: [RK-NN, learned Runge–Kutta]
+attributes:
+  time-integration:
+    problem_class: general-ode
+    symplectic: false
+    time_reversible: false
+    implicit: false
+    stability: conditional
+    adaptive_step: false
+    dense_output: false
+    evals_note: One RHS evaluation per chosen stage. The square-family example uses two stages and has third order on that family.
+applicability:
+  time-integration:
+    requires:
+      ode_family_reuse: ["yes"]
+      step_control: [fixed]
+      stiff: ["no"]
+      output: [fixed-grid]
+      constraints: ["no"]
+    excludes:
+      structure: [stochastic-or-thermostatted]
+    good_for:
+      ode_family_reuse: ["yes"]
+      step_control: [fixed]
+      rhs_cost: [expensive]
+      accuracy: [moderate]
+    excludes_when:
+      - { structure: [separable-hamiltonian, nonseparable-hamiltonian], long_time: ["yes"] }
+examples:
+  - category: time-integration
+    problem: We solve thousands of smooth non-stiff thermal models as conductances and initial temperatures vary. We need a fixed grid, have high-accuracy reference trajectories, and can spend only a few expensive RHS calls per step.
+    features:
+      structure: general
+      ode_family_reuse: "yes"
+      rhs_cost: expensive
+      step_control: fixed
+      output: fixed-grid
+      stiff: "no"
+      constraints: "no"
+      close_approaches: "no"
+      long_time: "no"
+      accuracy: moderate
+      purpose: production
+    fits: true
+  - category: time-integration
+    problem: I need a single short non-stiff solve of a population model on a known fixed grid. The right-hand side is cheap and I can use four stages.
+    features:
+      structure: general
+      ode_family_reuse: "no"
+      rhs_cost: cheap
+      step_control: fixed
+      output: fixed-grid
+      stiff: "no"
+      constraints: "no"
+      close_approaches: "no"
+      long_time: "no"
+      accuracy: moderate
+      purpose: production
+    fits: false
+    use_instead: rk4
+  - category: time-integration
+    problem: We sweep parameters of a diffusion model on a fine mesh. We want a fixed grid that steps past fast-decaying modes and need only rough accuracy.
+    features:
+      structure: general
+      ode_family_reuse: "yes"
+      rhs_cost: cheap
+      step_control: fixed
+      output: fixed-grid
+      stiff: decaying
+      constraints: "no"
+      close_approaches: "no"
+      long_time: "no"
+      accuracy: low
+      purpose: production
+    fits: false
+    use_instead: backward-euler
+sources:
+  - type: paper
+    role: origin
+    short: Guo et al.
+    year: 2022
+    citation: "Y. Guo, F. Dietrich, T. Bertalan, D. T. Doncevic, M. Dahmen, I. G. Kevrekidis and Q. Li. Personalized Algorithm Generation: A Case Study in Learning ODE Integrators. SIAM Journal on Scientific Computing 44(4) (2022), A1911–A1933."
+    doi: 10.1137/21M1418629
+  - type: preprint
+    role: reference
+    short: Guo et al.
+    year: 2022
+    citation: "Y. Guo et al. Personalized Algorithm Generation: A Case Study in Learning ODE Integrators. arXiv v3 (2022)."
+    arxiv: 2105.01303v3
+  - type: paper
+    role: reference
+    short: Tsitouras
+    year: 2002
+    citation: C. Tsitouras. Neural networks with multidimensional transfer functions. IEEE Transactions on Neural Networks 13(1) (2002), 222–228.
+    doi: 10.1109/72.977309
+  - type: paper
+    role: reference
+    short: Anastassi
+    year: 2014
+    citation: A. A. Anastassi. Constructing Runge–Kutta methods with the use of artificial neural networks. Neural Computing and Applications 25 (2014), 229–236.
+    arxiv: "1106.1194"
+  - type: paper
+    role: reference
+    short: Dehghanpour et al.
+    year: 2015
+    citation: M. Dehghanpour, A. Rahati and E. Dehghanian. ANN-based modeling of third order runge kutta method. Journal of Advanced Computer Science & Technology 4(1) (2015), 180–189.
+    doi: 10.14419/jacst.v4i1.4365
+  - type: paper
+    role: reference
+    short: Mitsos et al.
+    year: 2018
+    citation: A. Mitsos, J. Najman and I. G. Kevrekidis. Optimal deterministic algorithm generation. Journal of Global Optimization 71(4) (2018), 891–913.
+    doi: 10.1007/s10898-018-0611-8
+  - type: software
+    role: reference
+    short: Guo et al.
+    year: 2022
+    citation: "Y. Guo et al. Learning-ODE-Integrators research code, master_new, revision babdc4e (2022)."
+    url: https://github.com/GUOYUE-Cynthia/Learning-ODE-Integrators/tree/babdc4e40cb60a9b5cd32d25f1ef6e2a26e814fa
+evidence:
+  - script: verify/check_cases.py
+    checks: Verifies fixed step, loss, derivative and training cases, checks the fitted tableau against an independent optimum and detects ten deliberate porting errors.
+  - script: verify/check_paper.py
+    checks: Checks the Eq. (23)–(24) closed-form square tableau and the order shown in Fig. 4 on new tasks. It compares Heun on the square family and demonstrates worse error after a nonlinear family shift.
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: [explicit-midpoint, rk4, dormand-prince-rk45]
+runtime:
+  language: Python 3.11+
+  dependencies: []

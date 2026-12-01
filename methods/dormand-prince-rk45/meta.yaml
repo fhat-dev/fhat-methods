@@ -1,8 +1,8 @@
 schema_version: 2
 id: dormand-prince-rk45
-version: 0.1.2
+version: 0.2.0
 status: published
-level: stub
+level: full
 demo: true
 title: "Solve a general ODE to a requested tolerance, with output at any time"
 summary: "Explicit embedded Runge-Kutta 5(4) pair with adaptive steps and dense output; the default in many ODE libraries."
@@ -33,23 +33,43 @@ sources:
     year: 1993
     citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
     doi: 10.1007/978-3-540-78862-1
+  - type: paper
+    role: reference
+    short: "Shampine"
+    year: 1986
+    citation: "L. F. Shampine. Some practical Runge-Kutta formulas. Mathematics of Computation 46 (1986) 135–150."
+    doi: 10.1090/S0025-5718-1986-0815836-3
 implementations:
   - library: "SciPy"
     language: "Python"
-    api: "scipy.integrate.solve_ivp(fun, t_span, y0, method=\"RK45\")"
-    url: https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html
+    api: "scipy.integrate.solve_ivp(fun, t_span, y0, method=\"RK45\", rtol=rtol, atol=atol)"
+    url: https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.RK45.html
     match: same
-    note: "Dormand–Prince 5(4) with SciPy's own step-size control and error norm; results differ slightly from other implementations."
+    note: "Same tableau and quartic extension. SciPy uses its own step-size controller bounds."
   - library: "DifferentialEquations.jl"
     language: "Julia"
     api: "solve(prob, DP5())"
-    url: https://docs.sciml.ai/DiffEqDocs/stable/solvers/ode_solve/
+    url: https://docs.sciml.ai/OrdinaryDiffEq/stable/explicit/LowOrderRK/
     match: same
   - library: "Diffrax"
     language: "Python (JAX)"
-    api: "diffrax.diffeqsolve(term, diffrax.Dopri5(), ...)"
+    api: "diffeqsolve(term, Dopri5(), t0, t1, dt0, y0, stepsize_controller=PIDController(rtol=rtol, atol=atol))"
     url: https://docs.kidger.site/diffrax/api/solvers/ode_solvers/
-    match: same
+    match: variant
+    note: "Same fifth-order endpoint. Shampine's alternative embedded fourth-order weights and a different controller and continuous extension. Use CHECK_EMBEDDED=False."
+runtime:
+  language: Python 3.11+
+  dependencies: []
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+evidence:
+  - script: verify/check_method.py
+    checks: Fifth-order convergence, embedded local error and dense-output order, scaled tolerance control and FSAL counts.
+  - script: verify/check_negative.py
+    checks: Large steps destabilize a stiff decay, as predicted by the published linear amplification polynomial.
+  - script: verify/check_cases.py
+    checks: Fixed fixtures regenerate exactly and the reference passes, while six broken ports fail the checker.
 related: [ rk4, backward-euler ]
 categories: [ time-integration ]
 applicability:

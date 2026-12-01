@@ -11,7 +11,7 @@ description: "Advancing differential equations in time: from the simplest explic
 # "spec" shows an attribute as a labelled field on the site (e.g. error O(h^2));
 # in "format", {} is the value and ^{} the value as an exponent (omitted when 1).
 attributes:
-  - { id: problem_class, label: Problem class, type: enum, values: [separable-hamiltonian, constrained-hamiltonian, general-ode], compare: false }
+  - { id: problem_class, label: Problem class, type: enum, values: [separable-hamiltonian, constrained-hamiltonian, general-ode, semidiscrete-pde], compare: false }
   - { id: order, label: Order, type: order, fact: "Order {}", spec: { label: error, format: "O(h^{})", math: true } }
   - { id: symplectic, label: Symplectic, type: boolean, fact_true: Symplectic }
   - { id: time_reversible, label: Reversible, type: boolean, fact_true: Reversible }
@@ -23,10 +23,10 @@ attributes:
   - { id: evals_note, label: Evaluation note, type: text, required: false, compare: false }
 
 # find_methods ranks by matched good_for conditions; equal scores follow default_order
-# (the preference of the guide below), then tie_break (smaller first; null last), then name.
-default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, gauss-legendre-4, dormand-prince-rk45, backward-euler, bdf2, radau-iia-5, rk4, adams-bashforth-moulton-4, implicit-trapezoidal, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
+# (the preference of the guide below), then tie_break (fewer RHS evaluations first; null last), then name.
+default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, gauss-legendre-4, dormand-prince-rk45, backward-euler, bdf2, radau-iia-5, rk4, adams-bashforth-moulton-4, implicit-trapezoidal, ssprk33, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
 # Draft integrations can be wired before their folders are present.
-optional_methods: [rattle, bdf2, radau-iia-5, gauss-legendre-4, adams-bashforth-moulton-4, implicit-trapezoidal]
+optional_methods: [rattle, bdf2, radau-iia-5, gauss-legendre-4, adams-bashforth-moulton-4, implicit-trapezoidal, ssprk33]
 tie_break: evals_per_step
 
 # Answer combinations that cannot occur together; find_methods rejects them.
@@ -133,6 +133,17 @@ features:
     values:
       - { id: given, label: "A given force law or existing force field", meaning: "A formula, an existing potential, or a quantum-chemistry call at every step." }
       - { id: trainable, label: "A model you train from force data", meaning: "You fit a scalar potential to positions and forces, and can train it for the step size you will use." }
+  - id: ssp_property
+    only_with: [ssprk33]
+    question: "Must time stepping keep total variation from increasing, preserve positivity, or stay in the current global range?"
+    help: >-
+      Identify the property and the forward Euler step bound for the chosen spatial operator.
+      Choose the verified answer when forward Euler is known to preserve the property under
+      a useful step bound, for example a CFL limit for a monotone advection scheme.
+    values:
+      - { id: "required", label: "Yes, with a known forward Euler bound", meaning: "The relevant property holds under forward Euler for a known step-size bound." }
+      - { id: "unchecked", label: "Yes, and the forward Euler bound is unknown", meaning: "The property matters and its forward Euler condition still needs checking." }
+      - { id: "unneeded", label: "No special requirement", meaning: "Total variation, positivity and global range preservation are outside the time-stepping requirements." }
   - id: purpose
     question: "What is the computation for?"
     values:
@@ -146,6 +157,10 @@ guide: |
   constant masses and conservative position-dependent forces, use RATTLE on a fixed
   grid. Supply independent constraints and initial positions and velocities that
   satisfy them. <!-- /only_with -->
+
+  <!-- only_with: ssprk33 -->**Does a spatial discretization need to keep a
+  forward Euler stability property?** Use SSPRK(3,3) within the verified forward
+  Euler step bound for TVD, positivity or a global maximum principle.<!-- /only_with -->
 
   1. **Is there a conservation law to respect?** For conservative mechanics with
      position-dependent forces (separable Hamiltonian), use a symplectic method:

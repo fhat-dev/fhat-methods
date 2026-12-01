@@ -6,7 +6,7 @@ level: full
 demo: true
 title: "Structure-preserving steps for canonical Hamiltonian systems"
 summary: "Second-order implicit method; symplectic for canonical Hamiltonian systems, conserves quadratic invariants, A-stable. One nonlinear solve per step."
-tags: [ ode, hamiltonian, symplectic, implicit, stiff ]
+tags: [ ode, hamiltonian, symplectic, implicit, stiff-oscillatory ]
 aliases: [ implicit midpoint rule ]
 attributes:
   time-integration:
@@ -33,13 +33,25 @@ sources:
     year: 1996
     citation: "E. Hairer, G. Wanner. Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems, 2nd rev. ed. Springer, 1996."
     doi: 10.1007/978-3-642-05221-7
+  - type: paper
+    role: reference
+    short: Cooper
+    year: 1987
+    citation: "G. J. Cooper. Stability of Runge-Kutta methods for trajectory problems. IMA Journal of Numerical Analysis 7 (1987) 1–13."
+    doi: 10.1093/imanum/7.1.1
+  - type: paper
+    role: reference
+    short: Sanz-Serna
+    year: 1988
+    citation: "J. M. Sanz-Serna. Runge-Kutta schemes for Hamiltonian systems. BIT 28 (1988) 877–883."
+    doi: 10.1007/BF01954907
 implementations:
   - library: DifferentialEquations.jl
     language: Julia
     api: "solve(prob, ImplicitMidpoint(); dt=h, adaptive=false)"
     url: https://docs.sciml.ai/OrdinaryDiffEq/stable/implicit/SDIRK/#OrdinaryDiffEqSDIRK.ImplicitMidpoint
     match: same
-    note: "Use the fixed-step ODE interface and converge the nonlinear solve to the checker tolerance."
+    note: "Use fixed steps in Float64. Start with abstol=1e-13 and reltol=1e-13 and check agreement with the fixed cases."
 runtime:
   language: Python 3.11+
   dependencies: []
@@ -48,11 +60,11 @@ maintainers:
     affiliation: National University of Singapore
 evidence:
   - script: verify/check_method.py
-    checks: Second-order convergence, the Cayley stability function, canonical symplecticity, reversal and quadratic invariants.
+    checks: Second-order convergence, the Cayley stability function, canonical symplecticity, reversal, quadratic invariants, and repeated stiff-spring steps.
   - script: verify/check_negative.py
     checks: A very fast decaying mode oscillates when stepped over, and the solver reports a step whose implicit equation has no real root.
   - script: verify/check_cases.py
-    checks: Fixed fixtures regenerate and the reference passes, while six broken ports fail the fixed cases.
+    checks: Fixed fixtures regenerate, the reference and an independent endpoint solver pass, and the fixed cases reject six broken ports.
 related: [ stormer-verlet, yoshida4, backward-euler, dormand-prince-rk45 ]
 categories: [ time-integration ]
 applicability:

@@ -22,6 +22,17 @@ def problem(name):
         return lambda t, y: (-1000*y[0],), lambda t, y: ((-1000,),)
     if name == "nonlinear":
         return lambda t, y: (t*t - y[0]*y[0],), lambda t, y: ((-2*y[0],),)
+    if name == "stiff-spring":
+        def spring(t, y):
+            q1, q2, p1, p2 = y
+            force = 500_000 * ((q2 - q1) - 1)
+            return p1, p2, force, -force
+
+        def spring_jac(t, y):
+            return ((0, 0, 1, 0), (0, 0, 0, 1),
+                    (-500_000, 500_000, 0, 0), (500_000, -500_000, 0, 0))
+
+        return spring, spring_jac
     if name == "hamiltonian":
         def fun(t, y):
             q, p = y
@@ -70,7 +81,11 @@ def symmetry(step):
         for _ in range(100):
             y = step(f, jac, 0.0, y, h)
     gap = difference(y, initial)
-    return gap < 1e-9, f"round-trip gap {gap:.2e}"
+    f, jac = problem("nonlinear")
+    t, h, y0 = 0.4, 0.31, (0.75,)
+    endpoint = step(f, jac, t, y0, h)
+    timed_gap = difference(step(f, jac, t + h, endpoint, -h), y0)
+    return max(gap, timed_gap) < 1e-9, f"autonomous/nonautonomous gaps {gap:.2e}/{timed_gap:.2e}"
 
 
 def quadratic(step):

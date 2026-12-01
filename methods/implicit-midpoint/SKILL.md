@@ -23,6 +23,7 @@ For a smooth initial-value problem $y'=f(t,y)$ it gives second-order accuracy at
 | --- | --- |
 | Smooth separable Hamiltonian with a resolved fastest mode | `stormer-verlet`, or `yoshida4` for tighter fixed-step errors. |
 | Fast decaying modes should disappear over a large step | `backward-euler` for modest accuracy, or a higher-order L-stable solver. |
+| Driven or dissipative ODE | `dormand-prince-rk45` for nonstiff problems or `backward-euler` for modest-accuracy stiff damping. |
 | General nonstiff ODE with tolerance control or irregular output | `dormand-prince-rk45`. |
 | Constraints such as fixed bond lengths in Cartesian coordinates | A constrained method such as RATTLE or a DAE solver. |
 | Exact energy for a nonquadratic Hamiltonian is required | A method designed to preserve that energy, such as a suitable discrete gradient method. |
@@ -44,9 +45,9 @@ $$
 \bigl(I-\tfrac h2 J_f(t+h/2,u)\bigr)\delta=r,\qquad u\gets u-\delta.
 $$
 
-Here $J_f[i,j]=\partial f_i/\partial y_j$. Stop when the infinity norm of the residual is at most $\mathrm{tol}\,\max(1,\lVert y\rVert_\infty,\lVert u\rVert_\infty)$. A singular Newton matrix, a nonfinite residual or the iteration limit produces a failed step. This stopping rule is a reference implementation choice.
+Here $J_f[i,j]=\partial f_i/\partial y_j$. The reference forms $u_{\rm next}=u-\delta$ and accepts it when $\lVert\delta\rVert_\infty\le\mathrm{tol}\,S$. The scale is $S=\max(1,\lVert y\rVert_\infty,\lVert u\rVert_\infty,\lVert u_{\rm next}\rVert_\infty)$. Stiff problems can have a rounded residual larger than the target state accuracy. Recover $Y$ as $u+(u-y)$ from the accepted stage, which avoids amplifying that residual by reevaluating the slope. A singular Newton matrix, nonfinite arithmetic, or exhaustion of the iteration budget produces a failed step. Simple fixed-point iteration is another option for a nonstiff problem if the stage map is a contraction on a region it maps into itself. With a Lipschitz constant $L$ on that region, $|h|L/2<1$ is sufficient.
 
-Swapping the endpoints and changing $h$ to $-h$ leaves the implicit equation invariant. The one-stage symplectic Runge–Kutta condition is $2b_1a_{11}=b_1^2$. For a quadratic invariant $Q$, the exact identity $Q(Y)-Q(y)=\nabla Q((Y+y)/2)^\top(Y-y)$ explains its preservation, because $\nabla Q(u)^\top f(t+h/2,u)=0$.
+Starting from $(t+h,Y)$ and using $-h$ gives the same implicit equation with the endpoints swapped. The one-stage symplectic Runge–Kutta condition is $2b_1a_{11}=b_1^2$. For a quadratic invariant $Q$, the exact identity $Q(Y)-Q(y)=\nabla Q((Y+y)/2)^\top(Y-y)$ explains its preservation, because $\nabla Q(u)^\top f(t+h/2,u)=0$.
 
 For the linear test $y'=\lambda y$, the step multiplies $y$ by $R(z)=(1+z/2)/(1-z/2)$ with $z=h\lambda$. For $\operatorname{Re}z\le 0$, $|R(z)|\le 1$, so the method is A-stable. For $z=i\eta$, $|R|=1$ but the phase increment is $2\arctan(\eta/2)$. As negative real $z$ tends to $-\infty$, $R(z)$ tends to $-1$. A fast decaying mode can therefore alternate and persist.
 
@@ -55,7 +56,7 @@ For the linear test $y'=\lambda y$, the step multiplies $y$ by $R(z)=(1+z/2)/(1-
 | Parameter | How to choose it |
 | --- | --- |
 | Signed step $h$ | Refine at fixed final time and choose $h$ for trajectory accuracy, particularly the phases you need to resolve. Halving $h$ should reduce the global error by about four on a smooth well-resolved trajectory. |
-| Newton tolerance `tol` | The reference defaults to `1e-13` in scaled units. Tighten it and check that solve residuals are small relative to the accuracy and invariant drift you can accept. Scale variables when their magnitudes differ greatly. |
+| Newton tolerance `tol` | The reference defaults to `1e-13` for the scaled correction. Check that decreasing this tolerance leaves the time-refinement and invariant results stable. Scale variables when their magnitudes differ greatly. |
 | Iteration cap `max_iter` | The reference allows 20 Newton updates. A failure calls for a smaller step, a better initial guess or a suitable globalized implicit solver. |
 
 ## 6. Applying it to your own code
@@ -69,7 +70,7 @@ For the linear test $y'=\lambda y$, the step multiplies $y$ by $R(z)=(1+z/2)/(1-
 
 **Step 1. Check your implementation.** Keep `check_port.py` and `cases.json` together. From the working directory with `port_adapter.py` run `python <skill>/checks/check_port.py` and show its output. The adapter exports `step(fun, jac, t, y, h) -> y_next` and takes a signed step on an unconditional fixed grid. Other languages can use the explicit RHS and Jacobian formulas in `cases.json`. The nonlinear cases distinguish midpoint from trapezoidal averaging, and the properties test convergence, reversal and the quadratic invariants of free rotation.
 
-**Step 2. Check your problem.** Measure second-order convergence at a fixed physical time. Record the residual and any known invariant, and compare their errors after tightening the solve. For torque-free rotation in body coordinates, check the kinetic energy and the squared norm of angular momentum. Both are quadratic in the state. The canonical symplecticity statement applies in canonical coordinates.
+**Step 2. Check your problem.** Measure second-order convergence at a fixed physical time. Record the scaled Newton correction and any known invariant, and compare the results after tightening the solve. For torque-free rotation in body coordinates, check the kinetic energy and the squared norm of angular momentum. Both are quadratic in the state. The canonical symplecticity statement applies in canonical coordinates.
 
 ## 8. Failure signatures
 
@@ -101,3 +102,4 @@ uv run verify/check_cases.py
 
 - Hairer, Lubich and Wanner give the midpoint rule, quadratic invariants and symplectic Runge–Kutta conditions in sections I.1, IV.2 and VI.4. [Geometric Numerical Integration, 2nd ed. (2006)](https://doi.org/10.1007/3-540-30666-8)
 - Hairer and Wanner cover the stability function, Gauss collocation and Newton implementation in sections IV.3, IV.5 and IV.8. [Solving Ordinary Differential Equations II, 2nd ed. (1996)](https://doi.org/10.1007/978-3-642-05221-7)
+- Cooper gives the Runge–Kutta criterion for preserving quadratic first integrals, and Sanz-Serna gives the canonical symplecticity criterion. [Cooper (1987)](https://doi.org/10.1093/imanum/7.1.1) · [Sanz-Serna (1988)](https://doi.org/10.1007/BF01954907)

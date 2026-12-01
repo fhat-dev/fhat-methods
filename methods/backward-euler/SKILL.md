@@ -14,7 +14,7 @@ For $y'=f(t,y)$, each step requires a nonlinear or linear solve. The method give
 ## 2. When to use
 
 - Fast modes decay and their detailed transients are outside the accuracy goal.
-- A fixed grid and modest trajectory accuracy suffice, or an initial robust damping step is needed.
+- A fixed grid and modest trajectory accuracy suffice, or an initial robust damping step is needed. Damping can also be useful when a dissipative or driven system has fast oscillations you intend to step over.
 - The project can solve the endpoint equation reliably. Large systems often need a sparse or structured Jacobian and an appropriate linear solver.
 
 ## 3. When not to use (and what to use instead)
@@ -24,7 +24,8 @@ For $y'=f(t,y)$, each step requires a nonlinear or linear solve. The method give
 | Nonstiff ODE with a verified fixed step | `rk4`, or `dormand-prince-rk45` if you need tolerance-controlled steps and dense output. |
 | Undamped oscillations or conservative motion whose energy matters | `implicit-midpoint` for general canonical systems, or `stormer-verlet` for resolved separable mechanics. |
 | High accuracy or automatic accuracy control on a stiff problem | A higher-order stiff solver, such as variable-order BDF or Radau IIA. |
-| Exact geometric constraints or a singular mass matrix | A constrained method or DAE solver appropriate to the formulation. |
+| DAE or singular mass matrix | Use a solver for the DAE formulation. BDF1 can be used in a DAE solver. This reference takes an explicit ODE RHS. |
+| Exact geometric constraints | Use a constrained method appropriate to the formulation. |
 
 ## 4. Algorithm
 
@@ -42,7 +43,7 @@ $$
 [I-hJ_f(t+h,Y)]\delta=r,\qquad Y\gets Y-\delta .
 $$
 
-Return the converged iterate when $\lVert r\rVert_\infty \le \mathrm{tol}\max(1,\lVert y\rVert_\infty,\lVert Y\rVert_\infty)$. Report failures including a singular Newton matrix, nonfinite residual or exhaustion of the iteration budget. The tolerance rule is a reference implementation choice. For a linear affine RHS $f(t,y)=A(t)y+b(t)$, directly solve $[I-hA(t+h)]Y=y+hb(t+h)$.
+Form $Y_{\rm next}=Y-\delta$ and return it when $\lVert\delta\rVert_\infty\le\mathrm{tol}\,S$. The scale is $S=\max(1,\lVert y\rVert_\infty,\lVert Y\rVert_\infty,\lVert Y_{\rm next}\rVert_\infty)$. For stiff systems, rounding in the residual can be larger than the error in the endpoint, so the reference tests the correction. Report a singular Newton matrix, nonfinite arithmetic, or exhaustion of the iteration budget. For a linear affine RHS $f(t,y)=A(t)y+b(t)$, directly solve $[I-hA(t+h)]Y=y+hb(t+h)$.
 
 For $y'=\lambda y$, the amplification is $R(z)=1/(1-z)$ for $z=h\lambda$. Its magnitude is at most one in the left half-plane and tends to zero as $|z|\to\infty$ there. These are the A- and L-stability properties. For real $z<0$, $0<R(z)<1$. For $z=i\eta$, $|R|=(1+\eta^2)^{-1/2}$, which damps a mode with constant exact amplitude.
 
@@ -51,21 +52,21 @@ For $y'=\lambda y$, the amplification is $R(z)=1/(1-z)$ for $z=h\lambda$. Its ma
 | Parameter | How to choose it |
 | --- | --- |
 | Fixed step $h$ | Set it for the time scale of the slow quantities you report. Check the slow trajectory at $h,h/2,h/4$. First-order errors should decrease by about two on each halving. |
-| Newton tolerance `tol` | The reference uses `1e-13` in scaled units. Tune it so algebraic residuals contribute much less than the desired integration error. Scale components if needed. |
+| Newton tolerance `tol` | The reference uses `1e-13` for the scaled correction. Tune it so the solve error contributes much less than the time-discretization error. Scale components if needed. |
 | Iteration cap `max_iter` | The reference allows 20 Newton updates. Reduce the step, improve the predictor or use a globalized solver if the residual stagnates. |
 
 ## 6. Applying it to your own code
 
 - Use the RHS Jacobian $J_f$ with derivative rows indexed by output components. Retain the minus sign and full $h$ in $I-hJ_f$. For small dense systems the reference uses elimination with partial pivoting.
 - Track the root that tends to $y$ as $h\to0$. A converged residual can still correspond to the wrong root at a large step. Step refinement helps diagnose this.
-- If one of the listed libraries is already in the project, call it instead of porting, and run the checks on that call through `port_adapter.py`. For OrdinaryDiffEq use `ImplicitEuler()` with `adaptive=false` and `dt=h`. For Diffrax use `ImplicitEuler` with an explicitly configured root finder, such as `optimistix.Newton(rtol=..., atol=...)`, for a fixed-step controller. Use 64-bit states for these fixture tolerances.
+- If one of the listed libraries is already in the project, call it instead of porting, and run the checks on that call through `port_adapter.py`. Use 64-bit states and a fully converged nonlinear solve for the checker. For OrdinaryDiffEq use `ImplicitEuler()` with `adaptive=false`, `dt=h`, `abstol=1e-13` and `reltol=1e-13`. For Diffrax use `ImplicitEuler` with `ConstantStepSize()` and an explicit root finder such as `optimistix.Newton` with `rtol=1e-13` and `atol=1e-13`. Check the resulting endpoint against the $2\times 10^{-12}$ absolute fixture tolerance.
 - Add the comment `backward-euler v0.2.0, Hairer & Wanner (1996)` when writing code using this method.
 
 ## 7. Verification
 
 **Step 1. Check your implementation.** Keep `check_port.py` beside `cases.json`. From the working directory containing `port_adapter.py` run `python <skill>/checks/check_port.py` and show its output. Export `step(fun, jac, t, y, h) -> y_next`, returning the endpoint at the requested signed step. From other languages, use the RHS and Jacobian formulas with the fixed cases. The tests cover nonlinear endpoint evaluations, first-order convergence and damping of a fast mode.
 
-**Step 2. Check your problem.** Compare results at the same physical times using at least two refinements. Inspect the solve residual at each step and distinguish solve failures from stable but inaccurate time stepping. Confirm that the modes you intend to damp are the ones that the step is too large to resolve.
+**Step 2. Check your problem.** Compare results at the same physical times using at least two refinements. Inspect the Newton corrections and the residual trend. A residual can plateau from rounding even when the corrections and endpoint errors are small. Distinguish solve failures from stable but inaccurate time stepping. Confirm that the modes you intend to damp are the ones that the step is too large to resolve.
 
 ## 8. Failure signatures
 
@@ -75,7 +76,7 @@ For $y'=\lambda y$, the amplification is $R(z)=1/(1-z)$ for $z=h\lambda$. Its ma
 | Time-dependent forcing fixture disagrees but autonomous tests pass | The slope or Jacobian may be evaluated at the old time. |
 | A physical oscillation is heavily damped | Backward Euler damps oscillatory modes even when the linear test is stable. |
 | Convergence stalls on refinement | The Newton tolerance or floating-point resolution can dominate the first-order time error. |
-| Newton cannot converge at a larger step | The stage equation can be ill-conditioned or lack a nearby real root. See `verify/check_negative.py`. |
+| Newton cannot converge at a larger step | Check the Jacobian, conditioning and whether a nearby real root exists. See `verify/check_negative.py`. |
 
 ## 9. Files and commands
 
@@ -89,11 +90,11 @@ uv run verify/check_cases.py
 ```
 
 - `reference/backward_euler.py` provides a Newton-solved step and a fixed-grid iterator.
-- `examples/stiff_relaxation.expected.txt` compares a forced stiff relaxation with its exact solution.
+- The example in `examples/` compares stiff forced relaxation with its exact solution. Its output is in the matching `*.expected.txt` file.
 - `checks/` checks a port. Regenerate fixtures with `uv run checks/make_cases.py > checks/cases.json`.
-- `verify/` checks first order, A- and L-stability behaviour, the published stiff example, misuse and six deliberately broken ports.
+- `verify/` checks first order, A- and L-stability behaviour, the stiff relaxation problem from the literature, misuse and six deliberately broken ports.
 
 ## 10. Sources
 
 - Hairer and Wanner give the implicit Euler formula, stability concepts and implementation of implicit Runge–Kutta methods in sections IV.1, IV.3 and IV.8. [Solving Ordinary Differential Equations II, 2nd ed. (1996)](https://doi.org/10.1007/978-3-642-05221-7)
-- Hairer and Lubich explicitly credit Euler's 1768 work for considering the implicit endpoint formula. Section 1.2 and Figure 1 give the linear stability argument and forced relaxation used here. [Euler (1768), archive record](https://scholarlycommons.pacific.edu/euler-works/342/) · [Hairer & Lubich (2015), author copy](https://www.unige.ch/~hairer/preprints/pcam-ode.pdf)
+- Euler's backward expansion is in Part I, section II, chapter VII, problem 86, §656 (Opera Omnia I.11, pp. 427–428). The archive includes the 1824 third edition. Hairer and Lubich identify the first-order endpoint formula in section 1.2 of their author preprint. The example uses their Figure 1 problem with $h=0.1$. [Euler (1768), archive record](https://scholarlycommons.pacific.edu/euler-works/342/) · [Hairer & Lubich (2015), author copy](https://www.unige.ch/~hairer/preprints/pcam-ode.pdf)

@@ -84,6 +84,30 @@ def adaptive(port):
     return ok, f"{rejected} rejected, loose/tight max errors {loose:.2e}, {tight:.2e}"
 
 
+def component_tolerances(port):
+    def fun(t, y):
+        return -y[0], 4*y[1]
+
+    requests = [0.129, 0.49, 0.92, 2.0]
+
+    def solve_with(atol_small):
+        times, states, _ = port.solve(
+            fun, 0.0, [1.0, 1e-7], 2.0, 2.0, 1e-9, [1e-12, atol_small], requests
+        )
+        large_errors, small_errors = [], []
+        for t, (large, small) in zip(requests, states, strict=True):
+            large_errors.append(abs(large/math.exp(-t) - 1))
+            small_errors.append(abs(small/(1e-7*math.exp(4*t)) - 1))
+        return len(times), max(large_errors), max(small_errors)
+
+    loose_n, _, loose_small = solve_with(1e-9)
+    tight_n, tight_large, tight_small = solve_with(1e-17)
+    ok = (tight_n > loose_n and tight_large < 5e-8 and tight_small < 5e-8
+          and tight_small < loose_small/10)
+    return ok, (f"loose/tight mesh lengths {loose_n}/{tight_n}, "
+                f"small-component errors {loose_small:.2e}/{tight_small:.2e}")
+
+
 def run_checks(port, out=print, *, fixed_only=False):
     failures = 0
 
@@ -101,6 +125,7 @@ def run_checks(port, out=print, *, fixed_only=False):
     if not fixed_only:
         check("order of the embedded pair", convergence)
         check("rejection, tolerance refinement and output-grid independence", adaptive)
+        check("componentwise absolute tolerance", component_tolerances)
     return failures
 
 

@@ -7,7 +7,7 @@
 implicit-midpoint v0.2.0, Hairer, Lubich & Wanner (2006)
 """
 
-from math import isfinite
+from math import fsum, isfinite
 
 
 def _linear_solve(matrix, rhs):
@@ -27,7 +27,7 @@ def _linear_solve(matrix, rhs):
 
     result = [0.0] * n
     for i in range(n - 1, -1, -1):
-        result[i] = (rows[i][-1] - sum(rows[i][j] * result[j] for j in range(i + 1, n))) / rows[i][i]
+        result[i] = (rows[i][-1] - fsum(rows[i][j] * result[j] for j in range(i + 1, n))) / rows[i][i]
     return result
 
 
@@ -39,8 +39,8 @@ def _newton(fun, jac, t, y, coefficient, tol, max_iter):
         residual = tuple(x - z - coefficient*f for x, z, f in zip(u, y, slope, strict=True))
         if not all(map(isfinite, residual)):
             raise RuntimeError("nonfinite Newton residual")
-        if max(map(abs, residual)) <= tol * max(1.0, *map(abs, y), *map(abs, u)):
-            return slope
+        if not any(residual):
+            return u
         if attempt == max_iter:
             break
         jacobian = tuple(tuple(row) for row in jac(t, u))
@@ -49,8 +49,15 @@ def _newton(fun, jac, t, y, coefficient, tol, max_iter):
         matrix = [[float(i == j) - coefficient*df for j, df in enumerate(row)]
                   for i, row in enumerate(jacobian)]
         delta = _linear_solve(matrix, residual)
-        u = tuple(x - dx for x, dx in zip(u, delta, strict=True))
-    raise RuntimeError("Newton iteration failed to reach the residual tolerance")
+        updated = tuple(x - dx for x, dx in zip(u, delta, strict=True))
+        if not all(map(isfinite, updated)):
+            raise RuntimeError("nonfinite Newton iterate")
+        # Stiff systems can have a rounded residual even at an accurate root.
+        scale = max(1.0, *map(abs, y), *map(abs, u), *map(abs, updated))
+        if max(map(abs, delta)) <= tol * scale:
+            return updated
+        u = updated
+    raise RuntimeError("Newton iteration failed to reach the correction tolerance")
 
 
 def step(fun, jac, t, y, h, *, tol=1e-13, max_iter=20):
@@ -61,8 +68,9 @@ def step(fun, jac, t, y, h, *, tol=1e-13, max_iter=20):
         raise ValueError("need finite data, tol > 0 and max_iter >= 0")
     if h == 0:
         return y
-    midpoint_slope = _newton(fun, jac, t + h/2, y, h/2, tol, max_iter)
-    return tuple(x + h*f for x, f in zip(y, midpoint_slope, strict=True))
+    midpoint = _newton(fun, jac, t + h/2, y, h/2, tol, max_iter)
+    # Reconstruct from the stage value without amplifying its rounded residual.
+    return tuple(u + (u - x) for x, u in zip(y, midpoint, strict=True))
 
 
 def integrate(fun, jac, t0, y0, h, n_steps, *, tol=1e-13, max_iter=20):

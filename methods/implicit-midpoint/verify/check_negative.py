@@ -26,7 +26,7 @@ if __name__ == "__main__":
     try:
         step(lambda t, y: (1 + y[0]*y[0],), lambda t, y: ((2*y[0],),), 0, (0,), 2, max_iter=4)
     except RuntimeError as exc:
-        assert "residual tolerance" in str(exc)
+        assert "correction tolerance" in str(exc)
         print("PASS an unsolvable midpoint stage reports Newton failure")
     else:
         raise AssertionError("an unsolvable step returned a state")

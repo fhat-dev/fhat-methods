@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "checks"), str(ROOT / "reference")]
 import check_port
 import make_cases
-from backward_euler import _newton, step
+from backward_euler import _linear_solve, _newton, step
 
 
 def explicit(fun, jac, t, y, h):
@@ -35,6 +35,21 @@ def midpoint(fun, jac, t, y, h):
     return [2*u - a for a, u in zip(y, middle, strict=True)]
 
 
+def transposed(fun, jac, t, y, h):
+    return step(fun, lambda s, u: tuple(zip(*jac(s, u), strict=True)), t, y, h)
+
+
+def three_newton_updates(fun, jac, t, y, h):
+    u = tuple(y)
+    for _ in range(3):
+        residual = [a - b - h*f for a, b, f in zip(u, y, fun(t + h, u), strict=True)]
+        matrix = [[float(i == j) - h*df for j, df in enumerate(row)]
+                  for i, row in enumerate(jac(t + h, u))]
+        delta = _linear_solve(matrix, residual)
+        u = tuple(a - b for a, b in zip(u, delta, strict=True))
+    return u
+
+
 if __name__ == "__main__":
     assert check_port.load_cases() == json.loads(json.dumps(make_cases.build()))
     print("PASS regenerated cases match the stored fixtures")
@@ -46,7 +61,16 @@ if __name__ == "__main__":
         ("midpoint implicit equation", midpoint),
         ("half step in the endpoint equation", modified(1, 0.5)),
         ("residual uses the opposite sign for the increment", modified(1, -1)),
+        ("transposed Jacobian in the Newton matrix", transposed),
+        ("returning a fixed three Newton updates", three_newton_updates),
     ):
         failures = check_port.run_checks(mutant, out=lambda _: None, fixed_only=True)
         assert failures > 0, name
         print(f"PASS fixed cases catch {name} ({failures} failures)")
+    for name, mutant in (("asymmetric-stiff", transposed), ("strong-nonlinearity", three_newton_updates)):
+        case = next(c for c in check_port.load_cases()["cases"] if c["problem"] == name)
+        try:
+            ok, detail = check_port.fixed_case(mutant, case)
+        except RuntimeError:
+            continue
+        assert not ok, (name, detail)

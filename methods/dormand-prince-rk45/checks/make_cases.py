@@ -45,6 +45,7 @@ def build():
             "(times, values, rejected): times contains t0 and every accepted endpoint, values contains "
             "one state per requested time in integration order, and rejected counts discarded trials. "
             "first_step is a positive magnitude. fun(t,y) returns a real vector of the same length as y. "
+            "atol can be a positive scalar or a positive vector with one entry per component. "
             "For library variants without the original fourth-order endpoint, set CHECK_EMBEDDED=False "
             "in the adapter and return (y5, None) from step."
         ),

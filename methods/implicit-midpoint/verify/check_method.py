@@ -42,6 +42,22 @@ def symplecticity():
     print(f"PASS nonlinear canonical map determinant residual {gap:.2e}")
 
 
+def stiff_spring():
+    fun, jac = problem("stiff-spring")
+    state = (0.0, 1.03, 0.1, -0.2)
+    h, omega = 0.1, 1000
+    z = (omega*((state[1] - state[0]) - 1), state[3] - state[2])
+    initial = complex(*z)
+    rotation = (1 - 0.5j*h*omega)/(1 + 0.5j*h*omega)
+    gap = 0.0
+    for n in range(1, 201):
+        state = step(fun, jac, (n - 1)*h, state, h)
+        relative = complex(omega*((state[1] - state[0]) - 1), state[3] - state[2])
+        gap = max(gap, abs(relative - initial*rotation**n))
+    assert gap < 2e-8, gap
+    print(f"PASS 200 stiff-spring steps at h*omega=100, maximum Cayley-map error {gap:.2e}")
+
+
 if __name__ == "__main__":
     for check in (convergence, quadratic, symmetry):
         ok, detail = check(step)
@@ -49,3 +65,4 @@ if __name__ == "__main__":
         print(f"PASS {detail}")
     stability()
     symplecticity()
+    stiff_spring()

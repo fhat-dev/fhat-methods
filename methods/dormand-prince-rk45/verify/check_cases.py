@@ -6,6 +6,7 @@
 
 import json
 import sys
+from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -64,3 +65,18 @@ if __name__ == "__main__":
         if not fixed_only:
             assert any(line.startswith("FAIL rejection") for line in log), log
         print(f"PASS caught {name} ({failures} failures)")
+
+    def ignore_absolute_tol(fun, t0, y0, t_end, first_step, rtol, atol, output_times):
+        return solve(fun, t0, y0, t_end, first_step, rtol, 1e-300, output_times)
+
+    for name, broken_port, modification in (
+        ("using only the first component of the error norm", port,
+         patch.object(dopri5, "hypot", lambda first, *rest: abs(first))),
+        ("ignoring absolute tolerances", SimpleNamespace(step=step, solve=ignore_absolute_tol),
+         nullcontext()),
+    ):
+        log = []
+        with modification:
+            assert check_port.run_checks(broken_port, out=log.append) > 0, name
+        assert any(line.startswith("FAIL componentwise absolute tolerance") for line in log), log
+        print(f"PASS componentwise check caught {name}")

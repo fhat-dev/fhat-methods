@@ -48,15 +48,16 @@ implementations:
     note: "Same tableau and quartic extension. SciPy uses its own step-size controller bounds."
   - library: "DifferentialEquations.jl"
     language: "Julia"
-    api: "solve(prob, DP5())"
+    api: "solve(prob, DP5(); reltol=rtol, abstol=atol)"
     url: https://docs.sciml.ai/OrdinaryDiffEq/stable/explicit/LowOrderRK/
     match: same
+    note: "Same pair and quartic. OrdinaryDiffEq uses its PI controller and automatic initial step by default, with reltol 1e-3 and abstol 1e-6."
   - library: "Diffrax"
     language: "Python (JAX)"
     api: "diffeqsolve(term, Dopri5(), t0, t1, dt0, y0, stepsize_controller=PIDController(rtol=rtol, atol=atol))"
     url: https://docs.kidger.site/diffrax/api/solvers/ode_solvers/
     match: variant
-    note: "Same fifth-order endpoint. Shampine's alternative embedded fourth-order weights and a different controller and continuous extension. Use CHECK_EMBEDDED=False."
+    note: "Same fifth-order endpoint and quartic extension. Diffrax uses Shampine's alternative fourth-order weights and its own controller. Use CHECK_EMBEDDED=False."
 runtime:
   language: Python 3.11+
   dependencies: []
@@ -65,11 +66,11 @@ maintainers:
     affiliation: National University of Singapore
 evidence:
   - script: verify/check_method.py
-    checks: Fifth-order convergence, embedded local error and dense-output order, scaled tolerance control and FSAL counts.
+    checks: Fifth-order convergence, embedded local error and dense-output order, componentwise absolute tolerance control and FSAL counts.
   - script: verify/check_negative.py
     checks: Large steps destabilize a stiff decay, as predicted by the published linear amplification polynomial.
   - script: verify/check_cases.py
-    checks: Fixed fixtures regenerate exactly and the reference passes, while six broken ports fail the checker.
+    checks: Fixed fixtures regenerate exactly and the reference passes, while eight broken ports fail the checker.
 related: [ rk4, backward-euler ]
 categories: [ time-integration ]
 applicability:
@@ -110,4 +111,12 @@ examples:
     features:
       structure: separable-hamiltonian
       constraints: "yes"
+    fits: false
+  - category: time-integration
+    problem: Resolve the slow kinetics of the stiff Robertson reaction system to a tight tolerance.
+    features:
+      structure: general
+      stiff: decaying
+      accuracy: high
+      step_control: tolerance
     fits: false

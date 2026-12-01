@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Follow the stiff relaxation test from Hairer & Lubich (2015), Fig. 1."""
+"""Solve the problem in Hairer & Lubich (2015), Fig. 1, here with h=0.1."""
 
 import math
 import sys

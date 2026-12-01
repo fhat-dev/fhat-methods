@@ -7,7 +7,7 @@
 backward-euler v0.2.0, Hairer & Wanner (1996)
 """
 
-from math import isfinite
+from math import fsum, isfinite
 
 
 def _linear_solve(matrix, rhs):
@@ -27,7 +27,7 @@ def _linear_solve(matrix, rhs):
 
     result = [0.0] * n
     for i in range(n - 1, -1, -1):
-        result[i] = (rows[i][-1] - sum(rows[i][j] * result[j] for j in range(i + 1, n))) / rows[i][i]
+        result[i] = (rows[i][-1] - fsum(rows[i][j] * result[j] for j in range(i + 1, n))) / rows[i][i]
     return result
 
 
@@ -39,7 +39,7 @@ def _newton(fun, jac, t, y, coefficient, tol, max_iter):
         residual = tuple(x - z - coefficient*f for x, z, f in zip(u, y, slope, strict=True))
         if not all(map(isfinite, residual)):
             raise RuntimeError("nonfinite Newton residual")
-        if max(map(abs, residual)) <= tol * max(1.0, *map(abs, y), *map(abs, u)):
+        if not any(residual):
             return u
         if attempt == max_iter:
             break
@@ -49,8 +49,15 @@ def _newton(fun, jac, t, y, coefficient, tol, max_iter):
         matrix = [[float(i == j) - coefficient*df for j, df in enumerate(row)]
                   for i, row in enumerate(jacobian)]
         delta = _linear_solve(matrix, residual)
-        u = tuple(x - dx for x, dx in zip(u, delta, strict=True))
-    raise RuntimeError("Newton iteration failed to reach the residual tolerance")
+        updated = tuple(x - dx for x, dx in zip(u, delta, strict=True))
+        if not all(map(isfinite, updated)):
+            raise RuntimeError("nonfinite Newton iterate")
+        # Stiff systems can have a rounded residual even at an accurate root.
+        scale = max(1.0, *map(abs, y), *map(abs, u), *map(abs, updated))
+        if max(map(abs, delta)) <= tol * scale:
+            return updated
+        u = updated
+    raise RuntimeError("Newton iteration failed to reach the correction tolerance")
 
 
 def step(fun, jac, t, y, h, *, tol=1e-13, max_iter=20):

@@ -16,6 +16,10 @@ from check_port import problem
 PROBLEMS = {
     "decay": {"rhs": "y' = -1000*y", "jac": "[[-1000]]"},
     "nonlinear": {"rhs": "y' = t^2 - y^2", "jac": "[[-2*y]]"},
+    "stiff-spring": {
+        "rhs": "y=(q1,q2,p1,p2). q1'=p1, q2'=p2, p1'=F, p2'=-F, F=500000*((q2-q1)-1).",
+        "jac": "[[0,0,1,0],[0,0,0,1],[-500000,500000,0,0],[500000,-500000,0,0]]",
+    },
     "hamiltonian": {
         "rhs": "q' = p + 0.4*q*p; p' = -q - 0.2*p^2",
         "jac": "[[0.4*p,1+0.4*q],[-1,-0.4*p]]",
@@ -32,6 +36,7 @@ def build():
         ("nonlinear", 0.9, [0.31], -0.28),
         ("hamiltonian", 0.2, [0.6, -0.7], 0.44),
         ("decay", 0, [1.0], 0.08),
+        ("stiff-spring", 0, [0.0, 1.03, 0.1, -0.2], 0.1),
     ):
         f, j = problem(name)
         cases.append(dict(name=f"{name} h={h}", problem=name, t=t, y=y, h=h,

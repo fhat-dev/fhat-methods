@@ -12,7 +12,8 @@ categories: [<category-id>]   # one or more; all equal, order only for display
 tags: []
 aliases: []                   # other names the method is known by
 attributes:                   # per category, as defined in categories/<id>.yaml
-  <category-id>: {}
+  <category-id>: {}           # "varies" only where the category allows it, with its note
+                              # (e.g. order: varies, order_note: <what sets it>)
 applicability:                # per category: when the method fits, in that category's features
   <category-id>:
     requires: {}              # feature: [values]  known and not listed -> excluded

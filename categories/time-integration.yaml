@@ -10,17 +10,21 @@ description: "Advancing differential equations in time: from the simplest explic
 # comparison table, and make the one-line key facts ("fact" texts; {} is the value).
 # "spec" shows an attribute as a labelled field on the site (e.g. error O(h^2));
 # in "format", {} is the value and ^{} the value as an exponent (omitted when 1).
+# A method may give "varies" where varies_label is defined, when the value is not a
+# property of the method itself (for example set by training or by the user's choice);
+# it must then explain it in the attribute named by varies_note.
 attributes:
   - { id: problem_class, label: Problem class, type: enum, values: [separable-hamiltonian, general-ode], compare: false }
-  - { id: order, label: Order, type: order, required: false, fact: "Order {}", spec: { label: error, format: "O(h^{})", math: true } }
+  - { id: order, label: Order, type: order, fact: "Order {}", varies_label: depends on use, fact_varies: "Order depends on use", varies_note: order_note, spec: { label: error, format: "O(h^{})", math: true, varies: "depends on use" } }
   - { id: symplectic, label: Symplectic, type: boolean, fact_true: Symplectic }
   - { id: time_reversible, label: Reversible, type: boolean, fact_true: Reversible }
   - { id: implicit, label: Implicit, type: boolean, fact_true: Implicit, fact_false: Explicit }
   - { id: stability, label: Stability, type: enum, values: [conditional, A-stable, L-stable], fact: "{}", fact_skip: [conditional] }
   - { id: adaptive_step, label: Adaptive, type: boolean, fact_true: Adaptive steps }
   - { id: dense_output, label: Dense output, type: boolean, fact_true: Dense output, compare: false }
-  - { id: evals_per_step, label: Evals / step, type: count, required: false, nullable: true, null_label: solver, fact: "{} evaluations / step", fact_one: "1 evaluation / step", fact_null: nonlinear solve per step, spec: { label: cost, format: "{} f / step", none: "nonlinear solve / step" } }
+  - { id: evals_per_step, label: Evals / step, type: count, nullable: true, null_label: solver, fact: "{} evaluations / step", fact_one: "1 evaluation / step", fact_null: nonlinear solve per step, varies_label: depends on use, fact_varies: "Evaluations / step depend on use", varies_note: evals_note, spec: { label: cost, format: "{} f / step", none: "nonlinear solve / step", varies: "depends on use" } }
   - { id: evals_note, label: Evaluation note, type: text, required: false, compare: false }
+  - { id: order_note, label: Order note, type: text, required: false, compare: false }
 
 # find_methods ranks by matched good_for conditions; equal scores follow default_order
 # (the preference of the guide below), then tie_break (smaller first; null last), then name.

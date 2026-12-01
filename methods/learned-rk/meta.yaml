@@ -11,13 +11,16 @@ aliases: [RK-NN, learned Runge–Kutta]
 attributes:
   time-integration:
     problem_class: general-ode
+    order: varies
+    order_note: The output weights guarantee order 1 on any smooth ODE. Higher order holds only on the trained family and depends on the stage count and the fit, so measure it. The square-family example has order 3 on that family and order 2 in general.
     symplectic: false
     time_reversible: false
     implicit: false
     stability: conditional
     adaptive_step: false
     dense_output: false
-    evals_note: One RHS evaluation per chosen stage. The square-family example uses two stages and has third order on that family.
+    evals_per_step: varies
+    evals_note: One RHS evaluation per chosen stage, so s stages cost s evaluations per step. The square-family example uses two stages.
 applicability:
   time-integration:
     requires:

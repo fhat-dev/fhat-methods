@@ -38,6 +38,11 @@ export function loadCategories(root = ROOT) {
       if (!a?.id || !a?.label || !ATTRIBUTE_TYPES.includes(a.type)) err(`attribute ${JSON.stringify(a?.id)} needs id, label and a type in ${ATTRIBUTE_TYPES.join(', ')}`);
       if ((a.type === 'enum' || a.type === 'list') && !(Array.isArray(a.values) && a.values.length)) err(`attribute "${a.id}" needs values`);
       if (a.spec !== undefined && (typeof a.spec?.label !== 'string' || typeof a.spec?.format !== 'string')) err(`attribute "${a.id}": spec needs label and format`);
+      // A value that may be "varies" needs labels for display and a text attribute for the reason.
+      if (a.varies_label !== undefined || a.varies_note !== undefined || a.fact_varies !== undefined) {
+        const note = (c.attributes ?? []).find((x) => x.id === a.varies_note);
+        if (typeof a.varies_label !== 'string' || !note || note.type !== 'text' || note.required !== false) err(`attribute "${a.id}": varies needs varies_label and varies_note naming an optional text attribute`);
+      }
     }
     if (c.tie_break && !(c.attributes ?? []).some((a) => a.id === c.tie_break)) err(`tie_break "${c.tie_break}" is not an attribute`);
     if (!Array.isArray(c.features) || !c.features.length) err('needs features');

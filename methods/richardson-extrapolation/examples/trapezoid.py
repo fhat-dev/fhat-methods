@@ -27,4 +27,4 @@ if __name__ == "__main__":
     print(f"Estimated signed fine error: {signed_error:+.6e}")
     print(f"True signed fine error: {fine - exact:+.6e}")
     print(f"Extrapolated value: {improved:.10f}")
-    print(f"Absolute extrapolated error: {abs(improved - exact):.6e}")
+    print(f"Absolute extrapolated error: {abs(improved - exact):.3e}")

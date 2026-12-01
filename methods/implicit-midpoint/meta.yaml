@@ -1,7 +1,7 @@
 schema_version: 2
 id: implicit-midpoint
 version: 0.2.0
-status: draft
+status: published
 level: full
 demo: true
 title: "Structure-preserving steps for canonical Hamiltonian systems"

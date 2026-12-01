@@ -1,7 +1,7 @@
 schema_version: 2
 id: richardson-extrapolation
 version: 0.2.0
-status: draft
+status: published
 level: full
 demo: true
 title: "Estimate the error of a computed result and make it more accurate"

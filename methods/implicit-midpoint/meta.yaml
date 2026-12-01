@@ -1,11 +1,11 @@
 schema_version: 2
 id: implicit-midpoint
-version: 0.1.4
+version: 0.2.0
 status: published
-level: stub
+level: full
 demo: true
-title: "Structure-preserving steps for any Hamiltonian system, stiff or not"
-summary: "Second-order implicit method; symplectic for any Hamiltonian, conserves quadratic invariants, A-stable. One nonlinear solve per step."
+title: "Structure-preserving steps for canonical Hamiltonian systems"
+summary: "Second-order implicit method; symplectic for canonical Hamiltonian systems, conserves quadratic invariants, A-stable. One nonlinear solve per step."
 tags: [ ode, hamiltonian, symplectic, implicit, stiff ]
 aliases: [ implicit midpoint rule ]
 attributes:
@@ -19,7 +19,7 @@ attributes:
     adaptive_step: false
     dense_output: false
     evals_per_step: null
-    evals_note: One nonlinear solve per step; the number of evaluations depends on the solver (fixed-point or Newton iterations).
+    evals_note: One nonlinear solve per step; the number of evaluations depends on the solver.
 sources:
   - type: book
     role: reference
@@ -27,11 +27,39 @@ sources:
     year: 2006
     citation: "E. Hairer, C. Lubich, G. Wanner. Geometric Numerical Integration, 2nd ed. Springer, 2006."
     doi: 10.1007/3-540-30666-8
-related: [ stormer-verlet, backward-euler ]
+  - type: book
+    role: reference
+    short: "Hairer & Wanner"
+    year: 1996
+    citation: "E. Hairer, G. Wanner. Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems, 2nd rev. ed. Springer, 1996."
+    doi: 10.1007/978-3-642-05221-7
+implementations:
+  - library: DifferentialEquations.jl
+    language: Julia
+    api: "solve(prob, ImplicitMidpoint(); dt=h, adaptive=false)"
+    url: https://docs.sciml.ai/OrdinaryDiffEq/stable/implicit/SDIRK/#OrdinaryDiffEqSDIRK.ImplicitMidpoint
+    match: same
+    note: "Use the fixed-step ODE interface and converge the nonlinear solve to the checker tolerance."
+runtime:
+  language: Python 3.11+
+  dependencies: []
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+evidence:
+  - script: verify/check_method.py
+    checks: Second-order convergence, the Cayley stability function, canonical symplecticity, reversal and quadratic invariants.
+  - script: verify/check_negative.py
+    checks: A very fast decaying mode oscillates when stepped over, and the solver reports a step whose implicit equation has no real root.
+  - script: verify/check_cases.py
+    checks: Fixed fixtures regenerate and the reference passes, while six broken ports fail the fixed cases.
+related: [ stormer-verlet, yoshida4, backward-euler, dormand-prince-rk45 ]
 categories: [ time-integration ]
 applicability:
   time-integration:
     excludes:
+      stiff:
+        - decaying
       constraints:
         - "yes"
       structure:
@@ -49,7 +77,7 @@ applicability:
         - "yes"
 examples:
   - category: time-integration
-    problem: Free rotation of an asymmetric rigid body for a long time, keeping energy and angular momentum.
+    problem: Free rotation of an asymmetric rigid body for a long time, keeping kinetic energy and the squared norm of body-frame angular momentum.
     features:
       structure: nonseparable-hamiltonian
       long_time: "yes"
@@ -60,3 +88,11 @@ examples:
     features:
       structure: dissipative-or-driven
     fits: false
+  - category: time-integration
+    problem: Step over a rapidly decaying mode in stiff reaction kinetics.
+    features:
+      structure: general
+      stiff: decaying
+      accuracy: low
+    fits: false
+    use_instead: backward-euler

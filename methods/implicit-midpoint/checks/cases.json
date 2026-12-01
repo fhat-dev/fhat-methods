@@ -1,0 +1,77 @@
+{
+ "format": 1,
+ "method": "implicit-midpoint",
+ "version": "0.2.0",
+ "interface": "step(fun, jac, t, y, h) -> y_next: take one signed fixed step solving the implicit midpoint equation and return the real state vector at t+h. fun(t,y) gives y'; jac(t,y)[i][j] gives the partial derivative of fun component i with respect to state component j.",
+ "comparison": "Each state component differs from expected by at most tol (absolute).",
+ "problems": {
+  "decay": {
+   "rhs": "y' = -1000*y",
+   "jac": "[[-1000]]"
+  },
+  "nonlinear": {
+   "rhs": "y' = t^2 - y^2",
+   "jac": "[[-2*y]]"
+  },
+  "hamiltonian": {
+   "rhs": "q' = p + 0.4*q*p; p' = -q - 0.2*p^2",
+   "jac": "[[0.4*p,1+0.4*q],[-1,-0.4*p]]"
+  }
+ },
+ "cases": [
+  {
+   "name": "nonlinear h=0.31",
+   "problem": "nonlinear",
+   "t": 0.4,
+   "y": [
+    0.75
+   ],
+   "h": 0.31,
+   "expected": [
+    0.6857344178161127
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "nonlinear h=-0.28",
+   "problem": "nonlinear",
+   "t": 0.9,
+   "y": [
+    0.31
+   ],
+   "h": -0.28,
+   "expected": [
+    0.1639992716679201
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "hamiltonian h=0.44",
+   "problem": "hamiltonian",
+   "t": 0.2,
+   "y": [
+    0.6,
+    -0.7
+   ],
+   "h": 0.44,
+   "expected": [
+    0.18480916919468954,
+    -0.9311955968789302
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "decay h=0.08",
+   "problem": "decay",
+   "t": 0,
+   "y": [
+    1.0
+   ],
+   "h": 0.08,
+   "expected": [
+    -0.9512195121951237
+   ],
+   "tol": 2e-12
+  }
+ ]
+}

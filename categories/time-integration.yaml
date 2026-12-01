@@ -24,9 +24,9 @@ attributes:
 
 # find_methods ranks by matched good_for conditions; equal scores follow default_order
 # (the preference of the guide below), then tie_break (smaller first; null last), then name.
-default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, dormand-prince-rk45, backward-euler, bdf2, rk4, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
+default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, dormand-prince-rk45, backward-euler, bdf2, radau-iia-5, rk4, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
 # Draft integrations can be wired before their folders are present.
-optional_methods: [rattle, bdf2]
+optional_methods: [rattle, bdf2, radau-iia-5]
 tie_break: evals_per_step
 
 # Answer combinations that cannot occur together; find_methods rejects them.
@@ -163,14 +163,15 @@ guide: |
      If fast components oscillate in a conservative system, the
      implicit midpoint rule is A-stable and still symplectic. Explicit methods will be
      forced to tiny steps.
-  3. **Do you need error control or output at arbitrary times?** Use Dormand–Prince RK45.
+  3. **Do you need error control or output at arbitrary times?** Use Dormand–Prince RK45
+     for nonstiff problems. <!-- only_with: radau-iia-5 -->Use Radau IIA for stiff
+     problems that need adaptive steps, dense output or higher endpoint accuracy.<!-- /only_with -->
      Do not change the step of a symplectic method from step to step: that destroys its
      long-time behaviour.
   4. **Otherwise**, for a smooth, non-stiff problem over a modest time with a step you
      already trust, classical RK4 gives high accuracy per unit of work. Explicit Euler and
      the explicit midpoint rule are for teaching and quick checks.
 
-  For stiff problems that need high accuracy, use BDF or Radau IIA solvers.
 
 not_covered:
   - problem: Holonomic constraints, such as fixed bond lengths or rigid molecules
@@ -185,6 +186,7 @@ not_covered:
   - problem: Stiff problems that need high accuracy or adaptive steps
     instead: BDF or Radau IIA methods, for example in SUNDIALS CVODE or SciPy solve_ivp
     when: [ { stiff: [decaying, oscillating], accuracy: [high] }, { stiff: [decaying, oscillating], step_control: [tolerance] } ]
+    unless_with: [radau-iia-5]
   - problem: Bounded energy over a long run of a conservative system, together with output at arbitrary times
     instead: A symplectic method at a fixed step with interpolation between steps, or a step chosen so that the output times fall on the step grid
     when: [ { structure: [separable-hamiltonian, nonseparable-hamiltonian], long_time: ["yes"], output: [arbitrary-times] } ]

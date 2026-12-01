@@ -24,9 +24,9 @@ attributes:
 
 # find_methods ranks by matched good_for conditions; equal scores follow default_order
 # (the preference of the guide below), then tie_break (smaller first; null last), then name.
-default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, dormand-prince-rk45, backward-euler, rk4, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
+default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, dormand-prince-rk45, backward-euler, bdf2, rk4, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
 # Draft integrations can be wired before their folders are present.
-optional_methods: [rattle]
+optional_methods: [rattle, bdf2]
 tie_break: evals_per_step
 
 # Answer combinations that cannot occur together; find_methods rejects them.
@@ -158,7 +158,9 @@ guide: |
      regular grid. <!-- /only_with -->For a conservative system that is not separable, use the implicit midpoint
      rule. Any damping or forcing removes this reason: use a general solver.
   2. **Is the problem stiff?** If fast components decay, use an implicit, L-stable method
-     (backward Euler here). If fast components oscillate in a conservative system, the
+     (backward Euler for rough accuracy). <!-- only_with: bdf2 -->For second-order
+     accuracy on a fixed grid, use BDF2 after a backward Euler startup.<!-- /only_with -->
+     If fast components oscillate in a conservative system, the
      implicit midpoint rule is A-stable and still symplectic. Explicit methods will be
      forced to tiny steps.
   3. **Do you need error control or output at arbitrary times?** Use Dormand–Prince RK45.

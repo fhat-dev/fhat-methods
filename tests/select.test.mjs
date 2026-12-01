@@ -103,8 +103,9 @@ test('stochastic dynamics are outside the library: no candidates, alternative gi
   assert.ok(r.outside_library.some((n) => /Langevin/.test(n.problem) && /BAOAB/.test(n.instead)));
 });
 
-test('stiff with high accuracy: not_covered is flagged even though a fallback remains', () => {
-  const r = selectMethods(ti, methods, { structure: 'general', stiff: 'decaying', accuracy: 'high' });
+test('the published-only catalog retains its stiff accuracy fallback', () => {
+  const published = methods.filter((m) => m.status === 'published');
+  const r = selectMethods(ti, published, { structure: 'general', stiff: 'decaying', accuracy: 'high' });
   assert.ok(r.outside_library.some((n) => /BDF/.test(n.instead)));
   assert.equal(r.candidates[0].id, 'backward-euler');
 });

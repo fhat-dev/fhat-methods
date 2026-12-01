@@ -1,0 +1,5 @@
+Forced oscillator at t=2
+steps   state error   ratio
+   10   2.398e-04     -
+   20   1.525e-05     15.72
+   40   9.615e-07     15.86

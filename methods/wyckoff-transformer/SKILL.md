@@ -5,7 +5,7 @@ description: "Generate new candidate crystal structures that respect space-group
 
 # Wyckoff Transformer (WyFormer)
 
-> **Index entry.** An external project maintained by SymmetryAdvantage, indexed by fhat from public sources. Not affiliated with or reviewed by its authors, and not verified by fhat. Follow the official guides below. Reviewed at release v2.4 (commit aa8cdd5). Authors can request corrections or removal at contact@fhat.dev.
+> **Index entry.** An external project maintained by SymmetryAdvantage, indexed by fhat from public sources. Not affiliated with or reviewed by its authors, and not verified by fhat. Follow the official guides below. Indexed at release v2.4 (commit aa8cdd5). Authors can request corrections or removal at contact@fhat.dev.
 
 ## What it does
 

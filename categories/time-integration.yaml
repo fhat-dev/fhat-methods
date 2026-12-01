@@ -120,6 +120,15 @@ features:
       - { id: "no", label: "No", meaning: "Distances and speeds stay within a modest range." }
       - { id: "yes", label: "Yes", meaning: "Short phases with much faster motion than the rest of the run." }
 
+  - id: force_source
+    question: "Where do the forces come from?"
+    help: >-
+      Trainable means you fit, or are willing to fit, a model of the potential to force data
+      (for example a machine-learned potential trained on DFT forces). Methods that train the
+      model for the step size can then take larger steps at the same accuracy.
+    values:
+      - { id: given, label: "A given force law or existing force field", meaning: "A formula, an existing potential, or a quantum-chemistry call at every step." }
+      - { id: trainable, label: "A model you train from force data", meaning: "You fit a scalar potential to positions and forces, and can train it for the step size you will use." }
   - id: purpose
     question: "What is the computation for?"
     values:

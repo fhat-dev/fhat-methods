@@ -1,0 +1,60 @@
+schema_version: 2
+id: rattle
+version: 0.1.0
+status: draft
+level: full
+title: Keep fixed lengths and other constraints in conservative mechanics
+summary: Second-order constrained velocity Verlet for constant masses. Enforces positions and tangent velocities on a fixed grid.
+categories: [time-integration]
+tags: [hamiltonian, constraints, verlet, symplectic]
+aliases: [constrained velocity Verlet]
+attributes:
+  time-integration:
+    problem_class: constrained-hamiltonian
+    order: 2
+    symplectic: true
+    time_reversible: true
+    implicit: true
+    stability: conditional
+    adaptive_step: false
+    dense_output: false
+    evals_per_step: 1
+    evals_note: One new force evaluation with endpoint reuse, plus nonlinear position and linear velocity constraint solves.
+applicability:
+  time-integration:
+    requires: {constraints: ["yes"], structure: [separable-hamiltonian]}
+    excludes: {step_control: [tolerance], output: [arbitrary-times], stiff: [oscillating]}
+    good_for: {constraints: ["yes"]}
+examples:
+  - category: time-integration
+    problem: Run a frictionless Cartesian pendulum for many periods while the rigid rod length and tangent velocity stay consistent.
+    features: {structure: separable-hamiltonian, constraints: "yes", stiff: "no", long_time: "yes", step_control: fixed, output: fixed-grid}
+    fits: true
+  - category: time-integration
+    problem: Simulate a frictionless oscillator in free Cartesian coordinates with its fastest mode resolved and no fixed lengths.
+    features: {structure: separable-hamiltonian, constraints: "no", stiff: "no", long_time: "yes", step_control: fixed}
+    fits: false
+    use_instead: stormer-verlet
+sources:
+  - type: paper
+    role: origin
+    short: Andersen
+    year: 1983
+    citation: "H. C. Andersen. Rattle: A velocity version of the Shake algorithm for molecular dynamics calculations. Journal of Computational Physics 52 (1983), 24–34."
+    doi: 10.1016/0021-9991(83)90014-1
+  - type: paper
+    role: reference
+    short: Leimkuhler & Skeel
+    year: 1994
+    citation: "B. J. Leimkuhler and R. D. Skeel. Symplectic numerical integrators in constrained Hamiltonian systems. Journal of Computational Physics 112 (1994), 117–125."
+    doi: 10.1006/jcph.1994.1085
+evidence:
+  - script: verify/check_cases.py
+    checks: Regenerates fixtures, measures constraint residuals, second order, reversal and long-run energy, and catches three porting errors and an infeasible drift.
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: [stormer-verlet, implicit-midpoint]
+runtime:
+  language: Python 3.11+
+  dependencies: []

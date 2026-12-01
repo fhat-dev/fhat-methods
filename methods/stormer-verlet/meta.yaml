@@ -75,7 +75,7 @@ evidence:
     checks: checks/cases.json matches the reference implementation; the reference and an independent correct port pass checks/check_port.py; five typical porting mistakes are each caught by the fixed cases.
 maintainers:
   - name: fhat
-related: [ symplectic-euler, yoshida4, implicit-midpoint ]
+related: [ symplectic-euler, yoshida4, implicit-midpoint, rattle ]
 supersedes: null
 runtime:
   language: Python 3.11+

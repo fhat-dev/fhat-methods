@@ -20,7 +20,7 @@ A method is accepted when it has:
 3. Automated checks will validate the format, run the examples and verification offline, and flag network access, subprocesses, file writes and large files. A maintainer reviews the code and, just as carefully, the text of `SKILL.md`, because other people's agents will read and follow it.
 4. Merging does not publish immediately. The site and MCP server are updated from reviewed versions.
 
-`prompts/skill-generation.md` can help you draft a skill from your paper and code. The draft must still be checked by the method's author.
+The skill in `skills/fhat-method-authoring/` lets a coding agent draft a method in this format from your paper and code. The draft must still be checked by the method's author.
 
 ## Sources and libraries
 

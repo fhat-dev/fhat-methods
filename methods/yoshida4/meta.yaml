@@ -21,10 +21,15 @@ attributes:
     evals_per_step: 3
 sources:
   - type: paper
-    primary: true
+    role: origin
+    short: "Yoshida"
+    year: 1990
     citation: "H. Yoshida. Construction of higher order symplectic integrators. Physics Letters A 150 (1990) 262–268."
     doi: 10.1016/0375-9601(90)90092-3
   - type: paper
+    role: reference
+    short: "Forest & Ruth"
+    year: 1990
     citation: "E. Forest, R. D. Ruth. Fourth-order symplectic integration. Physica D 43 (1990) 105–117."
     doi: 10.1016/0167-2789(90)90019-L
 related: [ stormer-verlet ]

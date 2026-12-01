@@ -22,10 +22,15 @@ attributes:
     evals_note: Seven stages, but the last stage is reused as the first of the next step (FSAL), so six new evaluations per accepted step.
 sources:
   - type: paper
-    primary: true
+    role: origin
+    short: "Dormand & Prince"
+    year: 1980
     citation: "J. R. Dormand, P. J. Prince. A family of embedded Runge-Kutta formulae. Journal of Computational and Applied Mathematics 6 (1980) 19–26."
     doi: 10.1016/0771-050X(80)90013-3
   - type: book
+    role: reference
+    short: "Hairer et al."
+    year: 1993
     citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
     doi: 10.1007/978-3-540-78862-1
 related: [ rk4, backward-euler ]

@@ -21,7 +21,14 @@ attributes:
     evals_per_step: 1
 sources:
   - type: book
-    primary: true
+    role: origin
+    short: "Euler"
+    year: 1768
+    citation: "L. Euler. Institutionum calculi integralis, vol. 1. St Petersburg, 1768."
+  - type: book
+    role: reference
+    short: "Hairer et al."
+    year: 1993
     citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
     doi: 10.1007/978-3-540-78862-1
 related: [ symplectic-euler, explicit-midpoint, rk4, backward-euler ]

@@ -138,14 +138,25 @@ examples:
 sources:
   # TODO: add the arXiv identifier (arxiv: NNNN.NNNNN) once it has been assigned.
   - type: preprint
-    primary: true
+    role: origin
+    short: "Jiang et al."
+    year: 2026
     citation: "H. Jiang, Y. Guo, A. Zhu, Q. Li. Accelerating Dynamical Systems Simulation via Modified-Equation-Aware Learning. Preprint (2026)."
   - type: book
+    role: reference
+    short: "Hairer et al."
+    year: 2006
     citation: "E. Hairer, C. Lubich, G. Wanner. Geometric Numerical Integration, 2nd ed. Springer, 2006."
     doi: 10.1007/3-540-30666-8
   - type: paper
+    role: reference
+    short: "Hairer et al."
+    year: 2009
     citation: "E. Hairer, R. I. McLachlan, R. D. Skeel. On energy conservation of the simplified Takahashi–Imada method. ESAIM: Mathematical Modelling and Numerical Analysis 43(4) (2009) 631–644."
   - type: paper
+    role: reference
+    short: "Chin"
+    year: 2004
     citation: "S. A. Chin. Quantum statistical calculations and symplectic corrector algorithms. Physical Review E 69 (2004) 046118."
 evidence:
   - script: verify/check_method.py

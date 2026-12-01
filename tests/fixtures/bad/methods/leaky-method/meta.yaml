@@ -8,4 +8,4 @@ summary: Test fixture with network access, a subprocess and a file write.
 category: error-estimation
 attributes: {applies_to: "test fixture only, not a method", needs_known_order: false, runs_needed: 1, outputs: [error-estimate]}
 sources:
-  - {type: book, primary: true, citation: "Test fixture, no real source."}
+  - {type: book, role: reference, short: Test, year: 2026, citation: "Test fixture, no real source."}

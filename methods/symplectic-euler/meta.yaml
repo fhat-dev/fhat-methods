@@ -20,8 +20,15 @@ attributes:
     dense_output: false
     evals_per_step: 1
 sources:
+  - type: paper
+    role: origin
+    short: "de Vogelaere"
+    year: 1956
+    citation: "R. de Vogelaere. Methods of integration which preserve the contact transformation property of the Hamiltonian equations. Report No. 4, Department of Mathematics, University of Notre Dame, 1956."
   - type: book
-    primary: true
+    role: reference
+    short: "Hairer et al."
+    year: 2006
     citation: "E. Hairer, C. Lubich, G. Wanner. Geometric Numerical Integration, 2nd ed. Springer, 2006."
     doi: 10.1007/3-540-30666-8
 related: [ stormer-verlet, explicit-euler ]

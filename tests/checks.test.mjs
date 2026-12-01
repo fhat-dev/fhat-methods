@@ -66,3 +66,39 @@ test('check catches an example that contradicts the method\'s applicability', as
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('check requires role, short and year on sources', async () => {
+  const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const YAML = (await import('yaml')).default;
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const tmp = mkdtempSync(join(tmpdir(), 'fhat-check-'));
+  try {
+    cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
+    cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
+    const path = join(tmp, 'methods/rk4/meta.yaml');
+    const meta = YAML.parse(readFileSync(path, 'utf8'));
+    delete meta.sources[0].role;
+    delete meta.sources[0].short;
+    meta.sources[1].year = '1993';
+    meta.sources[1].primary = true;
+    writeFileSync(path, YAML.stringify(meta));
+    const { errors } = checkMethods(tmp);
+    for (const re of [
+      /rk4: sources\[0\] needs role/,
+      /rk4: sources\[0\] needs short/,
+      /rk4: sources\[1\] needs year/,
+      /rk4: meta\.yaml \/sources\/1 must NOT have additional properties/,
+    ]) assert.ok(has(errors, re), `expected an error matching ${re}\n${errors.join('\n')}`);
+    assert.ok(errors.every((e) => e.startsWith('rk4: ')), errors.join('\n'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('a method without an origin source is accepted silently', () => {
+  // backward-euler and implicit-midpoint list only references; the check must not complain.
+  const { errors } = checkMethods();
+  assert.ok(!has(errors, /backward-euler|implicit-midpoint/), errors.join('\n'));
+});

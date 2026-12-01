@@ -20,8 +20,15 @@ attributes:
     dense_output: false
     evals_per_step: 4
 sources:
+  - type: paper
+    role: origin
+    short: "Kutta"
+    year: 1901
+    citation: "W. Kutta. Beitrag zur näherungsweisen Integration totaler Differentialgleichungen. Zeitschrift für Mathematik und Physik 46, 435–453, 1901."
   - type: book
-    primary: true
+    role: reference
+    short: "Hairer et al."
+    year: 1993
     citation: "E. Hairer, S. P. Nørsett, G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd rev. ed. Springer, 1993."
     doi: 10.1007/978-3-540-78862-1
 related: [ explicit-midpoint, dormand-prince-rk45, yoshida4 ]

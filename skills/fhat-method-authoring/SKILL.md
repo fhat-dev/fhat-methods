@@ -9,7 +9,7 @@ The fhat library helps coding agents **choose the right method and apply it corr
 
 ## Before you start
 
-You need a checkout of the `fhat-methods` repository and Node.js 20+ and [uv](https://docs.astral.sh/uv/). Read, in this order:
+You need a checkout of the `fhat-methods` repository, [uv](https://docs.astral.sh/uv/) for the Python scripts, and ideally Node.js 20+ for `npm run all` (without Node the same checks still run on the pull request). Read, in this order:
 
 1. `README.md` and `CONTRIBUTING.md`: scope, review and licences (code MIT, text CC BY 4.0).
 2. `templates/SKILL.md` and `templates/meta.yaml`, and `schema/meta.schema.json`.
@@ -76,6 +76,6 @@ Follow `templates/meta.yaml` and the schema. In particular:
 
 ## Finish
 
-1. Run `npm run all` until it reports 0 errors, and run every example, check and verify script once more.
+1. Run `npm run all` until it reports 0 errors, and run every example, check and verify script once more. If Node.js is not available, run the Python scripts with `uv run` and say in the pull request that `npm run all` was not run locally: the same checks run on the pull request automatically.
 2. Fresh-reader test, if you can start a separate agent: give it only the method folder and two tasks, one close to the examples and one where the method should not be used or the setting differs. Check that it applies or declines correctly and runs `checks/` on its own implementation. Revise SKILL.md where it stumbled.
 3. Commit in small logical commits and open a pull request. Fill in the template's checklist, and put in the description, not in the method folder: what you inferred rather than read, where sources disagree and which you followed, reproduction results against the source, the fresh-reader outcome, and open questions for the maintainers.

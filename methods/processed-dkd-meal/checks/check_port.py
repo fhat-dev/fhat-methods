@@ -182,7 +182,7 @@ def run_checks(port, parts=("training", "simulation"), out=print):
             verdict(abs(deriv - fd) < 1e-7 * max(1.0, abs(fd)), f"dL/dtheta {deriv:.10f} against finite difference {fd:.10f}")
 
     if "simulation" in parts:
-        # 3. Order 4 with the step-specific potential (V*_h of paper Eq. (53)).
+        # 3. Order 4 with the step-specific potential (V*_h of paper Eq. (39)).
         res, err = attempt(lambda: [_double_well_error(port, h) for h in (0.1, 0.05, 0.025)])
         if res is None:
             verdict(False, f"convergence order on the double well ({err})")

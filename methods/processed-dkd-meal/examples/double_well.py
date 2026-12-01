@@ -6,7 +6,7 @@
 
 Setup of the paper's Table 7: V0 = q^4/4 - q^2/2, unit mass, (q0, p0) = (0.3, 0.9),
 T = 6, against a fine RK4 reference. V*_h = V0 - (h^2/24) V0'(q)^2 is the analytic
-target potential of the paper's Eq. (53), standing in for a perfectly trained model.
+target potential of the paper's Eq. (39), standing in for a perfectly trained model.
 """
 
 import math

@@ -14,7 +14,7 @@ Conventions
   Port the arithmetic to NumPy, JAX or PyTorch unchanged; in an autodiff framework,
   get grad and hvp from the scalar model instead of writing them by hand.
 
-Training (paper Eqs. (56)-(57)): fit V so that the corrected gradient
+Training (paper Eqs. (41)-(42)): fit V so that the corrected gradient
     g~(q) = grad V + (h^2 / 12) (grad^2 V) M^-1 grad V
 matches the force labels, g~(q_i) ~ -F_i.
 Simulation (paper Algorithm 2): preprocess once, ordinary DKD steps with grad V,
@@ -32,9 +32,9 @@ HessianProduct = Callable[[Vector, Vector], Sequence[float]]
 # ---------------------------------------------------------------- training ----
 
 def modified_gradient(q: Vector, h: float, mass: Vector, grad: Gradient, hvp: HessianProduct) -> Vector:
-    """Corrected gradient g~ = grad V + (h^2/12) (grad^2 V) M^-1 grad V (paper Eq. (56)).
+    """Corrected gradient g~ = grad V + (h^2/12) (grad^2 V) M^-1 grad V (paper Eq. (41)).
 
-    Equal to the gradient of V + (h^2/24) (grad V)^T M^-1 (grad V), paper Eq. (55).
+    Equal to the gradient of V + (h^2/24) (grad V)^T M^-1 (grad V), paper Eq. (40).
     """
     g = tuple(grad(q))
     correction = hvp(q, tuple(gi / mi for gi, mi in zip(g, mass, strict=True)))
@@ -42,7 +42,7 @@ def modified_gradient(q: Vector, h: float, mass: Vector, grad: Gradient, hvp: He
 
 
 def force_loss(samples: Iterable[tuple[Vector, Vector]], h: float, mass: Vector, grad: Gradient, hvp: HessianProduct) -> float:
-    """MEAL loss for processed leapfrog, paper Eq. (57).
+    """MEAL loss for processed leapfrog, paper Eq. (42).
 
     Mean over configurations of the squared Euclidean norm of g~(q_i) + F_i, where
     F_i is the force label (minus the potential gradient) at q_i.
@@ -77,7 +77,7 @@ def dkd_step(q: Vector, p: Vector, h: float, mass: Vector, grad: Gradient) -> tu
 
 
 def postprocessor_shears(h: float) -> tuple[tuple[str, float], ...]:
-    """The eight shears of the postprocessor, in the order they are applied (paper Eq. (54)).
+    """The eight shears of the postprocessor, in the order they are applied (paper Eq. (68)).
 
     s = |h| / sqrt(48): D(s), K(s), D(-s), K(-s), D(-s), K(-s), D(s), K(s).
     """
@@ -107,7 +107,7 @@ def rollout(q0, p0, h: float, n_steps: int, mass, grad: Gradient, *, every: int 
     Returns a list of (step, q, p) of PHYSICAL states at step 0, every `every` steps,
     and at the final step (paper Algorithm 2); step n is time t0 + n h. Negative h
     integrates backwards. Gradient evaluations: n_steps + 4 + 4 * ceil(n_steps / every)
-    for n_steps > 0 (paper Eq. (58)), none for n_steps = 0. Output never changes the
+    for n_steps > 0 (paper Eq. (43)), none for n_steps = 0. Output never changes the
     trajectory: the auxiliary state is carried forward, outputs are copies.
     """
     q, p, mass = tuple(q0), tuple(p0), tuple(mass)
@@ -134,7 +134,7 @@ def rollout(q0, p0, h: float, n_steps: int, mass, grad: Gradient, *, every: int 
 
 
 def gradient_evaluations(n_steps: int, every: int) -> int:
-    """Gradient evaluations used by rollout (paper Eq. (58)); excludes training."""
+    """Gradient evaluations used by rollout (paper Eq. (43)); excludes training."""
     return 0 if n_steps == 0 else n_steps + 4 + 4 * ceil(n_steps / every)
 
 

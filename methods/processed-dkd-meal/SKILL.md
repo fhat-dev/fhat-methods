@@ -9,7 +9,7 @@ description: "Run molecular dynamics (or any conservative mechanical simulation)
 
 You fit a potential energy model to forces, for example a neural network trained on DFT forces, and then run dynamics with it. The usual recipe fits the forces as closely as possible and leaves accuracy to the integrator, so a leapfrog (Verlet) simulation still carries an error that grows with the square of the time step, and you pay for accuracy with small steps and many force calls. This method instead trains the potential **for the step size you will simulate with**, so that the integration error is compensated during training. With a small change to the integrator (a fixed change of variables at the start and at each saved frame), the simulation becomes fourth-order accurate for the step-specific target potential, while each step still costs one ordinary force evaluation. Training uses the same position-force pairs as ordinary force matching.
 
-In technical terms: for a separable Hamiltonian $H = \tfrac12 p^\top M^{-1}p + V(q)$ with constant diagonal mass matrix $M$, plain leapfrog has a momentum-dependent $h^2$ error term that no learned potential can cancel (paper, Proposition 4.2). Processed leapfrog, $\Psi_h = \chi_h^{-1}\circ\Phi^{\rm DKD}_h\circ\chi_h$ (Eq. (51)), removes that term, leaving a position-only term $\tfrac{h^2}{24}\,\nabla V^\top M^{-1}\nabla V$ (Lemma 4.4) that a potential can absorb. Modified-Equation-Aware Learning (MEAL) fits $V_\theta$ so that its corrected gradient matches the force labels (Eqs. (56)–(57)). The processed map is explicit, symplectic and symmetric ($\Psi_{-h} = \Psi_h^{-1}$).
+In technical terms: for a separable Hamiltonian $H = \tfrac12 p^\top M^{-1}p + V(q)$ with constant diagonal mass matrix $M$, plain leapfrog has a momentum-dependent $h^2$ error term that no learned potential can cancel (paper, Proposition 4.2). Processed leapfrog, $\Psi_h = \chi_h^{-1}\circ\Phi^{\rm DKD}_h\circ\chi_h$ (Eq. (36)), removes that term, leaving a position-only term $\tfrac{h^2}{24}\,\nabla V^\top M^{-1}\nabla V$ (Lemma 4.3) that a potential can absorb. Modified-Equation-Aware Learning (MEAL) fits $V_\theta$ so that its corrected gradient matches the force labels (Eqs. (41)–(42)). The processed map is explicit, symplectic and symmetric ($\Psi_{-h} = \Psi_h^{-1}$).
 
 ## 2. When to use
 
@@ -20,8 +20,8 @@ In technical terms: for a separable Hamiltonian $H = \tfrac12 p^\top M^{-1}p + V
 
 What the paper reports (Jiang, Guo, Zhu & Li, 2026, Section 5), on all ten molecules of rMD17 with a MACE potential:
 
-- Against a teacher potential (Section 5.2), the fitted convergence order is 3.6 for MEAL with processed leapfrog versus 2.0 for leapfrog with the classically trained potential. At equal accuracy with physical output every 10 fs, it is up to 6.8× faster than classical leapfrog and up to 4.6× faster than fourth-order Yoshida integration (Table 3). The trained models do **not** show verified fourth-order convergence.
-- Trained directly on DFT forces and compared with independent DFT trajectories (Section 5.3), it reduces the trajectory error by 56% relative to leapfrog at a 1 fs step and, with output every 10 fs, is 3.3× faster than leapfrog and 6.1× faster than Yoshida at equal accuracy (Table 5). Below 1 fs all methods reach an error floor set by the potential and the reference calculation, not by the integrator.
+- Against a teacher potential (Section 5.2), the fitted convergence order is 3.6 for MEAL with processed leapfrog versus 2.0 for leapfrog with the classically trained potential. At equal accuracy with physical output every 10 fs, it is up to 6.8× faster than classical leapfrog and up to 4.6× faster than fourth-order Yoshida integration (Table 4). The trained models do **not** show verified fourth-order convergence.
+- Trained directly on DFT forces and compared with independent DFT trajectories (Section 5.3), it reduces the trajectory error by 56% relative to leapfrog at a 1 fs step and, with output every 10 fs, is 3.3× faster than leapfrog and 6.1× faster than Yoshida at equal accuracy (Table 5 and Figure 8). Below 1 fs all methods reach an error floor set by the potential and the reference calculation, not by the integrator.
 - At 2 fs, 19 of 40 MEAL trajectories stayed intact for 200 ps against one for each classical integrator (Section 5.4, teacher-student setting).
 - The gains depend on output frequency: at 2 fs with output every 2 fs, 400 of 504 force evaluations go to postprocessing and MEAL was slower than the matched leapfrog run (0.60×).
 
@@ -30,7 +30,7 @@ What the paper reports (Jiang, Guo, Zhu & Li, 2026, Section 5), on all ten molec
 | Situation | Use instead |
 | --- | --- |
 | The force law is given (a formula, an existing force field, a quantum-chemistry call at every step) and you will not train a model | `stormer-verlet`, or `yoshida4` for higher accuracy on smooth problems |
-| Output needed at every step, or very short runs | `stormer-verlet` at a smaller step, or `yoshida4`; count the four evaluations per output before choosing (paper Section 4.6) |
+| Output needed at every step, or very short runs | `stormer-verlet` at a smaller step, or `yoshida4`; count the four evaluations per output before choosing (paper Section 4.5) |
 | One model for several step sizes, or a step that changes during the run | Classical force matching with a standard integrator. A MEAL checkpoint is specific to its $h$: in the paper, using a checkpoint at another step raised the error by a factor of 2.0 to 451 |
 | Adaptive steps or output at arbitrary times | `dormand-prince-rk45` over short runs; otherwise a fixed step with the output times on the step grid |
 | Friction, thermostats, Langevin or other stochastic dynamics | A splitting designed for those equations (not in this library). The derivation does not cover them; any new splitting must be analysed and tested separately |
@@ -39,25 +39,25 @@ What the paper reports (Jiang, Guo, Zhu & Li, 2026, Section 5), on all ten molec
 | Non-diagonal constant mass matrix | Not covered by the paper or the reference; the paper assumes $M = \operatorname{diag}(m_i)$ |
 | Your model predicts forces directly, without an energy (a non-conservative force head) | Not applicable: the correction acts on a scalar potential. Train an energy model whose forces are its gradient first, or run your model with `stormer-verlet` |
 | You learn the full vector field, not a potential | The general MEAL objective with an automatic-differentiation modified field (paper Section 3), for example with RK2; not this skill |
-| You need sixth order | Not available with this processor: an $h^4$ velocity term remains for any potential (paper Appendix A.4) |
+| You need sixth order | Not available with this processor: an $h^4$ velocity term remains for any potential (paper Appendix A.5) |
 | Fast modes you want to step over, or close encounters | Multiple time stepping, regularization or adaptive time transformations (not in this library). The leapfrog stability limit still applies |
 
 ## 4. Algorithm
 
-Notation: $v = M^{-1}p$, $\mathcal C[V] = \nabla V^\top v$, $\mathcal P[V] = v^\top\nabla^2 V\,v$, $\mathcal S[V] = \nabla V^\top M^{-1}\nabla V$ (Eq. (38)). Drift $D_t(q,p) = (q + tM^{-1}p,\ p)$ and kick $K_t(q,p) = (q,\ p - t\nabla V(q))$ (Eq. (29)).
+Notation: $v = M^{-1}p$, $\mathcal C[V] = \nabla V^\top v$, $\mathcal P[V] = v^\top\nabla^2 V\,v$, $\mathcal S[V] = \nabla V^\top M^{-1}\nabla V$ (Eq. (30)). Drift $D_t(q,p) = (q + tM^{-1}p,\ p)$ and kick $K_t(q,p) = (q,\ p - t\nabla V(q))$ (Eq. (28)).
 
-**Why plain leapfrog is not enough.** The modified Hamiltonians are (Lemma 4.1, Eqs. (39)–(40))
+**Why plain leapfrog is not enough.** The modified Hamiltonians are (Lemma 4.1, Eqs. (31)–(32))
 
 $$
 \tilde H_{\rm KDK} = T + V + \tfrac{h^2}{24}(2\mathcal P - \mathcal S) + O(h^4),\qquad
 \tilde H_{\rm DKD} = T + V + \tfrac{h^2}{24}(2\mathcal S - \mathcal P) + O(h^4).
 $$
 
-$\mathcal P$ depends on momenta, so its gradient enters $\dot q$ and no change of $V$ removes it (Proposition 4.2, Remark 4.3).
+$\mathcal P$ depends on momenta, so its gradient enters $\dot q$ and no change of $V$ removes it (Proposition 4.2, Remark A.4).
 
-**Processing.** With a near-identity symplectic map $\chi_h = \varphi^{\mathcal C}_{-h^2/24} + O(h^4)$, the processed DKD has $\tilde H_{\rm proc} = T + V + \tfrac{h^2}{24}\mathcal S[V] + O(h^4)$ (Lemma 4.4, Eq. (52)). For the target potential $V^\star_h = V_0 - \tfrac{h^2}{24}\mathcal S[V_0]$ (Proposition 4.5, Eq. (53)) the processed map has one-step error $O(h^5)$ and global error $O(h^4)$ in the physical $(q, p)$ on bounded intervals with bounded derivatives. Both ingredients are needed: processing with $V_0$, or $V^\star_h$ without processing, stays second order (paper Table 7, reproduced in `verify/check_paper.py`).
+**Processing.** With a near-identity symplectic map $\chi_h = \varphi^{\mathcal C}_{-h^2/24} + O(h^4)$, the processed DKD has $\tilde H_{\rm proc} = T + V + \tfrac{h^2}{24}\mathcal S[V] + O(h^4)$ (Lemma 4.3, Eq. (37)). For the target potential $V^\star_h = V_0 - \tfrac{h^2}{24}\mathcal S[V_0]$ (Proposition 4.4, Eq. (39)) the processed map has one-step error $O(h^5)$ and global error $O(h^4)$ in the physical $(q, p)$ on bounded intervals with bounded derivatives. Both ingredients are needed: processing with $V_0$, or $V^\star_h$ without processing, stays second order (paper Table 7, reproduced in `verify/check_paper.py`).
 
-**Training** (Section 4.5, Algorithm 3). Fit $V_\theta$ to labels $F_i$ by minimizing
+**Training** (Section 4.4, Algorithm 3). Fit $V_\theta$ to labels $F_i$ by minimizing
 
 $$
 \tilde g_{\theta,h}(q) = \nabla V_\theta + \tfrac{h^2}{12}\,\nabla^2 V_\theta\,M^{-1}\nabla V_\theta
@@ -66,18 +66,18 @@ $$
 \mathcal L(\theta) = \operatorname{mean}_i \big\| \tilde g_{\theta,h}(q_i) + F_i \big\|^2
 $$
 
-(Eqs. (55)–(57)). In an autodiff framework: $g = \nabla_q V_\theta$ with the graph kept, $\mathcal S = g^\top M^{-1} g$, $\tilde g = g + \tfrac{h^2}{24}\nabla_q \mathcal S$, then backpropagate through both copies of $g$. The minimizer approximates $V^\star_h$. Start from a classically trained checkpoint.
+(Eqs. (40)–(42)). In an autodiff framework: $g = \nabla_q V_\theta$ with the graph kept, $\mathcal S = g^\top M^{-1} g$, $\tilde g = g + \tfrac{h^2}{24}\nabla_q \mathcal S$, then backpropagate through both copies of $g$. The minimizer approximates $V^\star_h$. Start from a classically trained checkpoint.
 
-**Simulation** (Section 4.4, Algorithm 2). Use the **ordinary** gradient $\nabla V_\theta$ in every kick; never $\tilde g$.
+**Simulation** (Section 4.3, Algorithm 2). Use the **ordinary** gradient $\nabla V_\theta$ in every kick; never $\tilde g$.
 
-1. Set $s = |h|/\sqrt{48}$. The postprocessor $\chi_h^{-1}$ applies the eight shears (Eq. (54))
+1. Set $s = |h|/\sqrt{48}$. The postprocessor $\chi_h^{-1}$ applies the eight shears (Appendix A.4, Eq. (68))
    $$D_s,\ K_s,\ D_{-s},\ K_{-s},\ D_{-s},\ K_{-s},\ D_s,\ K_s$$
    in this order. The preprocessor $\chi_h$ is its exact inverse: the same shears in reverse order with every duration negated.
 2. Preprocess the physical initial state once to get the auxiliary state.
 3. Advance the auxiliary state with ordinary DKD, $D_{h/2}\,K_h\,D_{h/2}$, one force per step.
 4. At each output step (every $k$ steps and at the final step), postprocess a **copy** of the auxiliary state and emit it. Never write the output back.
 
-Cost for $N$ steps with output every $k$ steps and at the end (Eq. (58)):
+Cost for $N$ steps with output every $k$ steps and at the end (Eq. (43)):
 $$N_F = N + 4 + 4\lceil N/k\rceil,$$
 so $N + 8$ with output only at the end. The processor depends on $|h|$, so running with $-h$ integrates backwards exactly ($\Psi_{-h} = \Psi_h^{-1}$).
 
@@ -88,7 +88,7 @@ so $N + 8$ with output only at the end. The processor depends on $|h|$, so runni
 | Step size $h$ | Train one checkpoint per candidate $h$ and check accuracy and stability on short runs against a reference at a much smaller step. The leapfrog stability limit applies ($h\omega < 2$ for the fastest harmonic mode, with margin). The paper used 0.25 to 2 fs for small organic molecules. Keep checkpoint, processor and core tied to the same $h$. |
 | Output interval $k$ | As large as your analysis allows; each output costs four forces. Step $n$ is time $t_0 + nh$. Changing $k$ does not change the trajectory. |
 | Masses and units | One positive mass per coordinate, canonical momentum $p = Mv$, consistent units for positions, energies, forces, masses and time (the paper uses atomic units). |
-| Loss weighting | The basic loss is Eq. (57). For several molecules, the paper divided each configuration's mean squared component error by a per-molecule force scale squared and by $(h/0.5\,\mathrm{fs})^4$ (Eq. (59)); the second factor does not change the minimizer. |
+| Loss weighting | The basic loss is Eq. (42). For several molecules, the paper divided each configuration's mean squared component error by a per-molecule force scale squared and by $(h/0.5\,\mathrm{fs})^4$ (Eq. (69)); the second factor does not change the minimizer. |
 | Model and optimizer | Initialize from a classically trained checkpoint and fine-tune with Adam; choose learning rate and stopping from held-out loss and short rollouts. No transferable defaults. |
 
 ## 6. Applying it to your own code
@@ -165,7 +165,7 @@ uv run verify/check_cases.py
 - `reference/processed_dkd.py`: corrected gradient and loss, drift, kick, DKD step, processors and the rollout of Algorithm 2.
 - `examples/`: fitting a spring from four force labels and simulating it (MEAL versus classical training with leapfrog), and the quartic double well of the paper's Table 7; expected output in `*.expected.txt`.
 - `checks/`: for checking **your** implementation. `cases.json` holds fixed cases; `check_port.py` runs them and the property checks through `port_adapter.py`; `make_cases.py` regenerates `cases.json` from the reference implementation.
-- `verify/`: evidence for the claims in this file, run on the reference implementation: order 4 and the documented order-2 failures, symplecticity, symmetry, processor inversion, output independence and cost (`check_method.py`); reproduction of the paper's Table 7, the $h^2$ coefficients of Lemmas 4.1 and 4.4 and Remark 4.3, the sixth-order obstruction and the force counts (`check_paper.py`); and that the fixed cases catch nine typical porting mistakes (`check_cases.py`).
+- `verify/`: evidence for the claims in this file, run on the reference implementation: order 4 and the documented order-2 failures, symplecticity, symmetry, processor inversion, output independence and cost (`check_method.py`); reproduction of the paper's Table 7, the $h^2$ coefficients of Lemmas 4.1 and 4.3 and Remark A.4, the sixth-order obstruction and the force counts (`check_paper.py`); and that the fixed cases catch nine typical porting mistakes (`check_cases.py`).
 
 ## 10. Sources
 

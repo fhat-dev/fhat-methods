@@ -4,15 +4,15 @@
 # ///
 """Reproduce numbers stated in the paper (Jiang, Guo, Zhu & Li, 2026) with the reference code.
 
-1. Table 7 (Appendix A.4): global errors on the quartic double well for DKD and processed
+1. Table 7 (Appendix A.5): global errors on the quartic double well for DKD and processed
    DKD with V0 and with V*_h, every entry to three significant digits, and the slopes.
 2. h^2 coefficients of the modified Hamiltonians on the unit harmonic oscillator:
-   Lemma 4.1 (KDK and DKD, Eqs. (39)-(40)), Lemma 4.4 (processed DKD, Eq. (52)) and
-   Remark 4.3 (the five-stage splitting), extracted from the exact matrix logarithm.
-3. Appendix A.4: with the step-specific potential the processed scheme keeps an h^4
+   Lemma 4.1 (KDK and DKD, Eqs. (31)-(32)), Lemma 4.3 (processed DKD, Eq. (37)) and
+   Remark A.4 (the five-stage splitting), extracted from the exact matrix logarithm.
+3. Appendix A.5: with the step-specific potential the processed scheme keeps an h^4
    velocity term -73/5760, so it cannot be compensated to sixth order.
-4. Proposition 4.2(ii), Eq. (49): the DKD local-error combination is -h^3/12 M^-1 V'' M^-1 p.
-5. Force counts of Section 4.6 and Table 3, counted on the reference rollout.
+4. Proposition A.3(i), Eq. (66): the DKD local-error combination is -h^3/12 M^-1 V'' M^-1 p.
+5. Force counts of Section 4.5, Figure 5 and Table 4, counted on the reference rollout.
 """
 
 import math
@@ -123,8 +123,8 @@ A4B = (1 - 1 / math.sqrt(3)) / 2
 EXPECTED = {
     "Lemma 4.1, KDK: c_P = 1/12, c_S = -1/24": (lambda h: compose([("K", h / 2), ("D", h), ("K", h / 2)], 1.0), (1 / 12, -1 / 24)),
     "Lemma 4.1, DKD: c_P = -1/24, c_S = 1/12": (lambda h: compose([("D", h / 2), ("K", h), ("D", h / 2)], 1.0), (-1 / 24, 1 / 12)),
-    "Lemma 4.4, processed DKD: c_P = 0, c_S = 1/24": (processed, (0.0, 1 / 24)),
-    "Remark 4.3, five-stage splitting: c_P = 0, c_S = (2 - sqrt 3)/24": (
+    "Lemma 4.3, processed DKD: c_P = 0, c_S = 1/24": (processed, (0.0, 1 / 24)),
+    "Remark A.4, five-stage splitting: c_P = 0, c_S = (2 - sqrt 3)/24": (
         lambda h: compose([("D", A4B * h), ("K", h / 2), ("D", (1 - 2 * A4B) * h), ("K", h / 2), ("D", A4B * h)], 1.0),
         (0.0, (2 - math.sqrt(3)) / 24)),
 }
@@ -133,7 +133,7 @@ for label, (build, (cp, cs)) in EXPECTED.items():
     d = max(abs(got[0] - cp), abs(got[1] - cs), abs(got[2]))
     verdict(d < 1e-9, f"{label}: got {got[0]:+.10f}, {got[1]:+.10f} (difference {d:.1e})")
 
-# Appendix A.4: kappa = 1 - h^2/12 - (19/1920) h^4 removes the h^2 and h^4 position terms,
+# Appendix A.5: kappa = 1 - h^2/12 - (19/1920) h^4 removes the h^2 and h^4 position terms,
 # but the velocity equation keeps (1 - 73/5760 h^4) p.
 def sixth(h):
     s = hamiltonian_matrix(processed(h, 1 - h * h / 12 - 19 / 1920 * h ** 4), h)
@@ -143,9 +143,9 @@ def sixth(h):
 (v1, q1), (v2, q2) = sixth(0.1), sixth(0.05)
 velocity, position = (4 * v2 - v1) / 3, (4 * q2 - q1) / 3
 verdict(abs(velocity + 73 / 5760) < 1e-7 and abs(position) < 1e-7,
-        f"Appendix A.4: h^4 velocity coefficient {velocity:+.9f} (paper -73/5760 = {-73 / 5760:+.9f}); h^4 position coefficient {position:+.1e}")
+        f"Appendix A.5: h^4 velocity coefficient {velocity:+.9f} (paper -73/5760 = {-73 / 5760:+.9f}); h^4 position coefficient {position:+.1e}")
 
-# 4. Proposition 4.2(ii) on the double well with mass 1.7: combination / (h^3 V''(q0) p0 / m^2) -> -1/12.
+# 4. Proposition A.3(i) on the double well with mass 1.7: combination / (h^3 V''(q0) p0 / m^2) -> -1/12.
 m, q0, p0 = 1.7, 0.3, 0.9
 
 
@@ -156,9 +156,9 @@ def ratio(h):
 
 
 r = 2 * ratio(0.01) - ratio(0.02)
-verdict(abs(r + 1 / 12) < 1e-4, f"Proposition 4.2(ii): DKD local-error combination / (h^3 M^-1 V'' M^-1 p) = {r:+.6f} (paper -1/12)")
+verdict(abs(r + 1 / 12) < 1e-4, f"Proposition A.3(i): DKD local-error combination / (h^3 M^-1 V'' M^-1 p) = {r:+.6f} (paper -1/12)")
 
-# 5. Force counts (Section 4.6 and Table 3): 200 fs runs, counted on the reference rollout.
+# 5. Force counts (Section 4.5, Figure 5 and Table 4): 200 fs runs, counted on the reference rollout.
 calls = {"n": 0}
 
 

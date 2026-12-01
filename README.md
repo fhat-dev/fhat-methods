@@ -30,7 +30,8 @@ categories/      one file per category: attribute definitions, the problem form 
 lib/             selection rules and attribute helpers, shared with the fhat.dev MCP server
 schema/          JSON Schema for meta.yaml
 templates/       blank SKILL.md and meta.yaml
-prompts/         prompt for drafting a skill from a paper with a coding agent
+skills/          fhat-method-authoring: a skill for writing a method in this format
+prompts/         pointer to that skill for agents without skill support
 scripts/         checks run on every pull request
 tests/           self-tests of the checks
 ```

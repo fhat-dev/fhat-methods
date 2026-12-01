@@ -31,10 +31,11 @@ See `methods/wyckoff-transformer/` and the templates in `templates/index/`.
 
 1. Open an issue describing the method, its source, and what the verification will show.
 2. Once we agree, open a pull request adding `methods/<id>/`.
+   Before opening it, run `npm run all` locally if you can (needs Node.js 20 or newer and [uv](https://docs.astral.sh/uv/)). If you cannot, open the pull request anyway: the same checks run on it automatically, and the results appear on the pull request.
 3. Automated checks will validate the format, run the examples and verification offline, and flag network access, subprocesses, file writes and large files. A maintainer reviews the code and, just as carefully, the text of `SKILL.md`, because other people's agents will read and follow it.
 4. Merging does not publish immediately. The site and MCP server are updated from reviewed versions.
 
-`prompts/skill-generation.md` can help you draft a skill from your paper and code. The draft must still be checked by the method's author.
+The skill in `skills/fhat-method-authoring/` lets a coding agent draft a method in this format from your paper and code. The draft must still be checked by the method's author.
 
 ## Sources and libraries
 

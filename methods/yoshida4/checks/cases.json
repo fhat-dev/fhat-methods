@@ -1,0 +1,283 @@
+{
+ "format": 1,
+ "method": "yoshida4",
+ "version": "0.2.0",
+ "interface": "integrate(q0, p0, h, n_steps, mass, force, scheme) -> (q, p): advance exactly n_steps fixed Yoshida fourth-order steps of size h (which may be negative). 'kdk' composes kick-drift-kick Verlet and 'dkd' composes drift-kick-drift Verlet. q0, p0, and mass are real vectors with one positive mass per coordinate. p_i = mass_i * v_i is canonical momentum, and force(q) gives F(q), the negative potential gradient, in force units. Return synchronized positions and momenta at the final full step, or the inputs when n_steps is zero.",
+ "comparison": "Pass when the lengths match and every component differs from expected by at most tol (absolute).",
+ "problems": {
+  "harmonic": {
+   "description": "One unit-mass oscillator with nonzero initial position and momentum",
+   "force": "F_i(q) = -k_i * q_i",
+   "k": [
+    1.0
+   ],
+   "mass": [
+    1.0
+   ]
+  },
+  "two-mass": {
+   "description": "Uncoupled springs with different non-unit masses and frequencies",
+   "force": "F_i(q) = -k_i * q_i",
+   "k": [
+    2.0,
+    8.0
+   ],
+   "mass": [
+    2.0,
+    0.5
+   ]
+  },
+  "kepler": {
+   "description": "Planar Kepler problem with unit gravitational parameter and an eccentric orbit",
+   "force": "F(q) = -q / (q[0]**2 + q[1]**2)**1.5",
+   "mass": [
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "cases": [
+  {
+   "problem": "harmonic",
+   "scheme": "kdk",
+   "q0": [
+    0.8
+   ],
+   "p0": [
+    -0.6
+   ],
+   "h": 0.3,
+   "n_steps": 1,
+   "expected": {
+    "q": [
+     0.5871475087586254
+    ],
+    "p": [
+     -0.8096000388183184
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "two-mass",
+   "scheme": "kdk",
+   "q0": [
+    1.0,
+    -0.5
+   ],
+   "p0": [
+    0.3,
+    0.2
+   ],
+   "h": 0.075,
+   "n_steps": 17,
+   "expected": {
+    "q": [
+     0.434989496945215,
+     -0.28035932029812655
+    ],
+    "p": [
+     -1.8256901131004417,
+     -0.852083360375785
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "kepler",
+   "scheme": "kdk",
+   "q0": [
+    0.5,
+    0.0
+   ],
+   "p0": [
+    0.0,
+    1.7320508075688772
+   ],
+   "h": 0.04,
+   "n_steps": 23,
+   "expected": {
+    "q": [
+     -0.3437853143452788,
+     0.8552916712483489
+    ],
+    "p": [
+     -1.0714996346407577,
+     0.14665928812425116
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "kepler",
+   "scheme": "kdk",
+   "q0": [
+    0.5,
+    0.0
+   ],
+   "p0": [
+    0.0,
+    1.7320508075688772
+   ],
+   "h": -0.04,
+   "n_steps": 23,
+   "expected": {
+    "q": [
+     -0.3437853143452788,
+     -0.8552916712483489
+    ],
+    "p": [
+     1.0714996346407577,
+     0.14665928812425116
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "two-mass",
+   "scheme": "kdk",
+   "q0": [
+    1.0,
+    -0.5
+   ],
+   "p0": [
+    0.3,
+    0.2
+   ],
+   "h": 0.075,
+   "n_steps": 0,
+   "expected": {
+    "q": [
+     1.0,
+     -0.5
+    ],
+    "p": [
+     0.3,
+     0.2
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "harmonic",
+   "scheme": "dkd",
+   "q0": [
+    0.8
+   ],
+   "p0": [
+    -0.6
+   ],
+   "h": 0.3,
+   "n_steps": 1,
+   "expected": {
+    "q": [
+     0.5870308531505599
+    ],
+    "p": [
+     -0.8094444980075644
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "two-mass",
+   "scheme": "dkd",
+   "q0": [
+    1.0,
+    -0.5
+   ],
+   "p0": [
+    0.3,
+    0.2
+   ],
+   "h": 0.075,
+   "n_steps": 17,
+   "expected": {
+    "q": [
+     0.43498984375891414,
+     -0.2804203316187427
+    ],
+    "p": [
+     -1.8256854889177752,
+     -0.8514732471696255
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "kepler",
+   "scheme": "dkd",
+   "q0": [
+    0.5,
+    0.0
+   ],
+   "p0": [
+    0.0,
+    1.7320508075688772
+   ],
+   "h": 0.04,
+   "n_steps": 23,
+   "expected": {
+    "q": [
+     -0.3436720800813647,
+     0.8554110015201121
+    ],
+    "p": [
+     -1.0714267102745352,
+     0.1468981463229397
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "kepler",
+   "scheme": "dkd",
+   "q0": [
+    0.5,
+    0.0
+   ],
+   "p0": [
+    0.0,
+    1.7320508075688772
+   ],
+   "h": -0.04,
+   "n_steps": 23,
+   "expected": {
+    "q": [
+     -0.3436720800813647,
+     -0.8554110015201121
+    ],
+    "p": [
+     1.0714267102745352,
+     0.1468981463229397
+    ]
+   },
+   "tol": 1e-12
+  },
+  {
+   "problem": "two-mass",
+   "scheme": "dkd",
+   "q0": [
+    1.0,
+    -0.5
+   ],
+   "p0": [
+    0.3,
+    0.2
+   ],
+   "h": 0.075,
+   "n_steps": 0,
+   "expected": {
+    "q": [
+     1.0,
+     -0.5
+    ],
+    "p": [
+     0.3,
+     0.2
+    ]
+   },
+   "tol": 1e-12
+  }
+ ]
+}

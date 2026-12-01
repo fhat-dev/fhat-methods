@@ -24,9 +24,9 @@ attributes:
 
 # find_methods ranks by matched good_for conditions; equal scores follow default_order
 # (the preference of the guide below), then tie_break (smaller first; null last), then name.
-default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, gauss-legendre-4, dormand-prince-rk45, backward-euler, bdf2, radau-iia-5, rk4, adams-bashforth-moulton-4, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
+default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, gauss-legendre-4, dormand-prince-rk45, backward-euler, bdf2, radau-iia-5, rk4, adams-bashforth-moulton-4, implicit-trapezoidal, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
 # Draft integrations can be wired before their folders are present.
-optional_methods: [rattle, bdf2, radau-iia-5, gauss-legendre-4, adams-bashforth-moulton-4]
+optional_methods: [rattle, bdf2, radau-iia-5, gauss-legendre-4, adams-bashforth-moulton-4, implicit-trapezoidal]
 tie_break: evals_per_step
 
 # Answer combinations that cannot occur together; find_methods rejects them.
@@ -174,6 +174,9 @@ guide: |
      already trust, classical RK4 gives high accuracy per unit of work.
      <!-- only_with: adams-bashforth-moulton-4 -->For many smooth, nonstiff fixed steps
      with an expensive right-hand side, ABM43 reuses slope history.<!-- /only_with -->
+     <!-- only_with: implicit-trapezoidal -->For a fixed-grid diffusion calculation
+     with resolved decay, the implicit trapezoidal rule averages endpoint slopes.
+     Dampen an unresolved initial transient before using it.<!-- /only_with -->
      Explicit Euler and
      the explicit midpoint rule are for teaching and quick checks.
 

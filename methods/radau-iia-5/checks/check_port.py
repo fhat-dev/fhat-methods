@@ -1,0 +1,96 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""Check a Radau IIA step or an optional adaptive solve port."""
+
+import json
+from math import exp, isfinite, log2
+from pathlib import Path
+import sys
+
+
+def read_cases():
+    return json.loads(Path(__file__).with_name("cases.json").read_text())
+
+
+def callbacks(problem):
+    if problem == "forced":
+        return lambda t, y: (t*t*t-y[0],), lambda t, y: ((-1,),)
+    if problem == "damped":
+        return lambda t, y: (-y[0],), lambda t, y: ((-1,),)
+    if problem == "stiff":
+        return lambda t, y: (-1e4*y[0],), lambda t, y: ((-1e4,),)
+    if problem == "coupled":
+        return (lambda t, y: (-2*y[0]+y[1]*y[1]+t,-y[0]-3*y[1]+t*t),
+                lambda t, y: ((-2,2*y[1]),(-1,-3)))
+    raise ValueError(problem)
+
+
+def result(step, case):
+    y, dense = step(*callbacks(case["problem"]), case["t"], case["y"], case["h"])
+    return [tuple(y), *(tuple(dense(theta)) for theta in case["theta"])]
+
+
+def fixed_cases(step):
+    for case in read_cases()["cases"]:
+        try:
+            differences = [abs(a-b) for row, expected in zip(result(step, case), case["expected"], strict=True)
+                           for a, b in zip(row, expected, strict=True)]
+            yield all(isfinite(d) and d <= case["tol"] for d in differences), (
+                f'{case["problem"]}: endpoint and interior error {max(differences):.2e}')
+        except Exception as exc:
+            yield False, f'{case["problem"]}: {type(exc).__name__}: {exc}'
+
+
+def convergence(step):
+    f, J = callbacks("damped")
+    errors = []
+    for n in (2, 4, 8, 16):
+        y = (1,)
+        for i in range(n):
+            y, _ = step(f, J, 2*i/n, y, 2/n)
+        errors.append(abs(y[0]-exp(-2)))
+    rates = [log2(a/b) for a, b in zip(errors, errors[1:])]
+    return all(4.8 < p < 5.2 for p in rates), "fixed-step endpoint orders " + ", ".join(f"{p:.3f}" for p in rates)
+
+
+def stiff_limit(step):
+    f, J = callbacks("stiff")
+    y, _ = step(f, J, 0, (1,), 10)
+    z = -1e5
+    pade = (1+2*z/5+z*z/20)/(1-3*z/5+3*z*z/20-z*z*z/60)
+    return abs(y[0]-pade) < 1e-12 and abs(y[0]) < 3.1e-5, f"R(-1e5)={y[0]:.6e}"
+
+
+def adaptive(solve):
+    f = lambda t, y: (-y[0], -30*y[1])
+    J = lambda t, y: ((-1, 0), (0, -30))
+    y0 = (1, 1)
+    sample = (0, 0.017, 0.081, 0.311, 0.997, 1.41, 2)
+    stats = []
+    for eps in (1e-5, 1e-9):
+        y, at, accepted, rejected = solve(f, J, 0, y0, 2, h0=2, rtol=eps, atol=eps/100)
+        off_grid = max(max(abs(a-exp(-k*t)) for a, k in zip(at(t), (1, 30), strict=True)) for t in sample)
+        assert max(abs(a-exp(-2*k)) for a, k in zip(y, (1, 30), strict=True)) < eps
+        assert max(abs(a-b) for a, b in zip(at(2), y, strict=True)) < 1e-13
+        stats.append((off_grid, accepted, rejected))
+    loose, tight = stats
+    return tight[0] < min(2e-7, loose[0]/10) and tight[1] > loose[1] and tight[2] > 0, (
+        f"adaptive dense error {loose[0]:.2e} -> {tight[0]:.2e}; "
+        f"accepted/rejected loose {loose[1:]}, tight {tight[1:]}")
+
+
+def run_checks(step, solve=None, out=print):
+    results = [*fixed_cases(step), convergence(step), stiff_limit(step)]
+    if solve is not None:
+        results.append(adaptive(solve))
+    for ok, detail in results:
+        out(f"{'PASS' if ok else 'FAIL'} {detail}")
+    return sum(not ok for ok, _ in results)
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path.cwd()))
+    import port_adapter
+    sys.exit(bool(run_checks(port_adapter.step, getattr(port_adapter, "solve", None))))

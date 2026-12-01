@@ -1,0 +1,60 @@
+schema_version: 2
+id: bdf2
+version: 0.1.0
+status: draft
+level: full
+title: Second-order fixed steps that damp fast transients
+summary: Two-step implicit BDF formula with backward Euler startup and strong damping of unresolved stiff modes.
+categories: [time-integration]
+tags: [ode, stiff, implicit, multistep]
+aliases: [second-order backward differentiation formula]
+attributes:
+  time-integration:
+    problem_class: general-ode
+    order: 2
+    symplectic: false
+    time_reversible: false
+    implicit: true
+    stability: L-stable
+    adaptive_step: false
+    dense_output: false
+    evals_per_step: null
+    evals_note: One endpoint solve per step. The first step uses backward Euler if no history is available.
+applicability:
+  time-integration:
+    requires: {stiff: [decaying, oscillating]}
+    excludes: {step_control: [tolerance], output: [arbitrary-times], constraints: ["yes"], structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted]}
+    good_for: {step_control: [fixed], accuracy: [moderate, high]}
+examples:
+  - category: time-integration
+    problem: Integrate two dissipative relaxation modes on a regular grid and obtain second-order accuracy on the slow one.
+    features: {structure: general, stiff: decaying, accuracy: moderate, step_control: fixed, output: fixed-grid, constraints: "no"}
+    fits: true
+  - category: time-integration
+    problem: An oscillator must maintain its long-run phase-space geometry with a fixed step and no explicit constraints.
+    features: {structure: separable-hamiltonian, stiff: "no", long_time: "yes", step_control: fixed}
+    fits: false
+    use_instead: stormer-verlet
+sources:
+  - type: paper
+    role: reference
+    short: Curtiss & Hirschfelder
+    year: 1952
+    citation: "C. F. Curtiss and J. O. Hirschfelder. Integration of stiff equations. Proceedings of the National Academy of Sciences 38 (1952), 235–243."
+    doi: 10.1073/pnas.38.3.235
+  - type: book
+    role: reference
+    short: Hairer & Wanner
+    year: 1996
+    citation: "E. Hairer and G. Wanner. Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems, 2nd rev. ed. Springer, 1996."
+    doi: 10.1007/978-3-642-05221-7
+evidence:
+  - script: verify/check_cases.py
+    checks: Regenerates fixtures, tests order and very stiff decay against a backward Euler startup, compares global error with backward Euler and rejects four faults.
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: [backward-euler, implicit-midpoint, dormand-prince-rk45]
+runtime:
+  language: Python 3.11+
+  dependencies: []

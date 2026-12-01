@@ -67,6 +67,36 @@ test('check catches an example that contradicts the method\'s applicability', as
   }
 });
 
+test('check validates only_with on category features and guide text', async () => {
+  const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const YAML = (await import('yaml')).default;
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const tmp = mkdtempSync(join(tmpdir(), 'fhat-check-'));
+  try {
+    cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
+    cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
+    assert.deepEqual(checkMethods(tmp).errors, []);
+    // Another method may not use a feature that a build can drop.
+    const metaPath = join(tmp, 'methods/rk4/meta.yaml');
+    const meta = YAML.parse(readFileSync(metaPath, 'utf8'));
+    meta.applicability['time-integration'].good_for.force_source = ['given'];
+    writeFileSync(metaPath, YAML.stringify(meta));
+    // Unknown method in only_with, and an unclosed guide block.
+    const catPath = join(tmp, 'categories/time-integration.yaml');
+    writeFileSync(catPath, readFileSync(catPath, 'utf8')
+      .replace('only_with: [ processed-dkd-meal ]', 'only_with: [ processed-dkd-meal, no-such-method ]')
+      .replace('<!-- /only_with -->', ''));
+    const { errors } = checkMethods(tmp);
+    assert.ok(errors.some((e) => /rk4: uses feature "force_source", which is only_with processed-dkd-meal/.test(e)), errors.join('\n'));
+    assert.ok(errors.some((e) => /feature "force_source" only_with lists "no-such-method"/.test(e)), errors.join('\n'));
+    assert.ok(errors.some((e) => /only_with markers must come in pairs/.test(e)), errors.join('\n'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test('check requires role, short and year on sources and validates implementations', async () => {
   const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');

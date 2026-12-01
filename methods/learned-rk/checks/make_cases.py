@@ -60,11 +60,11 @@ def build():
              a0=[[], [0.8]], logits0=[1002.0, 1000.0], order=3, fit_weight=1.0, order_weight=0.02, max_iters=0),
         dict(name="fit one tableau to several decay tasks using both terms", operation="train",
              samples=training_samples(), a0=[[], [0.8]], logits0=[1.25, 0.75], order=3, fit_weight=1.0,
-             order_weight=0.02, max_iters=80),
+             order_weight=0.02, max_iters=None),
     ]
     for case in cases:
         case["expected"] = evaluate_case(case, REFERENCE)
-        case["tol"] = 3e-5 if case.get("max_iters", 0) > 0 else 1e-12
+        case["tol"] = 3e-5 if case.get("max_iters", 0) != 0 else 1e-12
     return {
         "format": 1,
         "method": "learned-rk",
@@ -94,8 +94,10 @@ def build():
             "problems. Compute prediction and derivatives from "
             "the raw task. Fit a shared compact A and softmax logits to the weighted objective "
             "specified above. max_iters=0 evaluates the supplied initial tableau in softmax "
-            "parameterization. Otherwise fit to the stated tolerance within the iteration budget "
-            "using a suitable optimizer.\n\n"
+            "parameterization. max_iters=null leaves the iteration count to the port: fit until "
+            "converged with any suitable optimizer. The check compares only the result with the "
+            "stated tolerance. A second-order method such as damped Gauss-Newton converges in tens "
+            "of iterations; a first-order one such as Adam, used in the paper, can need thousands.\n\n"
             "tol is a componentwise absolute tolerance with double-precision arithmetic."
         ),
         "problems": {

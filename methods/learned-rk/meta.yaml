@@ -131,9 +131,11 @@ sources:
     url: https://github.com/GUOYUE-Cynthia/Learning-ODE-Integrators/tree/babdc4e40cb60a9b5cd32d25f1ef6e2a26e814fa
 evidence:
   - script: verify/check_cases.py
-    checks: Verifies fixed step, loss, derivative and training cases, checks the fitted tableau against an independent optimum and detects ten deliberate porting errors.
+    checks: Verifies fixed step, loss, derivative and training cases, checks the fitted tableau against an independent optimum, accepts an independent Adam port that sets its own iteration count, and detects ten deliberate porting errors.
   - script: verify/check_paper.py
     checks: Checks the Eq. (23)–(24) closed-form square tableau and the order shown in Fig. 4 on new tasks. It compares Heun on the square family and demonstrates worse error after a nonlinear family shift.
+  - script: verify/check_order_target.py
+    checks: On a pendulum family with three stages and order target 4, the unweighted fit warns and drops to first order with far more error than RK3; weighting the lower orders keeps third order and beats RK3 on new tasks.
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore

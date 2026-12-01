@@ -33,7 +33,12 @@ def squared_distance(left, right):
     return fsum((a - b) ** 2 for a, b in zip(left, right, strict=True))
 
 
-def _sample_residuals(sample, fit_weight, order_weight):
+def _sample_residuals(sample, fit_weight, order_weight, order_weights=None):
+    """Weighted residuals whose squares sum to one sample's objective.
+
+    order_weights optionally multiplies the residual of derivative k by order_weights[k-1];
+    the paper's Eq. (16) is the default of all ones.
+    """
     if fit_weight:
         target = sample["target"]
         scale = squared_distance(target, sample["baseline"])
@@ -43,9 +48,12 @@ def _sample_residuals(sample, fit_weight, order_weight):
         for exact, model in zip(target, sample["prediction"], strict=True):
             yield factor * (model - exact)
     if order_weight:
-        factor = sqrt(order_weight)
-        for exact, model in zip(sample["target_derivatives"], sample["prediction_derivatives"],
-                                strict=True):
+        pairs = tuple(zip(sample["target_derivatives"], sample["prediction_derivatives"], strict=True))
+        weights = (1.0,) * len(pairs) if order_weights is None else tuple(order_weights)
+        if len(weights) != len(pairs):
+            raise ValueError("order_weights needs one weight per derivative order")
+        for (exact, model), weight in zip(pairs, weights):
+            factor = sqrt(order_weight * weight)
             for x, y in zip(exact, model, strict=True):
                 yield factor * (y - x)
 

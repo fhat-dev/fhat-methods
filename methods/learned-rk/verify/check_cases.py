@@ -18,6 +18,41 @@ from taylor_series import cos, exp, sin
 from train_rk import flow_derivatives, rk_derivatives, train
 
 
+def adam_train(samples, a0, logits0, order, fit_weight, order_weight, max_iters,
+               iterations=3000, rate=0.01):
+    """A first-order port, as in the paper: Adam on the objective, its own iteration count."""
+    starts = [i * (i - 1) // 2 for i in range(len(logits0) + 1)]
+    params = [x for row in a0 for x in row] + list(logits0)
+    tasks = [dict(s, target_derivatives=flow_derivatives(s["rhs"], s["state"], order)) for s in samples]
+
+    def tableau(values):
+        a = tuple(tuple(values[i:j]) for i, j in zip(starts, starts[1:]))
+        logits = values[starts[-1]:]
+        weights = [math.exp(z - max(logits)) for z in logits]
+        return a, tuple(w / sum(weights) for w in weights)
+
+    def loss(values):
+        a, b = tableau(values)
+        for task in tasks:
+            task["prediction"] = step(task["rhs"], task["state"], task["h"], a, b)
+            task["prediction_derivatives"] = rk_derivatives(task["rhs"], task["state"], a, b, order)
+        return objective(tasks, fit_weight, order_weight)
+
+    first, second = [0.0] * len(params), [0.0] * len(params)
+    for t in range(1, (iterations if max_iters is None else max_iters) + 1):
+        grad = []
+        for j in range(len(params)):
+            up, down = params.copy(), params.copy()
+            up[j] += 1e-6
+            down[j] -= 1e-6
+            grad.append((loss(up) - loss(down)) / 2e-6)
+        for j, g in enumerate(grad):
+            first[j] = 0.9 * first[j] + 0.1 * g
+            second[j] = 0.999 * second[j] + 0.001 * g * g
+            params[j] -= rate * first[j] / (1 - 0.9**t) / (math.sqrt(second[j] / (1 - 0.999**t)) + 1e-12)
+    return (*tableau(params), loss(params))
+
+
 def only_previous_stage(rhs, state, h, a, b):
     rows = [([0.0] * (len(row) - 1) + [row[-1]]) if row else [] for row in a]
     return step(rhs, state, h, rows, b)
@@ -119,9 +154,13 @@ if __name__ == "__main__":
     assert math.isclose(loss["expected"], 1.625, rel_tol=0.0, abs_tol=1e-12)
     print("PASS weighted objective matches hand calculation")
 
-    training = next(case for case in stored["cases"] if case.get("max_iters", 0) > 0)
+    training = next(case for case in stored["cases"] if case.get("max_iters", 0) != 0)
+    assert training["max_iters"] is None, "the fitted case must not impose an iteration budget"
     assert check_port.close(training["expected"], exact_decay_fit(training), 1e-8)
     print("PASS fitted tableau and loss match an independent least-squares optimum")
+    adam_log = []
+    assert check_port.run_checks(dict(REFERENCE, train=adam_train), out=adam_log.append) == 0, adam_log
+    print("PASS a first-order (Adam) port with its own iteration count passes every port check")
 
     nonlinear = next(case for case in stored["cases"] if case["operation"] == "flow_derivatives")
     expected_vectors = [(-41 / 16, -1 / 8), (283 / 32, -5 / 4), (-5803 / 128, 43 / 8)]

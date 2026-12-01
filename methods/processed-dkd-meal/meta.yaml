@@ -12,7 +12,7 @@ attributes:
     problem_class: separable-hamiltonian
     order: 4
     symplectic: true
-    time_reversible: true
+    time_reversible: false  # symmetric (Psi_{-h} = Psi_h^{-1}), but momentum-flip reversal is only approximate (~1e-9); see SKILL.md failure signatures
     implicit: false
     stability: conditional
     adaptive_step: false

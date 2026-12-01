@@ -131,7 +131,7 @@ A failed fixed case almost always means a porting mistake: $1/24$ and $1/12$ mix
 | Round trip pre then post does not return the input | The preprocessor is not the exact inverse: reverse the order **and** negate every duration. |
 | Blow-ups at larger $h$ | Leapfrog stability limit for the fastest modes, or out-of-domain configurations. Reduce $h$ or extend the training data. |
 | Expected speed-up disappears | Output too frequent (four forces per output), or the run is too short for the eight processor forces to pay off. |
-| Momentum-flip round trip misses by a small amount | Expected: the processor is not symmetric under momentum reversal, so this test only agrees to the processor error. Test reversibility with $-h$ instead, which is exact. |
+| Momentum-flip round trip misses by a small amount | Expected: the method is symmetric ($\Psi_{-h} = \Psi_h^{-1}$) but not reversible under momentum flip, because the processor is not; the round trip agrees only to the processor error. Test with $-h$ instead, which is exact. |
 
 ## 9. Files and commands
 

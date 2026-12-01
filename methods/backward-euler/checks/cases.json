@@ -1,0 +1,77 @@
+{
+ "format": 1,
+ "method": "backward-euler",
+ "version": "0.2.0",
+ "interface": "step(fun, jac, t, y, h) -> y_next: take one signed fixed step solving the backward Euler equation and return the real state vector at t+h. fun(t,y) gives y'; jac(t,y)[i][j] gives the partial derivative of fun component i with respect to state component j.",
+ "comparison": "Each state component differs from expected by at most tol (absolute).",
+ "problems": {
+  "decay": {
+   "rhs": "y' = -1000*y",
+   "jac": "[[-1000]]"
+  },
+  "nonlinear": {
+   "rhs": "y' = t^2 - y^2",
+   "jac": "[[-2*y]]"
+  },
+  "coupled": {
+   "rhs": "y'[0]=-50*y[0]+3*y[1]+t; y'[1]=2*y[0]-y[1]+t^2",
+   "jac": "[[-50,3],[2,-1]]"
+  }
+ },
+ "cases": [
+  {
+   "name": "nonlinear h=0.31",
+   "problem": "nonlinear",
+   "t": 0.4,
+   "y": [
+    0.75
+   ],
+   "h": 0.31,
+   "expected": [
+    0.7376098361709829
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "nonlinear h=-0.28",
+   "problem": "nonlinear",
+   "t": 0.9,
+   "y": [
+    0.31
+   ],
+   "h": -0.28,
+   "expected": [
+    0.21535360960792557
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "coupled h=0.44",
+   "problem": "coupled",
+   "t": 0.2,
+   "y": [
+    0.6,
+    -0.7
+   ],
+   "h": 0.44,
+   "expected": [
+    0.01825497146290178,
+    -0.34979973966155997
+   ],
+   "tol": 2e-12
+  },
+  {
+   "name": "decay h=0.08",
+   "problem": "decay",
+   "t": 0,
+   "y": [
+    1.0
+   ],
+   "h": 0.08,
+   "expected": [
+    0.012345679012345734
+   ],
+   "tol": 2e-12
+  }
+ ]
+}

@@ -1,8 +1,8 @@
 schema_version: 2
 id: backward-euler
-version: 0.1.1
+version: 0.2.0
 status: published
-level: stub
+level: full
 demo: true
 title: "Large, stable time steps for stiff systems"
 summary: "First-order implicit, L-stable method; damps fast modes instead of blowing up. One nonlinear solve per step."
@@ -22,28 +22,60 @@ attributes:
     evals_note: One nonlinear solve per step, usually Newton iterations with the Jacobian; the number of evaluations depends on the solver.
 sources:
   - type: book
+    role: origin
+    short: Euler
+    year: 1768
+    citation: "L. Euler. Institutionum calculi integralis, vol. 1. Imperial Academy of Sciences, St. Petersburg, 1768."
+    url: https://scholarlycommons.pacific.edu/euler-works/342/
+  - type: book
     role: reference
     short: "Hairer & Wanner"
     year: 1996
     citation: "E. Hairer, G. Wanner. Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems, 2nd rev. ed. Springer, 1996."
     doi: 10.1007/978-3-642-05221-7
+  - type: book
+    role: reference
+    short: "Hairer & Lubich"
+    year: 2015
+    citation: "E. Hairer, C. Lubich. Numerical solution of ordinary differential equations. The Princeton Companion to Applied Mathematics, 293–305, 2015."
+    url: https://www.unige.ch/~hairer/preprints/pcam-ode.pdf
 implementations:
   - library: "DifferentialEquations.jl"
     language: "Julia"
-    api: "solve(prob, ImplicitEuler())"
-    url: https://docs.sciml.ai/DiffEqDocs/stable/solvers/ode_solve/
+    api: "solve(prob, ImplicitEuler(); dt=h, adaptive=false)"
+    url: https://docs.sciml.ai/OrdinaryDiffEq/stable/implicit/SDIRK/#OrdinaryDiffEqSDIRK.ImplicitEuler
     match: same
     note: "Adaptive by default; pass adaptive=false and dt for fixed steps."
   - library: "Diffrax"
     language: "Python (JAX)"
-    api: "diffrax.diffeqsolve(term, diffrax.ImplicitEuler(), ...)"
-    url: https://docs.kidger.site/diffrax/api/solvers/ode_solvers/
+    api: "diffeqsolve(term, ImplicitEuler(root_finder=...), t0, t1, dt0, y0)"
+    url: https://docs.kidger.site/diffrax/api/solvers/ode_solvers/#diffrax.ImplicitEuler
     match: same
-related: [ implicit-midpoint, explicit-euler ]
+    note: "Same endpoint update. For fixed steps, pass a root finder with explicit tolerances."
+runtime:
+  language: Python 3.11+
+  dependencies: []
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+evidence:
+  - script: verify/check_method.py
+    checks: First-order convergence, stiff linear amplification and the implicit Euler trajectory for the published forced relaxation.
+  - script: verify/check_negative.py
+    checks: An undamped oscillation loses energy on large steps, and an unsolvable endpoint equation reports a failure.
+  - script: verify/check_cases.py
+    checks: Reference passes regenerated fixtures, and the fixed cases reject six wrong endpoint implementations.
+related: [ implicit-midpoint, explicit-euler, stormer-verlet, rk4, dormand-prince-rk45 ]
 categories: [ time-integration ]
 applicability:
   time-integration:
     excludes:
+      step_control:
+        - tolerance
+      output:
+        - arbitrary-times
+      stiff:
+        - oscillating
       constraints:
         - "yes"
       structure:
@@ -61,6 +93,8 @@ examples:
       structure: general
       stiff: decaying
       accuracy: low
+      step_control: fixed
+      output: fixed-grid
     fits: true
   - category: time-integration
     problem: A frictionless spring-mass chain run for a long time, where energy must not leak away.

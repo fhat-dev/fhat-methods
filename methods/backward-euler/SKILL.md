@@ -1,37 +1,99 @@
 ---
 name: backward-euler
-description: "Take large, stable time steps on a stiff system, where some components change much faster than the ones you care about (chemical kinetics, circuits, diffusion after spatial discretization, relaxation processes). First order, implicit and L-stable, so fast modes are damped instead of blowing up. Needs a nonlinear solve per step, usually Newton's method. Also called implicit Euler."
+description: "Advance a stiff ordinary differential equation after fast transients, using large stable steps on decaying modes. Backward Euler (implicit Euler or BDF1) is first order and L-stable. Solve one implicit endpoint equation per step and choose the step size to resolve the slow quantities you need."
 ---
 
 # Backward Euler
 
-> **Placeholder (demo).** Description only: there is no reference implementation or verification for this entry yet. It belongs to a demonstration set of textbook methods.
+## 1. What this solves
 
-## What it does
+Follow the slow part of a system such as a circuit, reaction or spatially discretized diffusion problem after its fastest transients. Backward Euler damps very fast decaying modes even if the step greatly exceeds their time scale.
 
-Uses the slope at the end of the step: $y_{n+1} = y_n + h\, f(t_{n+1}, y_{n+1})$. Each step solves a nonlinear equation for $y_{n+1}$, typically with Newton's method and the Jacobian of $f$. It is L-stable: rapidly decaying components are damped strongly for any step size, so the step can be chosen for the slow dynamics alone.
+For $y'=f(t,y)$, each step requires a nonlinear or linear solve. The method gives first-order global accuracy at fixed time. Use refinement to check slow variables even if every step is stable.
 
-## When to use
+## 2. When to use
 
-- Stiff ODEs where explicit methods would need a step far smaller than the time scale of interest.
-- When robustness matters more than accuracy, or as a first, damping step before a higher-order method.
+- Fast modes decay and their detailed transients are outside the accuracy goal.
+- A fixed grid and modest trajectory accuracy suffice, or an initial robust damping step is needed.
+- The project can solve the endpoint equation reliably. Large systems often need a sparse or structured Jacobian and an appropriate linear solver.
 
-## When not to use (and what to use instead)
+## 3. When not to use (and what to use instead)
 
 | Situation | Use instead |
 | --- | --- |
-| Non-stiff problem | `rk4` or `dormand-prince-rk45` (far more accurate per unit of work) |
-| Conservative or oscillatory system: backward Euler artificially damps energy | `implicit-midpoint` (symplectic, A-stable) or `stormer-verlet` |
-| Stiff and you need higher accuracy | A higher-order stiff solver such as BDF or Radau IIA methods (not in this library) |
+| Nonstiff ODE with a verified fixed step | `rk4`, or `dormand-prince-rk45` if you need tolerance-controlled steps and dense output. |
+| Undamped oscillations or conservative motion whose energy matters | `implicit-midpoint` for general canonical systems, or `stormer-verlet` for resolved separable mechanics. |
+| High accuracy or automatic accuracy control on a stiff problem | A higher-order stiff solver, such as variable-order BDF or Radau IIA. |
+| Exact geometric constraints or a singular mass matrix | A constrained method or DAE solver appropriate to the formulation. |
 
-## Key facts
+## 4. Algorithm
 
-Order 1, implicit, L-stable, not symplectic, not time-reversible. The cost per step depends on the nonlinear solver.
+From time $t$ and state $y$, find the endpoint $Y$ at time $t+h$:
 
-## Applying it to your own code
+$$
+Y=y+h f(t+h,Y).
+$$
 
-If one of the libraries listed under `implementations` in `meta.yaml` is already in the project, prefer calling it over writing your own.
+Use the new time and the new state in the same RHS evaluation. The single-stage coefficients are $a_{11}=b_1=c_1=1$. Equivalently, the slope at the endpoint is approximated by the backward difference $(Y-y)/h$.
 
-## Sources
+Newton iteration in the reference starts at $Y=y$. At each iterate compute $r=Y-y-hf(t+h,Y)$ and update
 
-- E. Hairer, G. Wanner. *Solving Ordinary Differential Equations II*, 2nd rev. ed. Springer, 1996. https://doi.org/10.1007/978-3-642-05221-7
+$$
+[I-hJ_f(t+h,Y)]\delta=r,\qquad Y\gets Y-\delta .
+$$
+
+Return the converged iterate when $\lVert r\rVert_\infty \le \mathrm{tol}\max(1,\lVert y\rVert_\infty,\lVert Y\rVert_\infty)$. Report failures including a singular Newton matrix, nonfinite residual or exhaustion of the iteration budget. The tolerance rule is a reference implementation choice. For a linear affine RHS $f(t,y)=A(t)y+b(t)$, directly solve $[I-hA(t+h)]Y=y+hb(t+h)$.
+
+For $y'=\lambda y$, the amplification is $R(z)=1/(1-z)$ for $z=h\lambda$. Its magnitude is at most one in the left half-plane and tends to zero as $|z|\to\infty$ there. These are the A- and L-stability properties. For real $z<0$, $0<R(z)<1$. For $z=i\eta$, $|R|=(1+\eta^2)^{-1/2}$, which damps a mode with constant exact amplitude.
+
+## 5. Parameters
+
+| Parameter | How to choose it |
+| --- | --- |
+| Fixed step $h$ | Set it for the time scale of the slow quantities you report. Check the slow trajectory at $h,h/2,h/4$. First-order errors should decrease by about two on each halving. |
+| Newton tolerance `tol` | The reference uses `1e-13` in scaled units. Tune it so algebraic residuals contribute much less than the desired integration error. Scale components if needed. |
+| Iteration cap `max_iter` | The reference allows 20 Newton updates. Reduce the step, improve the predictor or use a globalized solver if the residual stagnates. |
+
+## 6. Applying it to your own code
+
+- Use the RHS Jacobian $J_f$ with derivative rows indexed by output components. Retain the minus sign and full $h$ in $I-hJ_f$. For small dense systems the reference uses elimination with partial pivoting.
+- Track the root that tends to $y$ as $h\to0$. A converged residual can still correspond to the wrong root at a large step. Step refinement helps diagnose this.
+- If one of the listed libraries is already in the project, call it instead of porting, and run the checks on that call through `port_adapter.py`. For OrdinaryDiffEq use `ImplicitEuler()` with `adaptive=false` and `dt=h`. For Diffrax use `ImplicitEuler` with an explicitly configured root finder, such as `optimistix.Newton(rtol=..., atol=...)`, for a fixed-step controller. Use 64-bit states for these fixture tolerances.
+- Add the comment `backward-euler v0.2.0, Hairer & Wanner (1996)` when writing code using this method.
+
+## 7. Verification
+
+**Step 1. Check your implementation.** Keep `check_port.py` beside `cases.json`. From the working directory containing `port_adapter.py` run `python <skill>/checks/check_port.py` and show its output. Export `step(fun, jac, t, y, h) -> y_next`, returning the endpoint at the requested signed step. From other languages, use the RHS and Jacobian formulas with the fixed cases. The tests cover nonlinear endpoint evaluations, first-order convergence and damping of a fast mode.
+
+**Step 2. Check your problem.** Compare results at the same physical times using at least two refinements. Inspect the solve residual at each step and distinguish solve failures from stable but inaccurate time stepping. Confirm that the modes you intend to damp are the ones that the step is too large to resolve.
+
+## 8. Failure signatures
+
+| Symptom | Likely cause |
+| --- | --- |
+| A decaying scalar mode grows or changes sign at positive $h$ | The implementation may use the old state, the wrong sign in the residual, or an unconverged solve. |
+| Time-dependent forcing fixture disagrees but autonomous tests pass | The slope or Jacobian may be evaluated at the old time. |
+| A physical oscillation is heavily damped | Backward Euler damps oscillatory modes even when the linear test is stable. |
+| Convergence stalls on refinement | The Newton tolerance or floating-point resolution can dominate the first-order time error. |
+| Newton cannot converge at a larger step | The stage equation can be ill-conditioned or lack a nearby real root. See `verify/check_negative.py`. |
+
+## 9. Files and commands
+
+Run with Python 3.11+ and uv from the skill directory. All scripts use the standard library.
+
+```sh
+uv run examples/stiff_relaxation.py
+uv run verify/check_method.py
+uv run verify/check_negative.py
+uv run verify/check_cases.py
+```
+
+- `reference/backward_euler.py` provides a Newton-solved step and a fixed-grid iterator.
+- `examples/stiff_relaxation.expected.txt` compares a forced stiff relaxation with its exact solution.
+- `checks/` checks a port. Regenerate fixtures with `uv run checks/make_cases.py > checks/cases.json`.
+- `verify/` checks first order, A- and L-stability behaviour, the published stiff example, misuse and six deliberately broken ports.
+
+## 10. Sources
+
+- Hairer and Wanner give the implicit Euler formula, stability concepts and implementation of implicit Runge–Kutta methods in sections IV.1, IV.3 and IV.8. [Solving Ordinary Differential Equations II, 2nd ed. (1996)](https://doi.org/10.1007/978-3-642-05221-7)
+- Hairer and Lubich explicitly credit Euler's 1768 work for considering the implicit endpoint formula. Section 1.2 and Figure 1 give the linear stability argument and forced relaxation used here. [Euler (1768), archive record](https://scholarlycommons.pacific.edu/euler-works/342/) · [Hairer & Lubich (2015), author copy](https://www.unige.ch/~hairer/preprints/pcam-ode.pdf)

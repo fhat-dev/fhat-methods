@@ -1,0 +1,6 @@
+Stiff forced relaxation, step 0.1
+time    backward Euler    exact
+ 0.1    0.829170          0.989867
+ 0.2    0.954917          0.983601
+ 0.5    0.885779          0.886816
+ 1.0    0.556309          0.556909

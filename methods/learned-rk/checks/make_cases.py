@@ -13,19 +13,22 @@ from check_port import evaluate_case
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "reference"))
 from learned_rk import objective, step
-from train_rk import flow_derivatives, rk_derivatives, train
+from train_rk import classical_order_conditions, flow_derivatives, rk_derivatives, train
 
 
 def quiet_train(*args, **options):
-    """The fixed training case uses two stages on a small family and does not reach second
-    order there; the reference rightly warns, which is not news when generating fixtures."""
+    """The fixed training case uses two stages and a finite-step term, so it matches second
+    order only approximately; the reference rightly warns, which is not news here."""
     with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message="the fitted tableau does not match", category=RuntimeWarning)
+        warnings.filterwarnings("ignore", message="the fitted tableau matches", category=RuntimeWarning)
         return train(*args, **options)
 
 
 REFERENCE = dict(step=step, objective=objective, rk_derivatives=rk_derivatives,
-                 flow_derivatives=flow_derivatives, train=quiet_train)
+                 flow_derivatives=flow_derivatives, train=quiet_train,
+                 order_conditions=classical_order_conditions)
+
+RK3_ROWS, RK3_LOGITS = [[], [0.5], [-1.0, 2.0]], [0.0, 1.3862943611198906, 0.0]  # log 4: b = (1/6, 2/3, 1/6)
 
 
 def training_samples():
@@ -71,6 +74,15 @@ def build():
         dict(name="fit one tableau to several decay tasks using both terms", operation="train",
              samples=training_samples(), a0=[[], [0.8]], logits0=[1.25, 0.75], order=3, fit_weight=1.0,
              order_weight=0.02, max_iters=None),
+        dict(name="classical order conditions up to order 3 for a three-stage tableau",
+             operation="order_conditions", a=[[], [0.8], [0.6, -0.2]], b=[0.2, 0.3, 0.5], order=3),
+        dict(name="classical order conditions up to order 4 for a four-stage tableau",
+             operation="order_conditions", a=[[], [0.4], [0.1, 0.5], [0.3, -0.2, 0.6]],
+             b=[0.1, 0.4, 0.3, 0.2], order=4),
+        dict(name="keep third order exactly while fitting a fourth-order target",
+             operation="train", compare="loss and order conditions", keep_order=3,
+             samples=[{k: v for k, v in task.items() if k in ("rhs", "state")} for task in training_samples()],
+             a0=RK3_ROWS, logits0=RK3_LOGITS, order=4, fit_weight=0.0, order_weight=1.0, max_iters=None),
     ]
     for case in cases:
         case["expected"] = evaluate_case(case, REFERENCE)
@@ -80,8 +92,8 @@ def build():
         "method": "learned-rk",
         "version": "0.1.0",
         "interface": (
-            "Export step, objective, rk_derivatives, flow_derivatives and train from port_adapter.py "
-            "in the working directory.\n\n"
+            "Export step, objective, rk_derivatives, flow_derivatives, train and order_conditions "
+            "from port_adapter.py in the working directory.\n\n"
             "step(rhs, state, h, a, b) returns the next state vector. rhs maps a state vector to its "
             "autonomous derivative vector. With zero-based indices, A row i stores exactly i "
             "coefficients a[i][j] for j < i. From the unchanged step-start state, use "
@@ -107,7 +119,15 @@ def build():
             "parameterization. max_iters=null leaves the iteration count to the port: fit until "
             "converged with any suitable optimizer. The check compares only the result with the "
             "stated tolerance. A second-order method such as damped Gauss-Newton converges in tens "
-            "of iterations; a first-order one such as Adam, used in the paper, can need thousands.\n\n"
+            "of iterations; a first-order one such as Adam, used in the paper, can need thousands. "
+            "A train case may also give keep_order=q: hold the classical order conditions of orders "
+            "2..q exactly (to rounding) for the whole fit, for example by constrained Gauss-Newton or "
+            "by optimising in coordinates of the constraint set. Such a case has compare = "
+            "'loss and order conditions': the optimum is not unique, so the check compares only the "
+            "mean objective and verifies the conditions of the returned tableau.\n\n"
+            "order_conditions(a, b, order) returns the residuals of the classical order conditions of "
+            "orders 2 through order (at most 4), with c = A 1, in this sequence: b.c - 1/2; "
+            "b.c^2 - 1/3, b.(Ac) - 1/6; b.c^3 - 1/4, b.(c*Ac) - 1/8, b.(A c^2) - 1/12, b.(A A c) - 1/24.\n\n"
             "tol is a componentwise absolute tolerance with double-precision arithmetic."
         ),
         "problems": {

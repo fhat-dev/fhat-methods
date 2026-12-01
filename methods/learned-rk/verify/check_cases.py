@@ -10,9 +10,9 @@ import sys
 import warnings
 from pathlib import Path
 
-# The two-stage fixture family does not reach second order; the reference rightly warns,
+# The two-stage fixture fit matches second order only approximately; the reference rightly warns,
 # and the mutants below inherit that. The warning itself is tested in check_order_target.py.
-warnings.filterwarnings("ignore", message="the fitted tableau does not match", category=RuntimeWarning)
+warnings.filterwarnings("ignore", message="the fitted tableau matches", category=RuntimeWarning)
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "checks"), str(ROOT / "reference")]
@@ -20,12 +20,15 @@ import check_port
 from learned_rk import objective, squared_distance, step
 from make_cases import REFERENCE, build
 from taylor_series import cos, exp, sin
-from train_rk import flow_derivatives, rk_derivatives, train
+from train_rk import _project, classical_order_conditions, flow_derivatives, rk_derivatives, train
 
 
-def adam_train(samples, a0, logits0, order, fit_weight, order_weight, max_iters,
+def adam_train(samples, a0, logits0, order, fit_weight, order_weight, max_iters, keep_order=None,
                iterations=3000, rate=0.01):
-    """A first-order port, as in the paper: Adam on the objective, its own iteration count."""
+    """A first-order port, as in the paper: Adam on the objective, its own iteration count.
+
+    With keep_order it uses projected gradient descent with backtracking instead, since
+    Adam's momentum does not combine well with projection onto the order conditions."""
     starts = [i * (i - 1) // 2 for i in range(len(logits0) + 1)]
     params = [x for row in a0 for x in row] + list(logits0)
     tasks = [dict(s, target_derivatives=flow_derivatives(s["rhs"], s["state"], order)) for s in samples]
@@ -39,10 +42,13 @@ def adam_train(samples, a0, logits0, order, fit_weight, order_weight, max_iters,
     def loss(values):
         a, b = tableau(values)
         for task in tasks:
-            task["prediction"] = step(task["rhs"], task["state"], task["h"], a, b)
+            if fit_weight:
+                task["prediction"] = step(task["rhs"], task["state"], task["h"], a, b)
             task["prediction_derivatives"] = rk_derivatives(task["rhs"], task["state"], a, b, order)
         return objective(tasks, fit_weight, order_weight)
 
+    if keep_order is not None:
+        return _projected_descent(params, tableau, loss, keep_order, iterations)
     first, second = [0.0] * len(params), [0.0] * len(params)
     for t in range(1, (iterations if max_iters is None else max_iters) + 1):
         grad = []
@@ -56,6 +62,41 @@ def adam_train(samples, a0, logits0, order, fit_weight, order_weight, max_iters,
             second[j] = 0.999 * second[j] + 0.001 * g * g
             params[j] -= rate * first[j] / (1 - 0.9**t) / (math.sqrt(second[j] / (1 - 0.999**t)) + 1e-12)
     return (*tableau(params), loss(params))
+
+
+def _projected_descent(params, tableau, loss, keep_order, iterations):
+    """First-order fit on the order-condition set: gradient step, project back, backtrack."""
+    def project(values):
+        return _project(lambda v: classical_order_conditions(*tableau(v), keep_order), values)
+
+    params, rate = project(params), 1e-2
+    current = loss(params)
+    for _ in range(iterations):
+        grad = []
+        for j in range(len(params)):
+            up, down = params.copy(), params.copy()
+            up[j] += 1e-6
+            down[j] -= 1e-6
+            grad.append((loss(up) - loss(down)) / 2e-6)
+        while rate > 1e-12:
+            trial = project([p - rate * g for p, g in zip(params, grad)])
+            value = loss(trial) if trial is not None else math.inf
+            if value < current:
+                params, current, rate = trial, value, rate * 2
+                break
+            rate /= 2
+        else:
+            break
+    return (*tableau(params), current)
+
+
+def wrong_order_constant(a, b, order):
+    values = classical_order_conditions(a, b, order)
+    return [values[0], values[1] + 1 / 3 - 1 / 6, *values[2:]] if order >= 3 else values
+
+
+def ignore_keep_order(samples, a0, logits0, order, fit_weight, order_weight, max_iters, keep_order=None):
+    return REFERENCE["train"](samples, a0, logits0, order, fit_weight, order_weight, max_iters)
 
 
 def only_previous_stage(rhs, state, h, a, b):
@@ -100,17 +141,17 @@ def rk_coefficients(rhs, state, a, b, order):
                  for k, vector in enumerate(rk_derivatives(rhs, state, a, b, order), start=1))
 
 
-def unchanged_logits(samples, a0, logits0, order, fit_weight, order_weight, max_iters):
-    a, _, loss = train(samples, a0, logits0, order, fit_weight, order_weight, max_iters)
+def unchanged_logits(samples, a0, logits0, order, fit_weight, order_weight, max_iters, **options):
+    a, _, loss = train(samples, a0, logits0, order, fit_weight, order_weight, max_iters, **options)
     return a, logits0, loss
 
 
-def skip_order_term(samples, a0, logits0, order, fit_weight, order_weight, max_iters):
-    return train(samples, a0, logits0, order, fit_weight, 0.0, max_iters)
+def skip_order_term(samples, a0, logits0, order, fit_weight, order_weight, max_iters, **options):
+    return train(samples, a0, logits0, order, fit_weight, 0.0, max_iters, **options)
 
 
-def skip_finite_step_term(samples, a0, logits0, order, fit_weight, order_weight, max_iters):
-    return train(samples, a0, logits0, order, 0.0, order_weight, max_iters)
+def skip_finite_step_term(samples, a0, logits0, order, fit_weight, order_weight, max_iters, **options):
+    return train(samples, a0, logits0, order, 0.0, order_weight, max_iters, **options)
 
 
 def exact_decay_fit(case):
@@ -167,6 +208,17 @@ if __name__ == "__main__":
     assert check_port.run_checks(dict(REFERENCE, train=adam_train), out=adam_log.append) == 0, adam_log
     print("PASS a first-order (Adam) port with its own iteration count passes every port check")
 
+    import random
+    rng = random.Random(11)
+    for stages, order in ((2, 2), (3, 3), (4, 4), (5, 4)):
+        for _ in range(50):
+            a = [[rng.uniform(-1, 1) for _ in range(i)] for i in range(stages)]
+            raw = [rng.uniform(0.1, 1) for _ in range(stages)]
+            b = [x / sum(raw) for x in raw]
+            assert check_port.close(classical_order_conditions(a, b, order),
+                                    check_port.classical_conditions(a, b, order), 1e-14)
+    print("PASS order conditions agree with the checker's rooted-tree sums on 200 random tableaus")
+
     nonlinear = next(case for case in stored["cases"] if case["operation"] == "flow_derivatives")
     expected_vectors = [(-41 / 16, -1 / 8), (283 / 32, -5 / 4), (-5803 / 128, 43 / 8)]
     assert check_port.close(nonlinear["expected"], expected_vectors, 1e-12)
@@ -191,6 +243,8 @@ if __name__ == "__main__":
         ("skip softmax on logits", "train", unchanged_logits),
         ("skip the order term during training", "train", skip_order_term),
         ("skip the finite-step term during training", "train", skip_finite_step_term),
+        ("use 1/3 instead of 1/6 for the b.Ac condition", "order_conditions", wrong_order_constant),
+        ("ignore keep_order during training", "train", ignore_keep_order),
     ):
         ports = dict(REFERENCE, **{operation: mutant})
         caught = [case["name"] for case in stored["cases"]

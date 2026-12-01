@@ -43,18 +43,20 @@ def flow_derivatives(rhs, state, order):
 
 
 def order_residuals(samples, a, b, order):
-    """Mean squared derivative residual of each order 1..order, relative to the flow's size.
+    """Scale-free derivative residual of each order 1..order on the given tasks.
 
-    Entry k-1 is the mean over samples of ||D_k(exact) - D_k(RK)||^2 / (1 + ||D_k(exact)||^2).
-    A value at roundoff level means the tableau matches order k on these samples.
+    Entry k-1 is the mean over samples of ||D_k(exact) - D_k(RK)||^2 / ||D_k(exact)||^2,
+    so it does not change when the states are rescaled. A value near 1e-30 means the
+    tableau matches order k on these tasks to rounding.
     """
     totals = [0.0] * order
     for sample in samples:
         exact = flow_derivatives(sample["rhs"], sample["state"], order)
         model = rk_derivatives(sample["rhs"], sample["state"], a, b, order)
         for k, (x, y) in enumerate(zip(exact, model, strict=True)):
-            totals[k] += (math.fsum((p - q) ** 2 for p, q in zip(x, y, strict=True))
-                          / (1.0 + math.fsum(p * p for p in x)))
+            error = math.fsum((p - q) ** 2 for p, q in zip(x, y, strict=True))
+            size = math.fsum(p * p for p in x)
+            totals[k] += error / size if size > 0.0 else (0.0 if error == 0.0 else math.inf)
     return [total / len(samples) for total in totals]
 
 
@@ -146,22 +148,26 @@ def _jacobian(function, values):
 
 
 def _project(constraints, values, tol=1e-14, max_steps=50):
-    """Move values to the nearest point found by Newton steps with constraints(values) = 0."""
+    """Newton steps onto constraints(values) = 0; None if they fail or leave finite numbers."""
     values = list(values)
-    for _ in range(max_steps):
-        g = constraints(values)
-        if max(map(abs, g)) <= tol:
-            return values
-        columns = _jacobian(constraints, values)
-        rows = list(zip(*columns))  # constraint gradients
-        gram = [[_dot(u, v) for v in rows] for u in rows]
-        try:
+    try:
+        for _ in range(max_steps):
+            g = constraints(values)
+            if not all(map(math.isfinite, g)):
+                return None
+            if max(map(abs, g)) <= tol:
+                return values
+            rows = list(zip(*_jacobian(constraints, values)))  # constraint gradients
+            gram = [[_dot(u, v) for v in rows] for u in rows]
             multipliers = _solve(gram, [-x for x in g])
-        except ZeroDivisionError:
-            return None
-        values = [x + math.fsum(m * row[j] for m, row in zip(multipliers, rows))
-                  for j, x in enumerate(values)]
-    return values if max(map(abs, constraints(values))) <= 1e-12 else None
+            values = [x + math.fsum(m * row[j] for m, row in zip(multipliers, rows))
+                      for j, x in enumerate(values)]
+            if not all(map(math.isfinite, values)):
+                return None
+        g = constraints(values)
+    except (ZeroDivisionError, OverflowError, ValueError):
+        return None
+    return values if all(map(math.isfinite, g)) and max(map(abs, g)) <= 1e-12 else None
 
 
 def train(samples, a0, logits0, order, fit_weight=1.0, order_weight=1.0, max_iters=None, *,
@@ -175,11 +181,14 @@ def train(samples, a0, logits0, order, fit_weight=1.0, order_weight=1.0, max_ite
     iterations.
 
     keep_order=q (2 to 4) holds the classical order conditions up to order q exactly,
-    to rounding, during the whole fit; use it when the target order is above what the
-    stage count can reach. order_weights (one per derivative order, default all ones
-    as in Eq. (16)) only weights the penalty. After training, a RuntimeWarning
-    reports derivative orders that the stage count could match on any ODE but the
-    fitted tableau does not match on the training tasks.
+    to rounding, during the whole fit. Use it whenever the tableau must keep order q at
+    steps smaller than those trained on: a finite-step term, or a target order beyond
+    what the stage count can reach, otherwise trades exact order for accuracy at the
+    training steps. order_weights (one per derivative order, default all ones as in
+    Eq. (16)) only weights the penalty. After training, a RuntimeWarning reports
+    derivative orders up to min(order, reachable order) that the fitted tableau does
+    not match on the training tasks. Convergence and both checks are relative, so
+    they do not depend on the scale of the states.
     """
     stages = len(logits0)
     if not logits0 or tuple(map(len, a0)) != tuple(range(stages)):
@@ -192,9 +201,10 @@ def train(samples, a0, logits0, order, fit_weight=1.0, order_weight=1.0, max_ite
     if order_weights is not None and (len(order_weights) != order or min(order_weights) < 0):
         raise ValueError("order_weights needs one nonnegative weight per derivative order")
     reach = GENERIC_ORDER.get(stages, order)
-    if keep_order is not None and not (2 <= keep_order <= min(4, reach, order)):
-        raise ValueError(f"keep_order must be between 2 and {min(4, reach, order)} for {stages} stages "
-                         f"and order {order}")
+    keep_limit = min(4, reach, order) if order_weight else min(4, reach)
+    if keep_order is not None and not (2 <= keep_order <= keep_limit):
+        raise ValueError(f"keep_order must be between 2 and {keep_limit} for {stages} stages"
+                         + (f" and order {order}" if order_weight else ""))
     prepared = [dict(sample) for sample in samples]
     if not prepared:
         raise ValueError("need at least one training task")
@@ -223,6 +233,14 @@ def train(samples, a0, logits0, order, fit_weight=1.0, order_weight=1.0, max_ite
             errors.extend(_sample_residuals(sample, fit_weight, order_weight, order_weights))
         return errors
 
+    def trial_residuals(values):
+        try:
+            errors = residuals(values)
+        except (OverflowError, ValueError, ZeroDivisionError):
+            return None, math.inf
+        loss = _dot(errors, errors)
+        return (errors, loss) if math.isfinite(loss) else (None, math.inf)
+
     constraints = None
     if keep_order:
         def constraints(values):
@@ -238,17 +256,26 @@ def train(samples, a0, logits0, order, fit_weight=1.0, order_weight=1.0, max_ite
     loss = _dot(errors, errors)
     if not math.isfinite(loss):
         raise ValueError("initial loss must be finite")
+    # All tolerances are relative to the starting loss and the curvature, so rescaling the
+    # states (which rescales the loss) does not change when the fit stops.
+    loss_scale = max(loss, 1e-300)
     damping, converged = 1e-3, budget == 0
     for _ in range(budget):
         columns = _jacobian(residuals, parameters)
         gradient = [_dot(column, errors) for column in columns]
-        normal = [[_dot(u, v) + (damping if i == j else 0.0) for j, v in enumerate(columns)]
+        curvature = [_dot(u, u) for u in columns]
+        lift = damping * max(max(curvature, default=0.0), 1e-300)
+        normal = [[_dot(u, v) + (lift if i == j else 0.0) for j, v in enumerate(columns)]
                   for i, u in enumerate(columns)]
         if constraints is None:
-            if max(map(abs, gradient), default=0.0) <= 1e-11:
+            if max(map(abs, gradient), default=0.0) <= 1e-13 * loss_scale:
                 converged = True
                 break
-            update = _solve_positive_definite(normal, [-g for g in gradient])
+            try:
+                update = _solve_positive_definite(normal, [-g for g in gradient])
+            except (ValueError, ZeroDivisionError):
+                damping *= 10.0
+                continue
         else:
             # Gauss–Newton step on the tangent space of the order conditions.
             rows = list(zip(*_jacobian(constraints, parameters)))
@@ -260,14 +287,20 @@ def train(samples, a0, logits0, order, fit_weight=1.0, order_weight=1.0, max_ite
             except ZeroDivisionError:
                 damping *= 10.0
                 continue
-        if max(map(abs, update)) <= 1e-10 * max(1.0, *map(abs, parameters)):
+        size = max(1.0, *map(abs, parameters))
+        if not all(map(math.isfinite, update)):
+            damping *= 10.0
+            continue
+        if max(map(abs, update)) <= 1e-10 * size:
             converged = True
             break
+        largest = max(map(abs, update))
+        if largest > size:  # keep each step within the scale of the coefficients
+            update = [d * size / largest for d in update]
         trial = [p + d for p, d in zip(parameters, update, strict=True)]
         if constraints is not None:
             trial = _project(constraints, trial)
-        trial_errors = residuals(trial) if trial is not None else None
-        trial_loss = _dot(trial_errors, trial_errors) if trial_errors is not None else math.inf
+        trial_errors, trial_loss = trial_residuals(trial) if trial is not None else (None, math.inf)
         if trial_loss < loss:
             if loss - trial_loss <= 1e-15 * loss:
                 parameters, errors, loss, converged = trial, trial_errors, trial_loss, True
@@ -281,20 +314,25 @@ def train(samples, a0, logits0, order, fit_weight=1.0, order_weight=1.0, max_ite
         warnings.warn(f"training stopped after {budget} iterations without converging; the tableau "
                       "and the numbers derived from it are not final. Raise max_iters.",
                       RuntimeWarning, stacklevel=2)
-    if order_weight and order > 1:
-        _warn_on_unmatched_orders(prepared, (a, b), order, reach)
+    _warn_on_unmatched_orders(prepared, (a, b), min(order, reach), reach)
     return a, b, loss / len(prepared)
 
 
-def _warn_on_unmatched_orders(samples, tableau, order, reach, lost=1e-10):
-    """Warn about orders the stage count could match on any ODE but the fit does not match."""
-    after = order_residuals(samples, *tableau, order)
-    dropped = [k for k in range(1, min(order - 1, reach) + 1) if after[k - 1] > lost]
+def _warn_on_unmatched_orders(samples, tableau, checked, reach, lost=1e-20):
+    """Warn about orders 1..checked that the fitted tableau does not match on the tasks.
+
+    The test is scale-free (order_residuals); 1e-20 is a relative derivative error of 1e-10.
+    """
+    if checked < 2:
+        return
+    after = order_residuals(samples, *tableau, checked)
+    dropped = [k for k in range(1, checked + 1) if after[k - 1] > lost]
     if dropped:
         stages = len(tableau[1])
         warnings.warn(
-            f"the fitted tableau does not match derivative order(s) {dropped} on the training tasks, "
-            f"although {stages} explicit stages can match order {reach} on any ODE; it can be less "
-            f"accurate than a classical tableau with the same stages, especially at small steps. "
-            f"Use keep_order to hold the lower orders exactly, or lower `order`, and compare held-out "
-            f"rollouts with a classical tableau of the same stage count.", RuntimeWarning, stacklevel=3)
+            f"the fitted tableau matches derivative order(s) {dropped} on the training tasks only "
+            f"approximately, although {stages} explicit stages can match order {reach} on any ODE. "
+            f"Its convergence order then drops at steps smaller than those trained on, and it can be "
+            f"far less accurate there than a classical tableau with the same stages. Use keep_order to "
+            f"hold the orders you need exactly, and compare held-out rollouts with a classical tableau "
+            f"of the same stage count, including smaller steps.", RuntimeWarning, stacklevel=3)

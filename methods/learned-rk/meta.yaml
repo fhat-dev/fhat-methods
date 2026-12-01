@@ -131,11 +131,11 @@ sources:
     url: https://github.com/GUOYUE-Cynthia/Learning-ODE-Integrators/tree/babdc4e40cb60a9b5cd32d25f1ef6e2a26e814fa
 evidence:
   - script: verify/check_cases.py
-    checks: Verifies fixed step, loss, derivative and training cases, checks the fitted tableau against an independent optimum, accepts an independent Adam port that sets its own iteration count, and detects ten deliberate porting errors.
+    checks: Verifies fixed step, loss, derivative, order-condition and training cases (including keep_order), checks the fitted tableau against an independent optimum and the order conditions against the checker's rooted-tree sums, accepts an independent first-order port that sets its own iteration count, and detects twelve deliberate porting errors.
   - script: verify/check_paper.py
     checks: Checks the Eq. (23)–(24) closed-form square tableau and the order shown in Fig. 4 on new tasks. It compares Heun on the square family and demonstrates worse error after a nonlinear family shift.
   - script: verify/check_order_target.py
-    checks: "Pendulum family, three stages, order target 4, errors against RK3 on new tasks from h=0.05 down to 5e-4. Without keep_order, the Taylor-only fit and the paper's full objective both warn and drop to first order; the full objective is better than RK3 only at the training steps. With keep_order=3, either objective keeps third order exactly and is no worse than RK3 at any tested step, from RK3 or a random start."
+    checks: "Pendulum family, three stages, errors against RK3 on new tasks from h=0.05 down to 5e-4. Without keep_order, the Taylor-only fit with target 4 and the paper's full objective with target 4 or the reachable target 3 all warn and drop to first order at small steps; the full objective is better than RK3 only at the training steps. With keep_order=3 each keeps third order to rounding, does not warn and stays within 0.2% of RK3's error or below at every tested step, from RK3 or a random start. States scaled by 1e-5 give the same tableau and warnings."
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore

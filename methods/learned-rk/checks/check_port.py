@@ -40,7 +40,24 @@ def decay_quadratic_high(y):
 
 RHS = {"affine": affine, "nonlinear": nonlinear, "square": square, "decay": decay,
        "decay-quadratic-low": decay_quadratic_low, "decay-quadratic-high": decay_quadratic_high}
-OPERATIONS = ("step", "objective", "rk_derivatives", "flow_derivatives", "train")
+OPERATIONS = ("step", "objective", "rk_derivatives", "flow_derivatives", "train", "order_conditions")
+
+
+def classical_conditions(a, b, order):
+    """The checker's own order-2..4 conditions, written as the rooted-tree sums."""
+    s = len(b)
+    A = [[a[i][j] if j < i else 0.0 for j in range(s)] for i in range(s)]
+    c = [sum(row) for row in A]
+    Ac = [sum(A[i][j] * c[j] for j in range(s)) for i in range(s)]
+    tree = {
+        2: [(sum(b[i] * c[i] for i in range(s)), 1 / 2)],
+        3: [(sum(b[i] * c[i] ** 2 for i in range(s)), 1 / 3), (sum(b[i] * Ac[i] for i in range(s)), 1 / 6)],
+        4: [(sum(b[i] * c[i] ** 3 for i in range(s)), 1 / 4),
+            (sum(b[i] * c[i] * Ac[i] for i in range(s)), 1 / 8),
+            (sum(b[i] * A[i][j] * c[j] ** 2 for i in range(s) for j in range(s)), 1 / 12),
+            (sum(b[i] * A[i][j] * Ac[j] for i in range(s) for j in range(s)), 1 / 24)],
+    }
+    return [value - exact for q in range(2, order + 1) for value, exact in tree[q]]
 
 
 def evaluate_case(case, ports):
@@ -48,10 +65,13 @@ def evaluate_case(case, ports):
     port = ports[operation]
     if operation == "objective":
         return port(case["samples"], case["fit_weight"], case["order_weight"])
+    if operation == "order_conditions":
+        return port(case["a"], case["b"], case["order"])
     if operation == "train":
         samples = [dict(sample, rhs=RHS[sample["rhs"]]) for sample in case["samples"]]
+        options = {"keep_order": case["keep_order"]} if "keep_order" in case else {}
         return port(samples, case["a0"], case["logits0"], case["order"], case["fit_weight"],
-                    case["order_weight"], case["max_iters"])
+                    case["order_weight"], case["max_iters"], **options)
     rhs, state = RHS[case["rhs"]], case["state"]
     if operation == "step":
         return port(rhs, state, case["h"], case["a"], case["b"])
@@ -68,7 +88,17 @@ def close(actual, expected, tol):
 
 
 def passes_case(case, ports):
-    return close(evaluate_case(case, ports), case["expected"], case["tol"])
+    try:
+        actual = evaluate_case(case, ports)
+    except Exception:  # a port that raises fails the case
+        return False
+    if case.get("compare") == "loss and order conditions":
+        # The optimum is a flat valley: compare the loss, and check the order conditions
+        # of the returned tableau with the checker's own formulas.
+        a, b, loss = actual
+        held = max(map(abs, classical_conditions(a, b, case["keep_order"]))) <= 1e-12
+        return held and close(loss, case["expected"][2], case["tol"])
+    return close(actual, case["expected"], case["tol"])
 
 
 def constant_rhs_check(step):

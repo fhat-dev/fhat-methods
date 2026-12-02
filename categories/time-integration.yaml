@@ -1,6 +1,6 @@
 # The problem features an agent fills in before calling find_methods. Every feature
 # also accepts "unknown": fill it when the user's words and code do not settle it.
-format: 1
+format: 2
 id: time-integration
 label: Time integration
 description: "Advancing differential equations in time: from the simplest explicit step to structure-preserving and adaptive methods."
@@ -136,7 +136,6 @@ features:
       - { id: given, label: "A given force law or existing force field", meaning: "A formula, an existing potential, or a quantum-chemistry call at every step." }
       - { id: trainable, label: "A model you train from force data", meaning: "You fit a scalar potential to positions and forces, and can train it for the step size you will use." }
   - id: ode_family_reuse
-    only_with: [learned-rk]
     question: "Will you solve many ODEs from the same family?"
     values:
       - { id: "yes", label: "Yes, a reusable family", meaning: "Repeated solves from a shared distribution of right-hand sides and initial states at the intended step sizes." }

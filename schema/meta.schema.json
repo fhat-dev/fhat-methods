@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fhat.dev/schema/meta-2.json",
-  "title": "fhat method metadata (meta.yaml), schema version 2",
+  "$id": "https://fhat.dev/schema/meta-3.json",
+  "title": "fhat method metadata (meta.yaml), schema version 3",
   "description": "Structured metadata for one method. The method's name and description live in the front matter of its SKILL.md. Categories are defined by the files in categories/: their attribute definitions validate `attributes`, and their problem forms define the features used in `applicability` and `examples` (checked by scripts/check.mjs). To change this format: adding an optional field needs no version bump; renaming, restructuring or making a field required needs a new schema_version and a migration script in scripts/migrate/. Exception during the current development phase: the source fields role, short and year were made required and primary was removed without a version bump.",
   "type": "object",
   "additionalProperties": false,
@@ -21,8 +21,8 @@
   ],
   "properties": {
     "schema_version": {
-      "const": 2,
-      "description": "Version of this metadata format."
+      "const": 3,
+      "description": "Version of this metadata format. 3 removed status draft (scripts/migrate/2-to-3.mjs)."
     },
     "id": {
       "type": "string",
@@ -37,11 +37,10 @@
     },
     "status": {
       "enum": [
-        "draft",
         "published",
         "deprecated"
       ],
-      "description": "Lifecycle."
+      "description": "Lifecycle. There is no draft status (removed in schema version 3): a method that is not ready lives on its own branch, and merging that branch into main publishes it."
     },
     "level": {
       "enum": [

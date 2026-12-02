@@ -48,6 +48,10 @@ npm test         # self-tests of the checks and the selection rules
 npm run verify   # run every full skill's examples and verification offline
 ```
 
+## Branches
+
+`main` holds published methods only. A method that is not ready yet lives on its own branch and is published by merging that branch into `main`; `dev` (= `main` + the branches under review) feeds the development site. See [CONTRIBUTING.md](CONTRIBUTING.md#branches).
+
 ## Contributing
 
 Contributions are currently by invitation; see [CONTRIBUTING.md](CONTRIBUTING.md).

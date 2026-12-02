@@ -44,9 +44,9 @@ Equation and figure numbers here refer to arXiv v3.
    $$K_i=f\left(y+h\sum_{j<i}a_{ij}K_j\right),\qquad \Phi_h(y)=y+h\sum_{i=1}^s b_iK_i.$$
 
    This is Eq. (11) and §3.1. Here $K_i$ is an unscaled derivative. The paper also writes increments $k_i=hK_i$. Use one convention throughout. The softmax gives positive weights and $\sum_i b_i=1$, making the method consistent (Proposition 3.1). For smooth problems this guarantees at least first-order classical convergence under the usual finite-time stability assumptions. Stage entries can be negative. The softmax permits weights near zero but excludes exact zero and negative weights.
-3. **Form a batch objective.** Let $Y_h$ be the exact or accurate reference one-step state and $B_h$ the one-step state of a classical RK baseline from the same $y$. Section 3.2 uses an RK method of the target order for this scaling, for example RK3 when $p=3$. Implement Eqs. (13)–(16) and Algorithm 1 with a Euclidean norm in both terms.
+3. **Form a batch objective.** Let $Y_h$ be the exact or accurate reference one-step state and $B_h$ the one-step state of a classical RK baseline from the same $y$. Section 3.2 uses an RK method of the target order for this scaling, for example RK3 when $p=3$. Implement Eqs. (13)–(16) and Algorithm 1 with a Euclidean norm in both terms. Write $e(h)=Y_h-\Phi_h(y)$ for the one-step error and $e^{(k)}(0)$ for its $k$th derivative in $h$ at $h=0$.
 
-   $$L_h=\frac{\|Y_h-\Phi_h(y)\|_2^2}{\|Y_h-B_h\|_2^2},\qquad R=\sum_{k=1}^p\left\|\left.\frac{d^k}{dh^k}(Y_h-\Phi_h(y))\right|_{h=0}\right\|_2^2.$$
+   $$L_h=\frac{\|e(h)\|_2^2}{\|Y_h-B_h\|_2^2},\qquad R=\sum_{k=1}^p\|e^{(k)}(0)\|_2^2.$$
 
    The reference follows the scaled loss in Eq. (14), interpreting its unspecified norm as Euclidean. Figure 9a discusses an unscaled MSE diagnostic. The authors' research code uses coordinatewise scaling and also normalizes the Taylor residuals. The reference exposes optional weights as an implementation choice. Minimize the sample mean of $w_LL_h+w_RR$, defaulting to $w_L=w_R=1$, and skip any term with zero weight. Compute a ratio per task before averaging. Check that the baseline error is resolved above reference-target uncertainty and floating-point resolution.
 

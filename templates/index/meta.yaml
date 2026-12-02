@@ -1,9 +1,9 @@
-# Index entry for an external project. Copy to methods/<id>/meta.yaml.
-# Format: schema/meta.schema.json (schema_version 2); rules: CONTRIBUTING.md, "Index entries".
-schema_version: 2
+# Index entry for an external project. Copy to methods/<id>/meta.yaml, on the entry's own branch.
+# Format: schema/meta.schema.json (schema_version 3); rules: CONTRIBUTING.md, "Index entries".
+schema_version: 3
 id: <id>
 version: 0.1.0
-status: draft
+status: published            # merging the entry's branch into main publishes it
 level: index
 title: "<what the user gets, in plain words>"
 summary: "<one line, at most 160 characters>"

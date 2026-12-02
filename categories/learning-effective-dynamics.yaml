@@ -58,3 +58,11 @@ not_covered:
     instead: Use a boundary-aware model or construct an appropriate spatial operator for the domain.
     when: [{ state: [other-field] }]
     exclusive: true
+  - problem: The requested stationary physics requires an invariant density that the diffusion lacks.
+    instead: Estimate transient drifts or finite-time distributions. Stationary currents and steady-state entropy production need a normalizable invariant law.
+    when: [{ fluctuations: [diffusion], goal: [stationary-physics], invariant_density: [absent] }]
+    exclusive: true
+  - problem: A chosen deterministic observable needs additional coordinates to close its evolution.
+    instead: Construct and validate an observable-preserving state using additional measurements or time delays. Fit a resolved deterministic law once the state predicts its future.
+    when: [{ state: [vector], fluctuations: [deterministic], goal: [closure] }]
+    exclusive: true

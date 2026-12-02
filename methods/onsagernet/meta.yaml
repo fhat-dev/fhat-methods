@@ -13,7 +13,7 @@ attributes:
 applicability:
   learning-effective-dynamics:
     requires: {observations: [pairs], state: [vector], fluctuations: [deterministic]}
-    excludes: {goal: [stationary-physics]}
+    excludes: {goal: [closure, stationary-physics]}
     good_for: {goal: [prediction]}
 examples:
   - category: learning-effective-dynamics
@@ -23,6 +23,10 @@ examples:
   - category: learning-effective-dynamics
     problem: Repeated trials at the same state show Brownian increments and we need the conditional spread.
     features: {observations: pairs, state: vector, fluctuations: diffusion, goal: prediction}
+    fits: false
+  - category: learning-effective-dynamics
+    problem: A single deterministic observable has history-dependent rates. I need to discover additional coordinates while preserving that observable.
+    features: {observations: pairs, state: vector, fluctuations: deterministic, goal: closure}
     fits: false
 sources:
   - {type: paper, role: origin, short: Yu et al., year: 2021, citation: "H. Yu, X. Tian, W. E and Q. Li. OnsagerNet: Learning stable and interpretable dynamics using a generalized Onsager principle. Phys. Rev. Fluids 6, 114402 (2021).", doi: 10.1103/PhysRevFluids.6.114402, arxiv: 2009.02327v3}

@@ -76,7 +76,9 @@ export function loadCategories(root = ROOT) {
       (n.when ?? []).forEach((set, j) => checkSet(set, `not_covered[${i}].when[${j}]`));
       if (n.exclusive !== undefined && typeof n.exclusive !== 'boolean') err(`not_covered[${i}].exclusive must be true or false`);
       if (n.exclusive && !(n.when ?? []).length) err(`not_covered[${i}]: exclusive needs when conditions`);
+      for (const k of ['only_with', 'unless_with']) if (n?.[k] !== undefined) err(`not_covered[${i}]: ${k} is not part of format ${CATEGORY_FORMAT}: ${DRAFTS_ON_BRANCHES}`);
     });
+    if (c.optional_methods !== undefined) err(`optional_methods is not part of format ${CATEGORY_FORMAT}: ${DRAFTS_ON_BRANCHES}`);
     if (c.default_order !== undefined && (!Array.isArray(c.default_order) || new Set(c.default_order).size !== c.default_order.length)) err('default_order must be a list of distinct method ids');
     categories[id] = c;
   }

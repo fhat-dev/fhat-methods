@@ -5,7 +5,7 @@
 """Three-stage Radau IIA with coupled Newton, dense cubic and step doubling."""
 
 from bisect import bisect_left
-from math import fsum, isfinite, sqrt
+from math import fsum, isfinite, sqrt, ulp
 
 s = sqrt(6)
 C = ((4-s)/10, (4+s)/10, 1.0)
@@ -33,7 +33,18 @@ def linear_solve(matrix, rhs):
     return rhs
 
 
-def _stages(fun, jac, t, y, h, c, a, tol, max_iter):
+def _adaptive_newton_converged(y, stages, updated, delta, rtol, atol):
+    n = len(y)
+    for i, (before, after) in enumerate(zip(stages, updated)):
+        for k, (start, old, new) in enumerate(zip(y, before, after)):
+            magnitude = max(abs(start), abs(old), abs(new))
+            limit = max(0.01 * (atol + rtol * magnitude), 4 * ulp(magnitude))
+            if abs(delta[i*n+k]) > limit:
+                return False
+    return True
+
+
+def _stages(fun, jac, t, y, h, c, a, tol, max_iter, error_weights):
     """Solve collocation stages, with stage-major ordering for block Newton."""
     n, m = len(y), len(c)
     times = [t+ci*h for ci in c]
@@ -57,8 +68,12 @@ def _stages(fun, jac, t, y, h, c, a, tol, max_iter):
         updated = [tuple(stages[i][k]-delta[i*n+k] for k in range(n)) for i in range(m)]
         if not all(isfinite(x) for stage in updated for x in stage):
             raise RuntimeError("nonfinite Newton iterate")
-        scale = max(1.0, *(abs(x) for stage in stages + updated for x in stage))
-        if max(map(abs, delta)) <= tol*scale:
+        if error_weights is None:
+            scale = max(1.0, *(abs(x) for stage in stages + updated for x in stage))
+            converged = max(map(abs, delta)) <= tol*scale
+        else:
+            converged = _adaptive_newton_converged(y, stages, updated, delta, *error_weights)
+        if converged:
             return updated
         stages = updated
     raise RuntimeError("stage Newton iteration did not converge")
@@ -66,10 +81,14 @@ def _stages(fun, jac, t, y, h, c, a, tol, max_iter):
 
 def step(fun, jac, t, y, h, *, tol=2e-14, max_iter=12):
     """Return the endpoint state and dense(theta) for theta in [0, 1]."""
+    return _step(fun, jac, t, y, h, tol=tol, max_iter=max_iter)
+
+
+def _step(fun, jac, t, y, h, *, tol=2e-14, max_iter=12, error_weights=None):
     y = tuple(y)
     if not y or not all(map(isfinite, (*y, t, h, tol))) or tol <= 0 or max_iter < 1:
         raise ValueError("need finite state, time and step, with positive Newton controls")
-    stages = _stages(fun, jac, t, y, h, C, A, tol, max_iter)
+    stages = _stages(fun, jac, t, y, h, C, A, tol, max_iter, error_weights)
     points = (y, *stages)
     nodes = (0.0, *C)
 
@@ -111,6 +130,7 @@ def solve(fun, jac, t0, y0, t_end, *, h0, rtol=1e-7, atol=1e-10, max_trials=1000
             not t0 < t_end or min(h0, rtol, atol) <= 0 or max_trials < 1):
         raise ValueError("need a forward interval and positive adaptive controls")
     y, t, h = tuple(y0), t0, h0
+    error_weights = (rtol, atol)
     ends, segments = [], []
     rejected = 0
     for _ in range(max_trials):
@@ -119,9 +139,9 @@ def solve(fun, jac, t0, y0, t_end, *, h0, rtol=1e-7, atol=1e-10, max_trials=1000
         if not t < middle < right:
             raise RuntimeError("step too small to advance")
         try:
-            full, dense_full = step(fun, jac, t, y, right-t)
-            half, dense0 = step(fun, jac, t, y, middle-t)
-            refined, dense1 = step(fun, jac, middle, half, right-middle)
+            full, dense_full = _step(fun, jac, t, y, right-t, error_weights=error_weights)
+            half, dense0 = _step(fun, jac, t, y, middle-t, error_weights=error_weights)
+            refined, dense1 = _step(fun, jac, middle, half, right-middle, error_weights=error_weights)
         except RuntimeError:
             rejected += 1
             h = (right-t)/2

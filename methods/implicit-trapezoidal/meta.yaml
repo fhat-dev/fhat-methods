@@ -46,7 +46,7 @@ sources:
     role: reference
     short: Crank & Nicolson
     year: 1996
-    citation: "J. Crank and P. Nicolson. 1996 reprint of the 1947 paper. Advances in Computational Mathematics 6, 207–226."
+    citation: "J. Crank and P. Nicolson. A practical method for numerical evaluation of solutions of partial differential equations of the heat-conduction type. Advances in Computational Mathematics 6 (1996), 207–226. Reprint of the 1947 paper."
     doi: 10.1007/BF02127704
   - type: paper
     role: reference

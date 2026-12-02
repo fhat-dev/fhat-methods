@@ -83,6 +83,13 @@ features:
       - { id: "yes", label: "Long: thousands of periods or more", meaning: "Qualitative correctness over very long runs matters more than accuracy at one time." }
       - { id: "no", label: "Short to moderate", meaning: "A few to a few hundred periods, or a transient until something settles." }
 
+  - id: damped_geometry
+    question: "Does a weakly damped Hamiltonian system need to retain its phase-space geometry?"
+    help: "Answer yes when the integrator must preserve the geometric structure of the damped Hamiltonian equations. For general forcing, diffusion or dissipation without that requirement, answer no."
+    values:
+      - { id: "yes", label: "Preserve damped Hamiltonian geometry", meaning: "The long-term calculation needs the geometric structure of the damped Hamiltonian equations." }
+      - { id: "no", label: "No geometric requirement", meaning: "An integrator appropriate for the ODE and its accuracy requirements suffices." }
+
   - id: accuracy
     question: "How accurate must the result be?"
     help: "Relative error of the quantities you report. Use the user's tolerance if given."
@@ -156,6 +163,8 @@ guide: |
   **Does a spatial discretization need to keep a
   forward Euler stability property?** Use SSPRK(3,3) within the verified forward
   Euler step bound for TVD, positivity or a global maximum principle.
+  Forward Euler also preserves the property within that bound when first-order
+  accuracy is sufficient.
 
   1. **Is there a conservation law to respect?** For conservative mechanics with
      position-dependent forces (separable Hamiltonian), use a symplectic method:
@@ -164,7 +173,9 @@ guide: |
      solver does. For a conservative system that is not separable, use the implicit midpoint
      rule. For higher fixed-step accuracy in a
      canonical nonseparable system, use fourth-order Gauss–Legendre.
-     For damping or forcing, choose a solver for that ODE.
+     For general damping or forcing, choose a solver for that ODE. When a long
+     weakly damped Hamiltonian run must retain its geometry, use a conformal
+     symplectic or splitting method.
   2. **Is the problem stiff?** If fast components decay, use an implicit, L-stable method
      (backward Euler for rough accuracy). For second-order
      accuracy on a fixed grid, use BDF2 after a backward Euler startup.
@@ -224,7 +235,8 @@ not_covered:
     exclusive: true
   - problem: Long runs of weakly damped mechanical systems where the structure should be kept
     instead: Conformal symplectic or splitting methods for damped Hamiltonian systems
-    when: [ { structure: [dissipative-or-driven], long_time: ["yes"] } ]
+    when: [ { structure: [dissipative-or-driven], long_time: ["yes"], damped_geometry: ["yes"] } ]
+    exclusive: true
   - problem: Larger steps for molecular dynamics with fast and slow forces
     instead: Multiple time stepping (RESPA), constraining bonds to hydrogen, or hydrogen mass repartitioning
   - problem: Close encounters and highly eccentric orbits with a fixed step

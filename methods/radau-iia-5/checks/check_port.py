@@ -96,10 +96,27 @@ def stiff_initial_layer(solve):
                 f"error at t=0.05 {late_error:.2e}; accepted/rejected {accepted}/{rejected}")
 
 
+def nonlinear_scaling(solve):
+    """The slow nonlinear state is scale/(1+t) in both sets of units."""
+    rtol = 1e-8
+    errors = []
+    for scale in (1.0, 1e-12):
+        def rhs(t, y):
+            return -y[0]*y[0]/scale, -1000*y[1]
+
+        def jac(t, y):
+            return (-2*y[0]/scale, 0), (0, -1000)
+
+        y, at, _, _ = solve(rhs, jac, 0, (scale, scale), 1, h0=1, rtol=rtol, atol=scale*1e-10)
+        dense_error = max(abs(at(t)[0]*(1+t)/scale-1) for t in (0.01, 0.125, 0.38, 0.625, 0.9))
+        errors.append(max(abs(2*y[0]/scale-1), dense_error))
+    return max(errors) < rtol, f"nonlinear slow-mode relative errors at scales 1 and 1e-12: {errors[0]:.2e}, {errors[1]:.2e}"
+
+
 def run_checks(step, solve=None, out=print):
     results = [*fixed_cases(step), convergence(step), stiff_limit(step)]
     if solve is not None:
-        results.extend((adaptive(solve), stiff_initial_layer(solve)))
+        results.extend((adaptive(solve), stiff_initial_layer(solve), nonlinear_scaling(solve)))
     for ok, detail in results:
         out(f"{'PASS' if ok else 'FAIL'} {detail}")
     return sum(not ok for ok, _ in results)

@@ -26,7 +26,9 @@ examples:
     fits: false
 sources:
   - {type: paper, role: origin, short: Yu et al., year: 2021, citation: "H. Yu, X. Tian, W. E and Q. Li. OnsagerNet: Learning stable and interpretable dynamics using a generalized Onsager principle. Phys. Rev. Fluids 6, 114402 (2021).", doi: 10.1103/PhysRevFluids.6.114402, arxiv: 2009.02327v3}
+  - {type: software, role: reference, short: Yu et al., year: 2021, citation: "OnsagerNet authors’ PyTorch implementation.", url: https://github.com/yuhj1998/OnsagerNet}
 evidence:
+  - {script: verify/check_architecture.py, checks: "Reproduces the 120- and 356-parameter benchmark architectures and checks transfer of weights between the code and paper energy conventions."}
   - {script: verify/check_spring.py, checks: "Recovers the spring coefficients from short pairs, measures blind energy and rollout errors, and reverses a skew sign to isolate the acceleration failure."}
   - {script: verify/check_cases.py, checks: "Regenerates the portable fixtures, checks the power identity and detects separate skew, forcing and potential-floor errors."}
 maintainers: [{name: hessian222, github: hessian222}]

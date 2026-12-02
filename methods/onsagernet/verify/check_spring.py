@@ -25,7 +25,7 @@ for x, _, _ in holdout:
     energies.append(energy**2)
 relative = math.sqrt(sum(energy_errors)/sum(energies))
 print(f"relative energy error (fixed kinetic scale, no post-fit alignment) {relative:.3e}")
-assert relative < 0.0063
+assert relative < 1e-5
 state = [0.6, -0.3]
 for _ in range(100):
     state = heun(rhs, state, 0.01)

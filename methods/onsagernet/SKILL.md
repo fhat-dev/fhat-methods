@@ -20,7 +20,7 @@ Fit an autonomous ODE to observed changes of state. Splitting its velocity into 
 | Observation or task | Better fit |
 | --- | --- |
 | Repeated increments have intrinsic stochastic spread | Fit an Itô diffusion, with a stochastic closure if extra coordinates are needed. |
-| Need a uniquely normalized stationary landscape or entropy production | Use a stationary diffusion model with identifiability assumptions, such as UIDD. |
+| Need a uniquely normalized stationary landscape or entropy production | With timed stochastic trajectories and a supported unique invariant density, use UIDD. Unordered snapshots alone leave the current undetermined. |
 | A known ODE only needs a trajectory | Use the time-integration category. |
 | The same state has different futures depending on earlier history | Add a measured or learned closure coordinate and validate at several lags. |
 
@@ -41,12 +41,14 @@ Use nonnegative α and β. The forced-system bounds in Theorem 1 use coercivity 
 
 ## 6. Applying it to your own code
 
-Keep the time unit with each pair. A normalized state changes the metric in which forces and energies are expressed. The same f can admit several choices of V, M and W. Fix a physical scale or document alignment before comparing learned and physical energy. For a larger model use autodiff and batched operations with the same axis conventions. `reference/onsager.py` accepts arbitrary state size and width, and `spring.py` shows how to train selected weights from observations. Record `onsagernet v0.1.0, Yu et al. 2021` with the port.
+Keep the time unit with each pair. A normalized state changes the metric in which forces and energies are expressed. The same f can admit several choices of V, M and W. Fix a physical scale or document alignment before comparing learned and physical energy. For a larger model use autodiff and batched operations with the same axis conventions. `reference/onsager.py` accepts arbitrary state size and width, and `spring.py` shows how to train selected weights from observations. Equation (10) uses half the squared lift. The authors’ PyTorch forward uses a whole squared lift and separate biases on both lift maps. To transfer those weights into the paper convention, combine the biases, multiply lift weights and combined bias by √2, and retain β. The architecture check reproduces 120 trainable parameters for the unforced 2D width-12 network and 356 for the forced 3D width-20 network. [Author implementation](https://github.com/yuhj1998/OnsagerNet/blob/main/Langevin/ode_net.py#L335)
+
+Record `onsagernet v0.1.0, Yu et al. 2021` with the port.
 
 ## 7. Verification
 
-1. Export the three functions specified in `checks/cases.json` from `port_adapter.py` in your working directory. Run `python /path/to/onsagernet/checks/check_port.py` and show the output. The fixtures exercise a nonlinear potential, matrix triangles, forcing and the multistage training loss.
-2. On new trajectories check signed velocities, energy rate and rollout error at several step sizes. The reference recovers the spring coefficients from exact short pairs with stiffness 4 and damping 3 in §IV.A. Its constrained lift fixes the kinetic scale. Figure 3 reports an aligned energy error of 0.0063 for the larger learned model. The example evaluates its own unaligned error against that scale.
+1. Export the three functions specified in `checks/cases.json` from `port_adapter.py` in your working directory. Run `python3 /path/to/onsagernet/checks/check_port.py` and show the output. The fixtures exercise a nonlinear potential, matrix triangles, forcing and the multistage training loss.
+2. On new trajectories check signed velocities, energy rate and rollout error at several step sizes. The reference recovers the spring coefficients from exact short pairs with stiffness 4 and damping 3 in §IV.A. Its constrained lift fixes the kinetic scale. The unaligned relative energy error is 7.1×10⁻⁷ on held-out states. Figure 3 reports 0.0063 after fitting a linear alignment to a larger learned model. The training setups and metrics differ.
 
 ## 8. Failure signatures
 
@@ -54,7 +56,7 @@ Growing unforced energy at the field level suggests a sign error or an indefinit
 
 ## 9. Files and commands
 
-From the method folder run `python examples/fit_spring.py`, `python verify/check_spring.py` and `python verify/check_cases.py`. `checks/make_cases.py` prints the portable fixtures. The three learned coefficients in the example control the linear and tanh parts of the potential and the friction factor.
+From the method folder run `python3 examples/fit_spring.py`, `python3 verify/check_spring.py` and `python3 verify/check_cases.py`. Run `python3 verify/check_architecture.py` for the published model sizes and the energy-scale conversion. `checks/make_cases.py` prints the portable fixtures. The three learned coefficients in the example control the linear and tanh parts of the potential and the friction factor.
 
 ## 10. Sources
 

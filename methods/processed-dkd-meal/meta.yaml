@@ -36,6 +36,8 @@ applicability:
         - "no"
       output:
         - fixed-grid
+    excludes:
+      ssp_property: [required, unchecked]
     # good_for beyond force_source and rhs_cost, so that a known trainable force puts this
     # method above Störmer–Verlet and Yoshida 4, which score on the same features:
     # long_time: every trained model gives a symplectic, symmetric map, and the paper's

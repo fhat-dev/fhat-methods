@@ -1,0 +1,66 @@
+schema_version: 3
+id: implicit-trapezoidal
+version: 0.1.0
+status: published
+level: full
+title: Average endpoint slopes for second-order implicit time steps
+summary: Implicit trapezoid is second order, reversible and A-stable. Underresolved fast decaying modes can ring.
+categories: [time-integration]
+tags: [ode, implicit, diffusion, fixed-step, a-stable]
+aliases: [implicit trapezoidal rule, Crank–Nicolson in time]
+attributes:
+  time-integration:
+    problem_class: general-ode
+    order: 2
+    symplectic: false
+    time_reversible: true
+    implicit: true
+    stability: A-stable
+    adaptive_step: false
+    dense_output: false
+    evals_per_step: null
+    evals_note: Cache the old endpoint slope and solve for the new state.
+applicability:
+  time-integration:
+    requires: {stiff: ["no"]}
+    excludes: {ssp_property: [required, unchecked], constraints: ["yes"], step_control: [tolerance], output: [arbitrary-times], purpose: [teaching-or-prototype], structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted]}
+    good_for: {structure: [dissipative-or-driven], accuracy: [moderate], step_control: [fixed]}
+examples:
+  - category: time-integration
+    problem: Advance an existing semi-discrete heat model on a fixed grid after smoothing the initial transient, with second-order temporal accuracy.
+    features: {structure: dissipative-or-driven, stiff: "no", accuracy: moderate, step_control: fixed, output: fixed-grid}
+    fits: true
+  - category: time-integration
+    problem: Step over unresolved fast decay on a fixed grid with second-order accuracy, while avoiding persistent ringing from the fast component.
+    features: {structure: general, stiff: decaying, accuracy: moderate, step_control: fixed, output: fixed-grid}
+    fits: false
+    use_instead: bdf2
+sources:
+  - type: paper
+    role: origin
+    short: Crank & Nicolson
+    year: 1947
+    citation: "J. Crank and P. Nicolson. A practical method for numerical evaluation of solutions of partial differential equations of the heat-conduction type. Proceedings of the Cambridge Philosophical Society 43 (1947), 50–67."
+    doi: 10.1017/S0305004100023197
+  - type: paper
+    role: reference
+    short: Crank & Nicolson
+    year: 1996
+    citation: "J. Crank and P. Nicolson. 1996 reprint of the 1947 paper. Advances in Computational Mathematics 6, 207–226."
+    doi: 10.1007/BF02127704
+  - type: paper
+    role: reference
+    short: Giles & Carter
+    year: 2006
+    citation: "M. B. Giles and R. Carter. Convergence analysis of Crank–Nicolson and Rannacher time-marching. Journal of Computational Finance 9 (2006), 89–112."
+    doi: 10.21314/jcf.2006.152
+evidence:
+  - script: verify/check_cases.py
+    checks: Tests regeneration, second order, fast-mode ringing and its startup fix, affine equivalence, nonlinear invariant and symplectic defects, and three broken ports.
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: [implicit-midpoint, backward-euler, bdf2, radau-iia-5]
+runtime:
+  language: Python 3.11+
+  dependencies: []

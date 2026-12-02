@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "method": "ssprk33",
+  "version": "0.1.0",
+  "interface": "step(f,t,y,h) returns y(t+h); h is nonnegative. t advances by h on each repetition.",
+  "problems": {
+    "forced": "f(t,[x,y])=[t-x*y,x-2*y+t^2].",
+    "manufactured": "f(t,[x])=[cos(t)+sin(t)-x].",
+    "burgers": "Periodic: f_i=(F(y_{i-1},y_i)-F(y_i,y_{i+1}))/dx. For a<=b the Burgers Godunov flux F(a,b) is zero if [a,b] includes zero, else min(a^2,b^2)/2. For a>b use max(a^2,b^2)/2."
+  },
+  "cases": [
+    {
+      "problem": "forced",
+      "t": 0.3,
+      "y": [
+        0.4,
+        -0.3
+      ],
+      "h": 0.2,
+      "steps": 4,
+      "expected": [
+        0.8886834553051806,
+        0.4903047404979712
+      ],
+      "tol": 3e-12
+    },
+    {
+      "problem": "manufactured",
+      "t": 0.1,
+      "y": [
+        0.5
+      ],
+      "h": 0.27,
+      "steps": 1,
+      "expected": [
+        0.6673098417086669
+      ],
+      "tol": 3e-12
+    },
+    {
+      "problem": "burgers",
+      "t": 0,
+      "y": [
+        0,
+        0,
+        1
+      ],
+      "h": 1,
+      "steps": 1,
+      "dx": 1,
+      "expected": [
+        0.3154296875,
+        0.025716145833333332,
+        0.6588541666666666
+      ],
+      "tol": 3e-12
+    },
+    {
+      "problem": "burgers",
+      "t": 0,
+      "y": [
+        0,
+        0,
+        1,
+        1,
+        0.3
+      ],
+      "h": 0.2,
+      "steps": 6,
+      "dx": 0.25,
+      "expected": [
+        0.5785788087800217,
+        0.3378552460848354,
+        0.3356181368383243,
+        0.46818265231611433,
+        0.5797651559807034
+      ],
+      "tol": 3e-12
+    }
+  ]
+}

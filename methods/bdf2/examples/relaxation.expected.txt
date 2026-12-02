@@ -1,0 +1,4 @@
+Slow decay after a fast transient at t=1
+BDF2 slow error: 9.739e-05
+Backward Euler slow error: 4.551e-03
+Fast component practically gone: True

@@ -1,0 +1,5 @@
+Unresolved scalar decay with h*lambda=-1000
+t=1: trapezoid -0.99601, damped startup +3.984e-06
+t=2: trapezoid +0.99203, damped startup -3.968e-06
+t=3: trapezoid -0.98807, damped startup +3.952e-06
+t=4: trapezoid +0.98413, damped startup -3.937e-06

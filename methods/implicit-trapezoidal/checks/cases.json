@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "method": "implicit-trapezoidal",
+  "version": "0.1.0",
+  "interface": "step(f,J,t,y,h) advances one signed step; repeat for the specified number of steps.",
+  "problems": {
+    "nonautonomous": "f(t,y)=[cos(t)+sin(t)-y[0]], J=[[-1]].",
+    "affine": "f=[-4*x+2*y+1,-x-3*y-2], J=[[-4,2],[-1,-3]].",
+    "rotation": "f=[-(1+x/2)*y,(1+x/2)*x], J=[[-y/2,-1-x/2],[1+x,0]].",
+    "fast": "f=[-1000*y[0]], J=[[-1000]]."
+  },
+  "cases": [
+    {
+      "problem": "nonautonomous",
+      "t": 0.4,
+      "y": [
+        0.1
+      ],
+      "h": 0.27,
+      "steps": 4,
+      "expected": [
+        0.8962695177755822
+      ],
+      "tol": 3e-12
+    },
+    {
+      "problem": "affine",
+      "t": 0,
+      "y": [
+        0.3,
+        -0.2
+      ],
+      "h": 0.45,
+      "steps": 2,
+      "expected": [
+        -0.06369701247433572,
+        -0.6575738259638386
+      ],
+      "tol": 3e-12
+    },
+    {
+      "problem": "rotation",
+      "t": 0,
+      "y": [
+        1,
+        0.2
+      ],
+      "h": 0.5,
+      "steps": 1,
+      "expected": [
+        0.6606832099334957,
+        0.7947335904693773
+      ],
+      "tol": 3e-12
+    },
+    {
+      "problem": "rotation",
+      "t": 0,
+      "y": [
+        0.8,
+        -0.1
+      ],
+      "h": -0.32,
+      "steps": 2,
+      "expected": [
+        0.46318166045344145,
+        -0.6652530922935048
+      ],
+      "tol": 3e-12
+    },
+    {
+      "problem": "fast",
+      "t": 0,
+      "y": [
+        1
+      ],
+      "h": 1,
+      "steps": 3,
+      "expected": [
+        -0.9880716970527451
+      ],
+      "tol": 3e-12
+    }
+  ]
+}

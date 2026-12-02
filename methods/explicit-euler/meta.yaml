@@ -36,6 +36,7 @@ categories: [ time-integration ]
 applicability:
   time-integration:
     excludes:
+      ssp_property: [required, unchecked]
       stiff:
         - decaying
         - oscillating

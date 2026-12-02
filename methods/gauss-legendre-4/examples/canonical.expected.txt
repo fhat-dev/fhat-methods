@@ -1,0 +1,2 @@
+Coupled oscillator at t=2: q=0.204264, p=-0.884170
+Exact endpoint discrepancy below 1e-5: True

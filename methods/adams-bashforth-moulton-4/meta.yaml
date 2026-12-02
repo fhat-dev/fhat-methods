@@ -1,0 +1,67 @@
+schema_version: 3
+id: adams-bashforth-moulton-4
+version: 0.1.0
+status: published
+level: full
+title: Fourth-order fixed steps with two new slopes
+summary: AB4 predicts and a fourth-order Adams–Moulton formula corrects once. Reuse slope history for smooth nonstiff equations.
+categories: [time-integration]
+tags: [ode, explicit, multistep, predictor-corrector, fixed-step]
+aliases: [ABM43, fourth-order Adams predictor–corrector]
+attributes:
+  time-integration:
+    problem_class: general-ode
+    order: 4
+    symplectic: false
+    time_reversible: false
+    implicit: false
+    stability: conditional
+    adaptive_step: false
+    dense_output: false
+    evals_per_step: 2
+    evals_note: Two new evaluations after three RK4 startup steps. The corrected endpoint slope enters history.
+applicability:
+  time-integration:
+    requires: {stiff: ["no"], rhs_cost: [expensive], structure: [general, dissipative-or-driven]}
+    excludes: {ssp_property: [required, unchecked], constraints: ["yes"], step_control: [tolerance], output: [arbitrary-times], purpose: [teaching-or-prototype]}
+    good_for: {accuracy: [moderate, high], rhs_cost: [expensive], step_control: [fixed]}
+examples:
+  - category: time-integration
+    problem: Advance a smooth forcing model over thousands of equal steps, where each evaluation recomputes an expensive deterministic closure.
+    features: {structure: dissipative-or-driven, stiff: "no", rhs_cost: expensive, accuracy: moderate, step_control: fixed, output: fixed-grid}
+    fits: true
+  - category: time-integration
+    problem: Resolve a stiff slow relaxation mode with steps selected to meet a tight output tolerance.
+    features: {structure: general, stiff: decaying, accuracy: high, step_control: tolerance}
+    fits: false
+    use_instead: radau-iia-5
+sources:
+  - type: book
+    role: reference
+    short: Hairer, Nørsett & Wanner
+    year: 1993
+    citation: "E. Hairer, S. P. Nørsett and G. Wanner. Solving Ordinary Differential Equations I: Nonstiff Problems, 2nd revised ed. Springer, 1993."
+    doi: 10.1007/978-3-540-78862-1
+  - type: software
+    role: reference
+    short: SciML
+    year: 2026
+    citation: "OrdinaryDiffEqAdamsBashforthMoulton v2.2.2, ABM43 step implementation."
+    url: https://github.com/SciML/OrdinaryDiffEq.jl/blob/52adf6e67b904555df070b4ae367839503cc5806/lib/OrdinaryDiffEqAdamsBashforthMoulton/src/adams_bashforth_moulton_perform_step.jl#L260-L353
+implementations:
+  - library: OrdinaryDiffEq.jl
+    language: Julia
+    api: "solve(prob, ABM43(); dt=h, adaptive=false)"
+    url: https://docs.sciml.ai/OrdinaryDiffEq/stable/explicit/AdamsBashforthMoulton/
+    match: variant
+    note: "Verified in v2.2.2. Same pairing after startup. The library corrects the third step's RK4 prediction with Adams–Moulton."
+evidence:
+  - script: verify/check_cases.py
+    checks: Verifies fixtures, fourth-order global convergence, the signed Milne estimate, slope cost including startup and four broken ports.
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: [rk4, dormand-prince-rk45, bdf2, radau-iia-5]
+runtime:
+  language: Python 3.11+
+  dependencies: []

@@ -169,7 +169,7 @@ uv run verify/check_cases.py
 
 ## 10. Sources
 
-- H. Jiang, Y. Guo, A. Zhu, Q. Li. Accelerating Dynamical Systems Simulation via Modified-Equation-Aware Learning. Preprint, 2026. Equation, lemma, proposition, section and table numbers in this file refer to this paper.
+- H. Jiang, Y. Guo, A. Zhu, Q. Li. Accelerating Dynamical Systems Simulation via Modified-Equation-Aware Learning. 2026. [arXiv:2612.01280v1](https://arxiv.org/abs/2612.01280v1). Equation, lemma, proposition, section and table numbers in this file refer to arXiv v1.
 - E. Hairer, C. Lubich, G. Wanner. *Geometric Numerical Integration*, 2nd ed. Springer, 2006. https://doi.org/10.1007/3-540-30666-8
 - E. Hairer, R. I. McLachlan, R. D. Skeel. On energy conservation of the simplified Takahashi–Imada method. *ESAIM: Mathematical Modelling and Numerical Analysis* 43(4) (2009) 631–644.
 - S. A. Chin. Quantum statistical calculations and symplectic corrector algorithms. *Physical Review E* 69 (2004) 046118.

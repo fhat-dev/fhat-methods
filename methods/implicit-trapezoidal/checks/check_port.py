@@ -5,7 +5,7 @@
 """Run from the directory containing port_adapter.py; see SKILL.md."""
 
 import json
-from math import cos, exp, isfinite, log2, sin
+from math import cos, exp, isfinite, log2, sin, sqrt
 from pathlib import Path
 import sys
 
@@ -66,8 +66,22 @@ def ringing(step):
     )
 
 
+def mixed_scale(step):
+    scale, passive = 1e-9, 1e5
+    f = lambda t, y: (-y[0]*y[0]/scale, 0)
+    jac = lambda t, y: ((-2*y[0]/scale, 0), (0, 0))
+    try:
+        active, constant = step(f, jac, 0, (scale, passive), 1)
+    except Exception as exc:
+        return False, f"mixed-scale solve: {type(exc).__name__}: {exc}"
+    # The normalized endpoint satisfies u = (1 - u*u)/2.
+    error = abs(active/scale - (sqrt(2)-1))
+    ok = error < 1e-12 and abs(constant-passive) <= 1e-10
+    return ok, f"mixed-scale active error in normalized units: {error:.2e}"
+
+
 def run_checks(step, out=print):
-    results = [*fixtures(step), convergence(step), ringing(step)]
+    results = [*fixtures(step), convergence(step), ringing(step), mixed_scale(step)]
     for ok, detail in results:
         out(f"{'PASS' if ok else 'FAIL'} {detail}")
     return sum(not ok for ok,_ in results)

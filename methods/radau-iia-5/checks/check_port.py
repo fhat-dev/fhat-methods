@@ -113,8 +113,27 @@ def nonlinear_scaling(solve):
     return max(errors) < rtol, f"nonlinear slow-mode relative errors at scales 1 and 1e-12: {errors[0]:.2e}, {errors[1]:.2e}"
 
 
+def mixed_scale(step):
+    f = lambda t, y: (-y[0]*y[0],)
+    jac = lambda t, y: ((-2*y[0],),)
+    scale, passive = 1e-9, 1e5
+    f_scaled = lambda t, y: (-y[0]*y[0]/scale, 0)
+    jac_scaled = lambda t, y: ((-2*y[0]/scale, 0), (0, 0))
+    try:
+        expected, expected_dense = step(f, jac, 0, (1,), 1)
+        actual, actual_dense = step(f_scaled, jac_scaled, 0, (scale, passive), 1)
+        samples = [(actual, expected)]
+        samples.extend((actual_dense(s), expected_dense(s)) for s in (0, 0.17, 0.5, 0.88, 1))
+    except Exception as exc:
+        return False, f"mixed-scale solve: {type(exc).__name__}: {exc}"
+    errors = [abs(active/scale-unit) for (active, _), (unit,) in samples]
+    constant_ok = all(abs(constant-passive) <= 1e-10 for (_, constant), _ in samples)
+    ok = all(error < 1e-12 for error in errors) and constant_ok
+    return ok, f"mixed-scale active endpoint and dense error in normalized units: {max(errors):.2e}"
+
+
 def run_checks(step, solve=None, out=print):
-    results = [*fixed_cases(step), convergence(step), stiff_limit(step)]
+    results = [*fixed_cases(step), convergence(step), stiff_limit(step), mixed_scale(step)]
     if solve is not None:
         results.extend((adaptive(solve), stiff_initial_layer(solve), nonlinear_scaling(solve)))
     for ok, detail in results:

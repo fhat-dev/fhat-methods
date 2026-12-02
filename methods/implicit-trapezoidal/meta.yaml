@@ -56,7 +56,7 @@ sources:
     doi: 10.21314/jcf.2006.152
 evidence:
   - script: verify/check_cases.py
-    checks: Tests regeneration, second order, fast-mode ringing and its startup fix, affine equivalence, nonlinear invariant and symplectic defects, and three broken ports.
+    checks: Tests regeneration, second order, fast-mode ringing and its startup fix, affine equivalence, nonlinear invariant and symplectic defects, mixed-scale endpoint solves, and three broken ports.
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore

@@ -51,7 +51,7 @@ implementations:
     note: Same Radau tableau and collocation polynomial. SciPy uses an embedded error estimator and a different stage solve and controller.
 evidence:
   - script: verify/check_cases.py
-    checks: Confirms fifth-order endpoints, damping, dense output through a stiff initial layer, adaptive rejection and accuracy under changes of scale. Catches three faulty ports.
+    checks: Confirms fifth-order endpoints, damping, dense output through a stiff initial layer, adaptive rejection, and accuracy under changes of scale for the standalone step and adaptive solve. Catches three faulty ports.
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore

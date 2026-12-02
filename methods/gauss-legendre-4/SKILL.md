@@ -43,7 +43,7 @@ The weights satisfy $b_i A_{ij}+b_j A_{ji}=b_i b_j$. This yields symplecticity i
 | Parameter | How to choose it |
 |---|---|
 | Signed fixed step $h$ | Choose it for phase and trajectory accuracy. Refine on a fixed time interval and check the observed order. A zero step returns the input. |
-| Newton controls | The reference allows 12 updates and requires the correction infinity norm to be at most `2e-14` times the largest of 1 and the old and updated stage infinity norms. Compare invariants after tightening the solve. A singular matrix, nonfinite values or an exhausted limit is a failed step. |
+| Newton controls | The reference allows 12 updates and bounds each stage correction component by `max(tol * scale, 4 * ulp(scale))`. For each component, `scale` is its largest absolute value in the step input, the old stage, and the updated stage. Here `ulp` is floating-point spacing and the default is `tol=2e-14`. Compare invariants after tightening the solve. A singular matrix, nonfinite values or an exhausted limit is a failed step. |
 
 ## 6. Applying it to your code
 
@@ -66,7 +66,7 @@ On your model compare fixed-time errors with `implicit-midpoint` on the same gri
 
 ## 9. Files and commands
 
-`reference/gauss_legendre_4.py` implements the fixed step. `uv run examples/canonical.py` compares with an exact solution obtained using shifted momentum. `uv run verify/check_cases.py` checks the port, long-time energy, comparison with midpoint, oscillatory stability, and three broken ports. `uv run checks/make_cases.py` prints the fixture JSON.
+`reference/gauss_legendre_4.py` implements the fixed step. `uv run examples/canonical.py` compares with an exact solution obtained using shifted momentum. `uv run verify/check_cases.py` checks the port including mixed-scale stages, long-time energy, comparison with midpoint, oscillatory stability, and three broken ports. `uv run checks/make_cases.py` prints the fixture JSON.
 
 ## 10. Sources
 

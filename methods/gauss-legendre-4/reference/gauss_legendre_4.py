@@ -4,7 +4,7 @@
 # ///
 """Two-stage Gauss–Legendre collocation with coupled Newton."""
 
-from math import fsum, isfinite, sqrt
+from math import fsum, isfinite, sqrt, ulp
 
 d = sqrt(3)/6
 C = (0.5-d, 0.5+d)
@@ -52,8 +52,11 @@ def _stages(fun, jac, t, y, h, c, a, tol, max_iter):
         updated = [tuple(stages[i][k]-delta[i*n+k] for k in range(n)) for i in range(m)]
         if not all(isfinite(x) for stage in updated for x in stage):
             raise RuntimeError("nonfinite Newton iterate")
-        scale = max(1.0, *(abs(x) for stage in stages + updated for x in stage))
-        if max(map(abs, delta)) <= tol*scale:
+        scales = (max(abs(start), abs(old), abs(new))
+                  for before, after in zip(stages, updated, strict=True)
+                  for start, old, new in zip(y, before, after, strict=True))
+        if all(abs(change) <= max(tol*scale, 4*ulp(scale))
+               for change, scale in zip(delta, scales, strict=True)):
             return updated
         stages = updated
     raise RuntimeError("stage Newton iteration did not converge")

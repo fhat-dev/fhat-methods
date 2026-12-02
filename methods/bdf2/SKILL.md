@@ -39,7 +39,7 @@ For $y'=\lambda y$ and $z=h\lambda$, the amplification roots satisfy $(3-2z)\rho
 | Parameter | How to choose it |
 |---|---|
 | Fixed nonzero step $h$ | Resolve the quantities of interest and compare at least two step refinements. The fixed-step coefficients depend on equal spacing. For changing steps use coefficients derived from the step ratio and a variable-step stability and error controller. |
-| Newton tolerance and limit | The reference defaults to `1e-13` times the maximum of 1 and the old and updated iterate infinity norms. The correction also uses the infinity norm. The reference allows 20 updates. Tighten the solve to check that time discretization dominates the error. |
+| Newton tolerance and limit | For each component, let `scale` be its largest absolute value in the step input, the old iterate, and the updated iterate. Require that component’s correction to be at most `max(tol * scale, 4 * ulp(scale))`, where `ulp` is floating-point spacing. The reference defaults to `tol=1e-13` and allows 20 updates. Tighten the solve to check that time discretization dominates the error. |
 
 ## 6. Applying it to your code
 
@@ -61,7 +61,7 @@ On your model check fixed-time errors under refinement, track the fast component
 
 ## 9. Files and commands
 
-`reference/bdf2.py` contains the starter, step and fixed-grid iterator. `uv run examples/relaxation.py` compares BDF2 and backward Euler. `uv run verify/check_cases.py` checks second order, stiff decay and four broken ports. `uv run checks/make_cases.py` prints the fixture JSON.
+`reference/bdf2.py` contains the starter, step and fixed-grid iterator. `uv run examples/relaxation.py` compares BDF2 and backward Euler. `uv run verify/check_cases.py` checks second order, stiff decay, startup and BDF2 steps on mixed-scale states, and four broken ports. `uv run checks/make_cases.py` prints the fixture JSON.
 
 ## 10. Sources
 

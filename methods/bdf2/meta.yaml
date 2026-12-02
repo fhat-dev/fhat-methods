@@ -50,7 +50,7 @@ sources:
     doi: 10.1007/978-3-642-05221-7
 evidence:
   - script: verify/check_cases.py
-    checks: Regenerates fixtures, tests order and very stiff decay against a backward Euler startup, compares global error with backward Euler and rejects four faults.
+    checks: Regenerates fixtures, tests order and very stiff decay against a backward Euler startup, compares global error with backward Euler, checks mixed-scale startup and BDF2 solves, and rejects four faults.
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore

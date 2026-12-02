@@ -101,8 +101,24 @@ def reversal(step):
     return gap < 2e-11, f"canonical forward/backward error {gap:.2e}"
 
 
+def mixed_scale(step):
+    f = lambda t, y: (-y[0]*y[0],)
+    jac = lambda t, y: ((-2*y[0],),)
+    scale, passive = 1e-9, 1e5
+    f_scaled = lambda t, y: (-y[0]*y[0]/scale, 0)
+    jac_scaled = lambda t, y: ((-2*y[0]/scale, 0), (0, 0))
+    try:
+        expected, = step(f, jac, 0, (1,), 1)
+        active, constant = step(f_scaled, jac_scaled, 0, (scale, passive), 1)
+    except Exception as exc:
+        return False, f"mixed-scale solve: {type(exc).__name__}: {exc}"
+    error = abs(active/scale-expected)
+    ok = error < 1e-12 and abs(constant-passive) <= 1e-10
+    return ok, f"mixed-scale active error in normalized units: {error:.2e}"
+
+
 def run_checks(step, out=print):
-    results = [*fixed_cases(step), convergence(step), quadratic(step), reversal(step)]
+    results = [*fixed_cases(step), convergence(step), quadratic(step), reversal(step), mixed_scale(step)]
     for ok, detail in results:
         out(f"{'PASS' if ok else 'FAIL'} {detail}")
     return sum(not ok for ok, _ in results)

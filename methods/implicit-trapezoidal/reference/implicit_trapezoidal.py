@@ -4,7 +4,7 @@
 # ///
 """Implicit trapezoid on the time variable of an ordinary differential equation."""
 
-from math import fsum, isfinite
+from math import fsum, isfinite, ulp
 
 
 def _solve(matrix, rhs):
@@ -26,7 +26,8 @@ def _solve(matrix, rhs):
 
 
 def _endpoint(fun, jac, time, base, coefficient, guess, tol, max_iter):
-    state = tuple(guess)
+    initial = tuple(guess)
+    state = initial
     if not state or not all(map(isfinite, (time, coefficient, tol, *base, *state))):
         raise ValueError("need a finite, nonempty problem")
     if coefficient == 0 or tol <= 0 or max_iter < 1:
@@ -44,7 +45,10 @@ def _endpoint(fun, jac, time, base, coefficient, guess, tol, max_iter):
         updated = tuple(y-d for y, d in zip(state, correction, strict=True))
         if not all(map(isfinite, updated)):
             raise RuntimeError("nonfinite Newton iterate")
-        if max(map(abs, correction)) <= tol*max(1.0, *map(abs, state), *map(abs, updated)):
+        scales = (max(abs(start), abs(old), abs(new))
+                  for start, old, new in zip(initial, state, updated, strict=True))
+        if all(abs(delta) <= max(tol*scale, 4*ulp(scale))
+               for delta, scale in zip(correction, scales, strict=True)):
             return updated
         state = updated
     raise RuntimeError("Newton correction did not converge")

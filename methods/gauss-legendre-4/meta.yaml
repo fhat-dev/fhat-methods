@@ -50,7 +50,7 @@ sources:
     doi: 10.1007/3-540-30666-8
 evidence:
   - script: verify/check_cases.py
-    checks: Regenerates fixtures and verifies order, invariants, reversibility, comparison with midpoint, bounded long-run energy, imaginary-axis stability and broken ports.
+    checks: Regenerates fixtures and verifies order, invariants, reversibility, comparison with midpoint, bounded long-run energy, imaginary-axis stability, and mixed-scale Newton solves. Catches broken ports.
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore

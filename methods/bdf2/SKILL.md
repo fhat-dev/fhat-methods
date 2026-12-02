@@ -66,4 +66,4 @@ On your model check fixed-time errors under refinement, track the fast component
 ## 10. Sources
 
 - Curtiss and Hirschfelder introduce stiff equations and derive implicit backward-difference formulas, including the two-step one, for a scalar model equation. [Curtiss and Hirschfelder (1952)](https://doi.org/10.1073/pnas.38.3.235)
-- Hairer and Wanner cover BDF and stiff multistep stability. [Solving Ordinary Differential Equations II (1996)](https://doi.org/10.1007/978-3-642-05221-7)
+- Hairer and Wanner give the BDF root locus curves and show that the two-step formula is A-stable (Sect. V.1). [Solving Ordinary Differential Equations II (1996)](https://doi.org/10.1007/978-3-642-05221-7)

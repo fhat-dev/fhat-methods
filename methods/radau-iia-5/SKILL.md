@@ -34,7 +34,11 @@ Put $s=\sqrt6$, $c=((4-s)/10,(4+s)/10,1)$ and use the rows of $A$ below. The wei
 
 Solve the stage-state equations $Y_i=y+h\sum_j a_{ij} f(t+c_jh,Y_j)$. Start all stage states at $y$. For the residual $r_i=Y_i-y-h\sum_j a_{ij} f(t+c_jh,Y_j)$, the Newton block $(i,j)$ is $\delta_{ij}I-h a_{ij}J_f(t+c_jh,Y_j)$. Solve for the stage corrections and subtract them. The standalone `step` bounds each stage correction component by `max(tol * scale, 4 * ulp(scale))`. For each component, `scale` is its largest absolute value in the step input, the old stage, and the updated stage. Here `ulp` is floating-point spacing and the default is `tol=2e-14`. The reference permits 12 updates and reports failure for a singular block matrix, nonfinite arithmetic or an exhausted iteration limit. Return $Y_3$ directly. Its equality with the Runge–Kutta output follows from $c_3=1$ and the last row of $A$ being $b$.
 
-For dense output at fractional time $\theta$, use the cubic Lagrange interpolant through the pairs $(0,y)$ and $(c_i,Y_i)$. Interior interpolation has its own error, which can exceed the endpoint error. For $z=h\lambda$ on the scalar linear equation, the amplification factor is $R(z)=(1+2z/5+z^2/20)/(1-3z/5+3z^2/20-z^3/60)$. It is bounded by one on the closed left half-plane and tends to zero far into that half-plane, giving L-stability.
+For dense output at fractional time $\theta$, use the cubic Lagrange interpolant through the pairs $(0,y)$ and $(c_i,Y_i)$. Interior interpolation has its own error, which can exceed the endpoint error. For $z=h\lambda$ on the scalar linear equation, the amplification factor is
+
+$$R(z)=\frac{1+2z/5+z^2/20}{1-3z/5+3z^2/20-z^3/60}.$$
+
+It is bounded by one on the closed left half-plane and tends to zero far into that half-plane, giving L-stability.
 
 ## 5. Adaptive steps and parameters
 

@@ -82,7 +82,11 @@ test('check rejects drafts and only_with, and old formats, pointing to the migra
     const cat = readFileSync(catPath, 'utf8');
     const anchor = 'solver does. ';
     assert.ok(cat.includes(anchor) && cat.includes('  - id: ode_family_reuse\n'));
-    writeFileSync(catPath, cat
+    const covIndex = cat.indexOf('\nnot_covered:');
+    const firstWhen = cat.indexOf('    when:', covIndex);
+    assert.ok(covIndex > 0 && firstWhen > covIndex);
+    const withCoverage = `${cat.slice(0, firstWhen)}    unless_with: [learned-rk]\n    only_with: [learned-rk]\n${cat.slice(firstWhen)}\noptional_methods: [learned-rk]\n`;
+    writeFileSync(catPath, withCoverage
       .replace('  - id: ode_family_reuse\n', '  - id: ode_family_reuse\n    only_with: [learned-rk]\n')
       .replace(anchor, `${anchor}<!-- only_with: learned-rk -->Text for learned RK only. <!-- /only_with -->`));
     const metaPath = join(tmp, 'methods/learned-rk/meta.yaml');
@@ -92,6 +96,9 @@ test('check rejects drafts and only_with, and old formats, pointing to the migra
       /categories\/time-integration\.yaml: feature "ode_family_reuse": only_with was removed in format 2: drafts live on their own branches/,
       /categories\/time-integration\.yaml: guide: <!-- only_with --> passages were removed in format 2: drafts live on their own branches/,
       /learned-rk: status: draft was removed in schema_version 3: drafts live on their own branches/,
+      /categories\/time-integration\.yaml: not_covered\[0\]: unless_with is not part of format 2: drafts live on their own branches/,
+      /categories\/time-integration\.yaml: not_covered\[0\]: only_with is not part of format 2: drafts live on their own branches/,
+      /categories\/time-integration\.yaml: optional_methods is not part of format 2: drafts live on their own branches/,
     ]) assert.ok(has(errors, re), `expected an error matching ${re}\n${errors.join('\n')}`);
     // Old formats are refused with the migration command.
     writeFileSync(catPath, cat.replace(/^format: 2$/m, 'format: 1'));

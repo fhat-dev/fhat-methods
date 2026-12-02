@@ -12,7 +12,8 @@
 3. Appendix A.5: with the step-specific potential the processed scheme keeps an h^4
    velocity term -73/5760, so it cannot be compensated to sixth order.
 4. Proposition A.3(i), Eq. (66): the DKD local-error combination is -h^3/12 M^-1 V'' M^-1 p.
-5. Force counts of Section 4.5, Figure 5 and Table 4, counted on the reference rollout.
+5. Force counts of Section 4.5, Figure 5 and Table 4, and the postprocessing share of Section 5.3,
+   counted on the reference rollout.
 """
 
 import math
@@ -177,6 +178,6 @@ for h_fs, out_fs, paper in ((2, 2, "504"), (2, 20, "144"), (0.5, 10, "484"), (1,
     n = count(h_fs, out_fs)
     verdict(n == int(paper.split()[-1]), f"h = {h_fs} fs, output every {out_fs} fs over 200 fs: {n} force evaluations (paper {paper})")
 post_share = count(2, 2) - round(200 / 2) - 4
-verdict(post_share == 400, f"at 2 fs with output every 2 fs, {post_share} of 504 evaluations are postprocessing (paper 400)")
+verdict(post_share == 400, f"at 2 fs with output every 2 fs, {post_share} of 504 evaluations are postprocessing (paper 400, Section 5.3)")
 
 sys.exit(1 if failures else 0)

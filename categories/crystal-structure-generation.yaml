@@ -1,6 +1,6 @@
 # The problem features an agent fills in before calling find_methods. Every feature
 # also accepts "unknown": fill it when the user's words and code do not settle it.
-format: 1
+format: 2
 id: crystal-structure-generation
 label: Crystal structure generation
 description: "Proposing new periodic crystal structures: generative models and structure search for bulk crystalline materials."

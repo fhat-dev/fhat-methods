@@ -1,6 +1,6 @@
 # The problem features an agent fills in before calling find_methods. Every feature
 # also accepts "unknown": fill it when the user's words and code do not settle it.
-format: 1
+format: 2
 id: time-integration
 label: Time integration
 description: "Advancing differential equations in time: from the simplest explicit step to structure-preserving and adaptive methods."
@@ -124,9 +124,7 @@ features:
       - { id: "no", label: "No", meaning: "Distances and speeds stay within a modest range." }
       - { id: "yes", label: "Yes", meaning: "Short phases with much faster motion than the rest of the run." }
 
-  # only_with: shown only when one of these methods is published (or in a draft build).
   - id: ode_family_reuse
-    only_with: [learned-rk]
     question: "Will you solve many ODEs from the same family?"
     values:
       - { id: "yes", label: "Yes, a reusable family", meaning: "Repeated solves from a shared distribution of right-hand sides and initial states at the intended step sizes." }

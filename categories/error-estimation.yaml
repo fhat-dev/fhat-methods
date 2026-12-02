@@ -1,4 +1,4 @@
-format: 1
+format: 2
 id: error-estimation
 label: Error estimation
 description: Checking how accurate a computed result is, and improving it.

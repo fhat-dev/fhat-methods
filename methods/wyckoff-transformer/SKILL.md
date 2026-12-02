@@ -1,6 +1,6 @@
 ---
 name: wyckoff-transformer
-description: "Generate new candidate crystal structures that respect space-group symmetry with pretrained models, optionally restricted to given elements or biased toward thermodynamic stability; the package can then place the atoms and relax them into 3D structures with machine-learning potentials. Index entry for the external WyFormer project (Wyckoff Transformer, ICML 2025): fhat points to its official guides and has not verified it."
+description: "Generate symmetry-valid bulk crystal candidates for a given set of elements, or propose structures for a fixed chemical formula. WyFormer provides pretrained generation models, stability conditioning, and tools to place atoms and relax candidates into 3D structures. This index links to the official Wyckoff Transformer guides."
 ---
 
 # Wyckoff Transformer (WyFormer)
@@ -17,6 +17,7 @@ description: "Generate new candidate crystal structures that respect space-group
 
 - You want new candidate periodic crystals that are generated with explicit space-group symmetry ([paper](https://proceedings.mlr.press/v267/kazeev25a.html)).
 - You want candidates built from a given chemical system: a dedicated model generates genes that contain only the requested elements ([generation guide](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/generation.md)).
+- If the chemical formula is fixed, use `wyformer-csp`. Its decoder enforces the element counts and proposes candidate Wyckoff arrangements for that composition. [Fixed-composition guide](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/csp_mode.md)
 - You want candidates biased toward stability: an e_hull-conditioned model asks for genes near the convex hull, for a higher yield of new metastable structures ([README](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/README.md)).
 
 ## When not to use
@@ -27,6 +28,7 @@ _Only what the reviewed sources document is listed here._
 
 ## Key cautions
 
+- A formula match establishes stoichiometry. Identifying a ground-state structure also requires reconstructing, relaxing and comparing candidate polymorphs. [Fixed-composition guide](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/csp_mode.md)
 - About 61% of the e_hull-conditioned model's draws are formally valid at the documented guidance scale, so the README draws twice as many as it keeps ([README](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/README.md)).
 - `--chemical-system` asks for compounds that contain every listed element; run subsystems such as TiO2 separately ([README](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/README.md)).
 - The lowest predicted energies favour large cells, which are slow to relax; the README limits the cell size with `--max-atoms` ([README](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/README.md)).
@@ -38,6 +40,7 @@ _Only what the reviewed sources document is listed here._
 
 - [README](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/README.md): installation and the main generation commands. Start here.
 - [Generating and relaxing structures](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/generation.md): model sources, generation options, PyXtal placement and MLIP relaxation.
+- For a known formula, follow the [fixed-composition structure prediction guide](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/csp_mode.md).
 
 ## Sources
 

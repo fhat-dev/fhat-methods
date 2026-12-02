@@ -1,10 +1,10 @@
 schema_version: 3
 id: wyckoff-transformer
-version: 0.1.0
+version: 0.1.1
 status: published
 level: index
 title: "Generate new symmetric crystal structures with pretrained models"
-summary: "Transformer that generates crystals as a space group plus occupied Wyckoff positions; pretrained models, element and stability conditioning."
+summary: "Generate Wyckoff arrangements for a chemical system or a fixed formula. Reconstruct and relax candidates to obtain 3D structures."
 tags: [ crystal-generation, materials, generative-model, transformer, wyckoff-positions, space-group ]
 aliases: [ WyFormer ]
 categories: [ crystal-structure-generation ]
@@ -46,6 +46,9 @@ upstream:
     - title: Generating and relaxing structures
       url: https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/generation.md
       role: usage
+    - title: Structure prediction for a fixed composition
+      url: https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/csp_mode.md
+      role: usage
   author_reviewed: false
 maintainers:
   - name: Haotian Jiang
@@ -59,6 +62,7 @@ applicability:
     good_for:
       goal:
         - new-candidates
+        - structure-of-composition
       elements:
         - given-elements
       stability:
@@ -73,6 +77,10 @@ examples:
       goal: new-candidates
       elements: given-elements
       stability: "yes"
+    fits: true
+  - category: crystal-structure-generation
+    problem: Generate symmetry-valid candidate structures at the exact BaTiO3 formula so I can relax them and compare polymorph energies.
+    features: {target: bulk-crystal, goal: structure-of-composition, elements: given-elements, stability: "no", symmetry: "yes"}
     fits: true
   - category: crystal-structure-generation
     problem: Suggest adsorption geometries of CO on a Pt(111) surface slab.

@@ -28,7 +28,7 @@ attributes:
 
 # find_methods ranks by matched good_for conditions; equal scores follow default_order
 # (the preference of the guide below), then tie_break (smaller first; null last), then name.
-default_order: [stormer-verlet, yoshida4, implicit-midpoint, learned-rk, dormand-prince-rk45, backward-euler, rk4, explicit-midpoint, symplectic-euler, explicit-euler]
+default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, learned-rk, dormand-prince-rk45, backward-euler, rk4, explicit-midpoint, symplectic-euler, explicit-euler]
 tie_break: evals_per_step
 
 # Answer combinations that cannot occur together; find_methods rejects them.
@@ -125,6 +125,16 @@ features:
       - { id: "yes", label: "Yes", meaning: "Short phases with much faster motion than the rest of the run." }
 
   # only_with: shown only when one of these methods is published (or in a draft build).
+  - id: force_source
+    only_with: [ processed-dkd-meal ]
+    question: "Where do the forces come from?"
+    help: >-
+      Trainable means you fit, or are willing to fit, a model of the potential to force data
+      (for example a machine-learned potential trained on DFT forces). Methods that train the
+      model for the step size can then take larger steps at the same accuracy.
+    values:
+      - { id: given, label: "A given force law or existing force field", meaning: "A formula, an existing potential, or a quantum-chemistry call at every step." }
+      - { id: trainable, label: "A model you train from force data", meaning: "You fit a scalar potential to positions and forces, and can train it for the step size you will use." }
   - id: ode_family_reuse
     only_with: [learned-rk]
     question: "Will you solve many ODEs from the same family?"
@@ -144,7 +154,11 @@ guide: |
      position-dependent forces (separable Hamiltonian), use a symplectic method:
      Störmer–Verlet by default, Yoshida 4 when you need higher accuracy and forces are
      smooth. They keep energy errors bounded over very long runs, which no general-purpose
-     solver does. For a conservative system that is not separable, use the implicit midpoint
+     solver does. <!-- only_with: processed-dkd-meal -->If you train the potential yourself (for example a machine-learned
+     potential fitted to DFT forces), forces are expensive and frames are saved every few
+     steps, processed-leapfrog MEAL trains it for the step size so that each step still costs
+     one force but the simulation is fourth order; it needs a fixed step and output on a
+     regular grid. <!-- /only_with -->For a conservative system that is not separable, use the implicit midpoint
      rule. Any damping or forcing removes this reason: use a general solver.
   2. **Is the problem stiff?** If fast components decay, use an implicit, L-stable method
      (backward Euler here). If fast components oscillate in a conservative system, the

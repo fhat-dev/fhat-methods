@@ -1,0 +1,176 @@
+schema_version: 2
+id: processed-dkd-meal
+version: 0.1.0
+status: draft
+level: full
+title: "Larger accurate time steps for molecular dynamics with a potential trained for the step"
+summary: "Train a potential on force labels for one step size; processed leapfrog then simulates it to fourth order at one force per step."
+tags: [ ode, hamiltonian, molecular-dynamics, machine-learned-potential, symplectic, leapfrog, modified-equation, backward-error-analysis ]
+aliases: [ MEAL, Modified-Equation-Aware Learning, processed leapfrog, processed drift-kick-drift, processed DKD, processed position Verlet ]
+attributes:
+  time-integration:
+    problem_class: separable-hamiltonian
+    order: 4
+    symplectic: true
+    time_reversible: false  # symmetric (Psi_{-h} = Psi_h^{-1}), but momentum-flip reversal is only approximate (~1e-9); see SKILL.md failure signatures
+    implicit: false
+    stability: conditional
+    adaptive_step: false
+    dense_output: false
+    evals_per_step: 1
+    evals_note: "One force evaluation per core step, plus four at the start (preprocessing) and four for each physical output (postprocessing): N + 4 + 4 ceil(N/k) for N steps with output every k steps. Order 4 holds for the potential trained for this step size; the paper's trained models measured about 3.6."
+applicability:
+  time-integration:
+    requires:
+      structure:
+        - separable-hamiltonian
+      force_source:
+        - trainable
+      step_control:
+        - fixed
+      constraints:
+        - "no"
+      close_approaches:
+        - "no"
+      stiff:
+        - "no"
+      output:
+        - fixed-grid
+    # good_for beyond force_source and rhs_cost, so that a known trainable force puts this
+    # method above Störmer–Verlet and Yoshida 4, which score on the same features:
+    # long_time: every trained model gives a symplectic, symmetric map, and the paper's
+    #   2 fs runs kept more trajectories intact over 200 ps than classical leapfrog.
+    # stiff "no": like the other leapfrog-based methods, it resolves the fastest motion.
+    # accuracy "moderate" only: tight tolerances are limited by the training residual
+    #   (measured order about 3.6, an error floor against DFT below 1 fs).
+    good_for:
+      force_source:
+        - trainable
+      rhs_cost:
+        - expensive
+      long_time:
+        - "yes"
+      stiff:
+        - "no"
+      accuracy:
+        - moderate
+examples:
+  - category: time-integration
+    problem: I am fitting a neural-network potential to DFT forces for small organic molecules and then running NVE dynamics at 300-500 K; each force call is the bottleneck and I only save a frame every 10 fs.
+    features:
+      structure: separable-hamiltonian
+      force_source: trainable
+      rhs_cost: expensive
+      step_control: fixed
+      output: fixed-grid
+      stiff: "no"
+      constraints: "no"
+      close_approaches: "no"
+      long_time: "yes"
+      accuracy: moderate
+      purpose: production
+    fits: true
+  - category: time-integration
+    problem: We distil a big foundation-model potential into a small student network for one molecule and want the student's trajectories to stay close to the teacher's with fewer force calls; output every 20 fs is enough.
+    features:
+      structure: separable-hamiltonian
+      force_source: trainable
+      rhs_cost: expensive
+      step_control: fixed
+      output: fixed-grid
+      stiff: "no"
+      constraints: "no"
+      close_approaches: "no"
+      accuracy: high
+    fits: true
+  - category: time-integration
+    problem: A coarse-grained bead model whose pair potential I learn from force matching; I need a fixed-step integrator for long equilibrium runs and only look at the final configurations.
+    features:
+      structure: separable-hamiltonian
+      force_source: trainable
+      rhs_cost: expensive
+      step_control: fixed
+      output: fixed-grid
+      long_time: "yes"
+    fits: true
+  - category: time-integration
+    problem: Molecular dynamics of liquid argon with the standard Lennard-Jones parameters; nothing is fitted, I just need a good integrator.
+    features:
+      structure: separable-hamiltonian
+      force_source: given
+      rhs_cost: cheap
+      step_control: fixed
+      output: fixed-grid
+      stiff: "no"
+      constraints: "no"
+      long_time: "yes"
+    fits: false
+    use_instead: stormer-verlet
+  - category: time-integration
+    problem: Planetary system integration for a million years with the exact Newtonian gravity law, very tight energy error per orbit, fixed step.
+    features:
+      structure: separable-hamiltonian
+      force_source: given
+      step_control: fixed
+      output: fixed-grid
+      long_time: "yes"
+      accuracy: high
+      stiff: "no"
+    fits: false
+    use_instead: yoshida4
+  - category: time-integration
+    problem: My learned water potential is used in a Langevin thermostat run at 300 K with SHAKE on the O-H bonds.
+    features:
+      structure: stochastic-or-thermostatted
+      force_source: trainable
+      constraints: "yes"
+    fits: false
+  - category: time-integration
+    problem: I trained a force field on DFT data but must compare against experimental spectra sampled at irregular times, so I want the solver to pick the step and give output at those times.
+    features:
+      structure: separable-hamiltonian
+      force_source: trainable
+      step_control: tolerance
+      output: arbitrary-times
+      long_time: "no"
+    fits: false
+    use_instead: dormand-prince-rk45
+sources:
+  # TODO: add the arXiv identifier (arxiv: NNNN.NNNNN) once it has been assigned.
+  - type: preprint
+    role: origin
+    short: "Jiang et al."
+    year: 2026
+    citation: "H. Jiang, Y. Guo, A. Zhu, Q. Li. Accelerating Dynamical Systems Simulation via Modified-Equation-Aware Learning. Preprint (2026)."
+  - type: book
+    role: reference
+    short: "Hairer et al."
+    year: 2006
+    citation: "E. Hairer, C. Lubich, G. Wanner. Geometric Numerical Integration, 2nd ed. Springer, 2006."
+    doi: 10.1007/3-540-30666-8
+  - type: paper
+    role: reference
+    short: "Hairer et al."
+    year: 2009
+    citation: "E. Hairer, R. I. McLachlan, R. D. Skeel. On energy conservation of the simplified Takahashi–Imada method. ESAIM: Mathematical Modelling and Numerical Analysis 43(4) (2009) 631–644."
+  - type: paper
+    role: reference
+    short: "Chin"
+    year: 2004
+    citation: "S. A. Chin. Quantum statistical calculations and symplectic corrector algorithms. Physical Review E 69 (2004) 046118."
+evidence:
+  - script: verify/check_method.py
+    checks: Processed leapfrog with the step-specific potential converges at order 4 while classical leapfrog, a checkpoint trained for 2h and unpostprocessed output stay at order 2; the step is symplectic and symmetric; processors invert each other; output stride does not change the trajectory; gradient-evaluation count and loss sign.
+  - script: verify/check_paper.py
+    checks: Reproduces the paper's Table 7 (all 16 errors to three significant digits and the order-4 slopes), the h^2 coefficients of Lemmas 4.1 and 4.3 and Remark A.4, the force counts of Section 4.5, Figure 5 and Table 4, and the h^4 velocity term that rules out sixth order (Appendix A.5).
+  - script: verify/check_cases.py
+    checks: checks/cases.json matches the reference implementation; the reference and an independent correct port pass checks/check_port.py; nine typical porting mistakes are each caught by the fixed cases.
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: [ stormer-verlet, yoshida4 ]
+supersedes: null
+runtime:
+  language: Python 3.11+
+  dependencies: []
+categories: [ time-integration ]

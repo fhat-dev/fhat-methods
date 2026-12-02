@@ -94,7 +94,7 @@ test('when nothing favours any candidate, the guide\'s default order decides and
 });
 
 test('confidence is clear when one candidate wins on conditions', () => {
-  assert.equal(selectMethods(ti, methods, { structure: 'general', stiff: 'decaying' }).confidence, 'clear');
+  assert.equal(selectMethods(ti, methods, { structure: 'general', stiff: 'decaying', accuracy: 'low' }).confidence, 'clear');
 });
 
 test('stochastic dynamics are outside the library: no candidates, alternative given', () => {
@@ -108,6 +108,27 @@ test('the published-only catalog retains its stiff accuracy fallback', () => {
   const r = selectMethods(ti, published, { structure: 'general', stiff: 'decaying', accuracy: 'high' });
   assert.ok(r.outside_library.some((n) => /BDF/.test(n.instead)));
   assert.equal(r.candidates[0].id, 'backward-euler');
+});
+
+test('high-accuracy stiff guidance agrees with the leading recommendation', () => {
+  const form = { structure: 'general', stiff: 'decaying', accuracy: 'high' };
+  const tight = selectMethods(ti, methods, form);
+  assert.equal(tight.candidates[0].id, 'radau-iia-5');
+  assert.deepEqual(tight.outside_library, []);
+
+  const fixed = selectMethods(ti, methods, { ...form, step_control: 'fixed', output: 'fixed-grid' });
+  assert.equal(fixed.candidates[0].id, 'bdf2');
+  assert.deepEqual(fixed.outside_library, []);
+
+  const radau = methods.find((m) => m.id === 'radau-iia-5');
+  const lowerRank = {
+    ...radau,
+    applicability: { [ti.id]: { ...radau.applicability[ti.id], good_for: { step_control: ['tolerance'] } } },
+  };
+  const fallback = selectMethods(ti, [...methods.filter(({ id }) => id !== radau.id), lowerRank], form);
+  assert.equal(fallback.candidates[0].id, 'backward-euler');
+  assert.ok(fallback.candidates.some(({ id }) => id === radau.id) || fallback.others.some(({ id }) => id === radau.id));
+  assert.ok(fallback.outside_library.some((n) => /BDF/.test(n.instead)));
 });
 
 test('incompatible answers are rejected, and never offered as decisive outcomes', () => {
@@ -210,16 +231,42 @@ test('force_source: a trainable potential puts processed-leapfrog MEAL first; a 
   assert.ok(unknown.decisive_unknowns.some((d) => d.feature === 'force_source'));
 });
 
-test('SSPRK is selected when the forward Euler property and step bound are known', () => {
-  const form = { structure: 'general', stiff: 'no', accuracy: 'moderate', step_control: 'fixed' };
+test('SSP requirements constrain eligibility even with competing cost or reuse signals', () => {
+  const form = {
+    structure: 'general', stiff: 'no', accuracy: 'moderate', step_control: 'fixed',
+    output: 'fixed-grid', constraints: 'no', rhs_cost: 'expensive',
+    ...(ti.features.some(({ id }) => id === 'ode_family_reuse') ? { ode_family_reuse: 'yes' } : {}),
+  };
   const unknown = selectMethods(ti, methods, form);
   assert.ok(unknown.decisive_unknowns.some((f) => f.feature === 'ssp_property'
     && f.outcomes.some(({ value, top }) => value === 'required' && top === 'ssprk33')));
 
   const required = selectMethods(ti, methods, { ...form, ssp_property: 'required' });
-  assert.equal(required.candidates[0].id, 'ssprk33');
-  for (const ssp_property of ['unchecked', 'unneeded']) {
-    const result = selectMethods(ti, methods, { ...form, ssp_property });
-    assert.ok(result.excluded.some((m) => m.id === 'ssprk33'));
-  }
+  assert.deepEqual(ids(required), ['ssprk33']);
+  assert.deepEqual(required.others, []);
+  assert.deepEqual(required.outside_library, []);
+  assert.ok(required.excluded.find((m) => m.id === 'rk4').because
+    .some((reason) => reason.features?.ssp_property === 'required'));
+
+  const unchecked = selectMethods(ti, methods, { ...form, ssp_property: 'unchecked' });
+  assert.equal(unchecked.none_fit, true);
+  assert.ok(unchecked.outside_library.some((n) => /forward Euler bound/.test(n.instead)));
+  assert.equal(unchecked.relaxations[0].top, 'ssprk33');
+  assert.equal(unchecked.relaxations[0].to, 'required');
+
+  const adaptive = selectMethods(ti, methods, { ...form, step_control: 'tolerance', ssp_property: 'required' });
+  assert.equal(adaptive.none_fit, true);
+  assert.ok(adaptive.outside_library.some((n) => /forward Euler bound/.test(n.instead)));
+  assert.equal(adaptive.relaxations[0].top, 'ssprk33');
+  assert.equal(adaptive.relaxations[0].feature, 'step_control');
+
+  const unneeded = selectMethods(ti, methods, { ...form, ssp_property: 'unneeded' });
+  assert.ok(unneeded.excluded.some((m) => m.id === 'ssprk33'));
+  assert.equal(unneeded.none_fit, false);
+
+  const published = methods.filter((m) => m.status === 'published');
+  const publishedForm = { ...form, ssp_property: 'required' };
+  const withoutDraft = selectMethods(ti, published, publishedForm);
+  assert.equal(withoutDraft.none_fit, false);
+  assert.deepEqual(withoutDraft.outside_library, []);
 });

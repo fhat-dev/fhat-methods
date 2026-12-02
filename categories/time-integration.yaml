@@ -197,6 +197,12 @@ guide: |
 
 
 not_covered:
+  - problem: Time stepping must keep total variation from increasing, preserve positivity, or stay in the current global range
+    instead: Establish the forward Euler bound for the chosen spatial operator and use a fixed step within it. If another requirement prevents that, use a time integrator that verifies both requirements for your problem.
+    when: [ { ssp_property: [required, unchecked] } ]
+    only_with: [ssprk33]
+    unless_with: [ssprk33]
+    exclusive: true
   - problem: Holonomic constraints, such as fixed bond lengths or rigid molecules
     instead: Constrained integrators such as RATTLE, SHAKE or SETTLE
     when: [ { constraints: ["yes"] } ]
@@ -209,7 +215,7 @@ not_covered:
   - problem: Stiff problems that need high accuracy or adaptive steps
     instead: BDF or Radau IIA methods, for example in SUNDIALS CVODE or SciPy solve_ivp
     when: [ { stiff: [decaying, oscillating], accuracy: [high] }, { stiff: [decaying, oscillating], step_control: [tolerance] } ]
-    unless_with: [radau-iia-5]
+    unless_with: [bdf2, radau-iia-5]
   - problem: Bounded energy over a long run of a conservative system, together with output at arbitrary times
     instead: A symplectic method at a fixed step with interpolation between steps, or a step chosen so that the output times fall on the step grid
     when: [ { structure: [separable-hamiltonian, nonseparable-hamiltonian], long_time: ["yes"], output: [arbitrary-times] } ]

@@ -67,7 +67,7 @@ test('check catches an example that contradicts the method\'s applicability', as
   }
 });
 
-test('check validates only_with on category features and guide text', async () => {
+test('check validates only_with on category features, guide text and coverage', async () => {
   const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -87,11 +87,13 @@ test('check validates only_with on category features and guide text', async () =
     const catPath = join(tmp, 'categories/time-integration.yaml');
     writeFileSync(catPath, readFileSync(catPath, 'utf8')
       .replace('only_with: [ processed-dkd-meal ]', 'only_with: [ processed-dkd-meal, no-such-method ]')
+      .replace('    only_with: [ssprk33]\n    unless_with: [ssprk33]', '    unless_with: [ssprk33]')
       .replaceAll('<!-- /only_with -->', ''));
     const { errors } = checkMethods(tmp);
     assert.ok(errors.some((e) => /rk4: uses feature "force_source", which is only_with processed-dkd-meal/.test(e)), errors.join('\n'));
     assert.ok(errors.some((e) => /feature "force_source" only_with lists "no-such-method"/.test(e)), errors.join('\n'));
     assert.ok(errors.some((e) => /only_with markers must come in pairs/.test(e)), errors.join('\n'));
+    assert.ok(errors.some((e) => /feature "ssp_property".*unguarded not_covered/.test(e)), errors.join('\n'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

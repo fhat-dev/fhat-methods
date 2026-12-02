@@ -24,7 +24,7 @@ applicability:
   time-integration:
     requires: {stiff: [decaying, oscillating]}
     excludes: {constraints: ["yes"], structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted]}
-    good_for: {accuracy: [high], step_control: [tolerance], output: [arbitrary-times]}
+    good_for: {stiff: [decaying, oscillating], accuracy: [high], step_control: [tolerance], output: [arbitrary-times]}
 examples:
   - category: time-integration
     problem: Follow a stiff cooling model with two widely separated decay rates and evaluate it at irregular sensor observation times.
@@ -51,7 +51,7 @@ implementations:
     note: Same Radau tableau and collocation polynomial. SciPy uses an embedded error estimator and a different stage solve and controller.
 evidence:
   - script: verify/check_cases.py
-    checks: Confirms fifth-order endpoints, stiff damping, exact cubic interpolation, adaptive off-grid accuracy and rejection, and catches three faulty ports.
+    checks: Confirms fifth-order endpoints, damping, dense output including an unresolved initial layer, adaptive rejection, and catches three faulty ports.
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore

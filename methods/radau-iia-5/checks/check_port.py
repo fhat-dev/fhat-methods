@@ -81,10 +81,25 @@ def adaptive(solve):
         f"accepted/rejected loose {loose[1:]}, tight {tight[1:]}")
 
 
+def stiff_initial_layer(solve):
+    """Small endpoint errors alone can accept a step with spurious interior values."""
+    rate = 1e6
+    f = lambda t, y: (-rate*y[0],)
+    J = lambda t, y: ((-rate,),)
+    rtol, atol = 1e-7, 1e-10
+    y, at, accepted, rejected = solve(f, J, 0, (1,), 1, h0=1, rtol=rtol, atol=atol)
+    early = (1e-8, 8e-8, 3e-7, 1e-6, 4e-6, 1e-5)
+    scaled = max(abs(at(t)[0]-exp(-rate*t))/(atol+rtol*exp(-rate*t)) for t in early)
+    late_error = abs(at(0.05)[0])
+    ok = rejected > 0 and scaled < 2 and late_error < atol and abs(y[0]) < atol
+    return ok, (f"stiff initial layer: early scaled error {scaled:.2e}; "
+                f"error at t=0.05 {late_error:.2e}; accepted/rejected {accepted}/{rejected}")
+
+
 def run_checks(step, solve=None, out=print):
     results = [*fixed_cases(step), convergence(step), stiff_limit(step)]
     if solve is not None:
-        results.append(adaptive(solve))
+        results.extend((adaptive(solve), stiff_initial_layer(solve)))
     for ok, detail in results:
         out(f"{'PASS' if ok else 'FAIL'} {detail}")
     return sum(not ok for ok, _ in results)

@@ -89,6 +89,22 @@ def step(fun, jac, t, y, h, *, tol=2e-14, max_iter=12):
     return stages[-1], dense
 
 
+def _dense_error(full, left, right, split, rtol, atol):
+    """Compare the trial cubics at the split and twice inside each half."""
+    samples = (
+        (split/3, left(1/3)),
+        (2*split/3, left(2/3)),
+        (split, left(1)),
+        (split + (1-split)/3, right(1/3)),
+        (split + 2*(1-split)/3, right(2/3)),
+    )
+    return max(
+        abs(a-b)/(atol+rtol*max(abs(a), abs(b)))
+        for theta, fine in samples
+        for a, b in zip(full(theta), fine, strict=True)
+    )
+
+
 def solve(fun, jac, t0, y0, t_end, *, h0, rtol=1e-7, atol=1e-10, max_trials=10000):
     """Integrate forward. Return (y_end, evaluate(time), accepted, rejected)."""
     if not all(map(isfinite, (t0, t_end, h0, rtol, atol))) or (
@@ -103,18 +119,21 @@ def solve(fun, jac, t0, y0, t_end, *, h0, rtol=1e-7, atol=1e-10, max_trials=1000
         if not t < middle < right:
             raise RuntimeError("step too small to advance")
         try:
-            full, _ = step(fun, jac, t, y, right-t)
+            full, dense_full = step(fun, jac, t, y, right-t)
             half, dense0 = step(fun, jac, t, y, middle-t)
             refined, dense1 = step(fun, jac, middle, half, right-middle)
         except RuntimeError:
             rejected += 1
             h = (right-t)/2
             continue
-        error = max(abs(a-b)/(31*(atol+rtol*max(abs(x), abs(a))))
-                    for x, a, b in zip(y, refined, full, strict=True))
-        factor = min(4, max(0.2, 0.9*error**(-1/6))) if error else 4
+        endpoint_error = max(abs(a-b)/(31*(atol+rtol*max(abs(x), abs(a))))
+                             for x, a, b in zip(y, refined, full, strict=True))
+        interior_error = _dense_error(dense_full, dense0, dense1, (middle-t)/(right-t), rtol, atol)
+        # The smooth local errors scale as h**6 at the endpoint and h**4 inside.
+        relative_step = max(endpoint_error**(1/6), interior_error**(1/4))
+        factor = min(4, max(0.2, 0.9/relative_step)) if relative_step else 4
         h = (right-t)*factor
-        if error > 1:
+        if relative_step > 1:
             rejected += 1
             continue
         ends.extend((middle, right))

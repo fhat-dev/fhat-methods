@@ -74,6 +74,7 @@ export function loadCategories(root = ROOT) {
     (c.incompatible ?? []).forEach((set, i) => checkSet(set, `incompatible[${i}]`));
     (c.not_covered ?? []).forEach((n, i) => {
       (n.when ?? []).forEach((set, j) => checkSet(set, `not_covered[${i}].when[${j}]`));
+      if (n.only_with !== undefined && !isIdList(n.only_with)) err(`not_covered[${i}]: only_with must be a list of distinct method ids`);
       if (n.unless_with !== undefined && !isIdList(n.unless_with)) err(`not_covered[${i}]: unless_with must be a list of distinct method ids`);
       if (n.unless_with && !(n.when ?? []).length) err(`not_covered[${i}]: unless_with needs when conditions`);
       if (n.exclusive !== undefined && typeof n.exclusive !== 'boolean') err(`not_covered[${i}].exclusive must be true or false`);
@@ -201,17 +202,21 @@ export function checkMethods(root = ROOT) {
   for (const [cid, c] of Object.entries(categories)) {
     // An explicitly optional id may be absent while catalog changes are staged.
     // If present, its metadata must still declare this category.
+    const optionalMethods = Array.isArray(c.optional_methods) ? c.optional_methods : [];
     const inCategory = (mid) => {
       const m = loaded.find((x) => x.id === mid);
-      return m ? (m.categories ?? []).includes(cid) : (c.optional_methods ?? []).includes(mid);
+      return m ? (m.categories ?? []).includes(cid) : optionalMethods.includes(mid);
     };
-    for (const mid of c.optional_methods ?? []) {
+    for (const mid of optionalMethods) {
       if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: optional_methods lists "${mid}", which is not in this category`);
     }
     for (const mid of c.default_order ?? []) {
       if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: default_order lists unknown method "${mid}" in this category`);
     }
     for (const n of c.not_covered ?? []) {
+      for (const mid of Array.isArray(n.only_with) ? n.only_with : []) {
+        if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: not_covered only_with lists "${mid}", which is not a method in this category`);
+      }
       for (const mid of Array.isArray(n.unless_with) ? n.unless_with : []) {
         if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: not_covered unless_with lists "${mid}", which is not a method in this category`);
       }
@@ -221,8 +226,10 @@ export function checkMethods(root = ROOT) {
     for (const mid of guideIds) if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: guide only_with lists "${mid}", which is not a method in this category`);
     for (const f of (c.features ?? []).filter((x) => Array.isArray(x.only_with))) {
       for (const mid of f.only_with) if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: feature "${f.id}" only_with lists "${mid}", which is not a method in this category`);
-      const sets = [...(c.incompatible ?? []), ...(c.not_covered ?? []).flatMap((n) => n.when ?? [])];
-      if (sets.some((s) => f.id in s)) errors.push(`categories/${cid}.yaml: feature "${f.id}" has only_with, so incompatible and not_covered must not use it`);
+      const unguarded = (c.not_covered ?? []).filter((n) => !isIdList(n.only_with)
+        || n.only_with.some((id) => !f.only_with.includes(id)));
+      const sets = [...(c.incompatible ?? []), ...unguarded.flatMap((n) => n.when ?? [])];
+      if (sets.some((s) => f.id in s)) errors.push(`categories/${cid}.yaml: feature "${f.id}" has only_with, so incompatible and unguarded not_covered must not use it`);
       for (const m of loaded.filter((x) => !f.only_with.includes(x.id))) {
         const a = m.applicability?.[cid] ?? {};
         const uses = ['requires', 'excludes', 'good_for'].some((k) => a[k] && f.id in a[k])

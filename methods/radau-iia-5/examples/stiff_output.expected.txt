@@ -1,6 +1,6 @@
 Stiff relaxation at irregular observation times
 Accepted more than one trial, rejected at least one: True
-t=0.003: slow mode 0.997004, absolute error < 1e-6: False
+t=0.003: slow mode 0.997004, absolute error < 1e-6: True
 t=0.019: slow mode 0.981179, absolute error < 1e-6: True
 t=0.130: slow mode 0.878095, absolute error < 1e-6: True
 t=0.510: slow mode 0.600496, absolute error < 1e-6: True

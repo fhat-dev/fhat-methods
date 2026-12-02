@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: >-
+  If you use this library, please cite it as below. If you use a specific method,
+  please also cite the sources listed in that method's meta.yaml.
+title: "fhat methods: research methods written as agent skills"
+type: software
+authors:
+  - given-names: Haotian
+    family-names: Jiang
+    affiliation: National University of Singapore
+  - name: fhat contributors
+repository-code: https://github.com/fhat-dev/fhat-methods
+url: https://fhat.dev
+license:
+  - MIT
+  - CC-BY-4.0
+keywords:
+  - agent skills
+  - numerical methods
+  - scientific computing
+  - machine learning

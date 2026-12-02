@@ -1,0 +1,33 @@
+schema_version: 3
+id: onsagernet
+version: 0.1.0
+status: published
+level: full
+title: Learn a deterministic evolution law with an energy balance
+summary: Fit a structured vector field to state pairs and verify its forcing, conservative motion and dissipation independently.
+categories: [learning-effective-dynamics]
+aliases: [OnsagerNet, deterministic OnsagerNet]
+tags: [dynamics-learning, ode, dissipation]
+attributes:
+  learning-effective-dynamics: {model: ode, outputs: [drift, potential]}
+applicability:
+  learning-effective-dynamics:
+    requires: {observations: [pairs], state: [vector], fluctuations: [deterministic]}
+    excludes: {goal: [stationary-physics]}
+    good_for: {goal: [prediction]}
+examples:
+  - category: learning-effective-dynamics
+    problem: Repeated displacement and velocity measurements of a relaxing cantilever agree across trials. Learn its vector field and check the energy flow.
+    features: {observations: pairs, state: vector, fluctuations: deterministic, goal: prediction}
+    fits: true
+  - category: learning-effective-dynamics
+    problem: Repeated trials at the same state show Brownian increments and we need the conditional spread.
+    features: {observations: pairs, state: vector, fluctuations: diffusion, goal: prediction}
+    fits: false
+sources:
+  - {type: paper, role: origin, short: Yu et al., year: 2021, citation: "H. Yu, X. Tian, W. E and Q. Li. OnsagerNet: Learning stable and interpretable dynamics using a generalized Onsager principle. Phys. Rev. Fluids 6, 114402 (2021).", doi: 10.1103/PhysRevFluids.6.114402, arxiv: 2009.02327v3}
+evidence:
+  - {script: verify/check_spring.py, checks: "Recovers the spring coefficients from short pairs, measures blind energy and rollout errors, and reverses a skew sign to isolate the acceleration failure."}
+  - {script: verify/check_cases.py, checks: "Regenerates the portable fixtures, checks the power identity and detects separate skew, forcing and potential-floor errors."}
+maintainers: [{name: hessian222, github: hessian222}]
+runtime: {language: Python 3.11+, dependencies: []}

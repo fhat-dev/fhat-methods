@@ -71,4 +71,4 @@ On your model compare fixed-time errors with `implicit-midpoint` on the same gri
 ## 10. Sources
 
 - Butcher analyzes implicit Runge–Kutta formulas based on Gaussian quadrature and notes that the two-stage case had been proposed by Hammer and Hollingsworth (1955). [Butcher (1964)](https://doi.org/10.1090/S0025-5718-1964-0159424-9)
-- Hairer, Lubich and Wanner discuss Gauss collocation, symmetry and quadratic invariants. [Geometric Numerical Integration (2006)](https://doi.org/10.1007/3-540-30666-8)
+- Hairer, Lubich and Wanner prove that the Gauss methods conserve quadratic invariants (Thm. IV.2.1), are symmetric (Thm. V.2.1) and are symplectic (Thm. VI.4.2). [Geometric Numerical Integration (2006)](https://doi.org/10.1007/3-540-30666-8)

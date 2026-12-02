@@ -74,4 +74,4 @@ On your model, compare tighter tolerances at identical output times and check th
 
 ## 10. Sources
 
-- Hairer and Wanner cover Radau IIA collocation, stability, and practical solver construction. [Solving Ordinary Differential Equations II (1996)](https://doi.org/10.1007/978-3-642-05221-7)
+- Hairer and Wanner give the tableau (Table IV.5.6), the stability function and its A- and L-stability (Table IV.3.1 and Sect. IV.3), and discuss implementation (Sect. IV.8). [Solving Ordinary Differential Equations II (1996)](https://doi.org/10.1007/978-3-642-05221-7)

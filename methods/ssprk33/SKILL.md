@@ -62,4 +62,4 @@ Check a problem with a front at the intended CFL, and measure the quantity requi
 
 ## 10. Sources
 
-- Shu and Osher give the three-stage time discretization, with its total-variation-diminishing property under the forward Euler step bound, in their journal paper on efficient essentially non-oscillatory (ENO) shock-capturing schemes. [Shu and Osher (1988)](https://doi.org/10.1016/0021-9991%2888%2990177-5)
+- Shu and Osher give the three-stage time discretization (eq. 2.18, CFL coefficient one), with its total-variation-diminishing property under the forward Euler step bound and its extension to convex functionals (Remark 2.1), in their journal paper on efficient essentially non-oscillatory (ENO) shock-capturing schemes. [Shu and Osher (1988)](https://doi.org/10.1016/0021-9991%2888%2990177-5)

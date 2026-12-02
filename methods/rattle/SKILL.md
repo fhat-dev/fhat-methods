@@ -67,4 +67,4 @@ On your problem, track $\lVert g(q)\rVert_\infty$ and $\lVert G(q)v\rVert_\infty
 ## 10. Sources
 
 - Andersen introduced the position and velocity corrections for the Verlet update. [Andersen (1983)](https://doi.org/10.1016/0021-9991%2883%2990014-1)
-- Leimkuhler and Skeel prove that the constrained map is symplectic. [Leimkuhler and Skeel (1994)](https://doi.org/10.1006/jcph.1994.1085)
+- Leimkuhler and Skeel prove that the converged constrained map is symplectic (Sect. 4) and state that it is time reversible. [Leimkuhler and Skeel (1994)](https://doi.org/10.1006/jcph.1994.1085)

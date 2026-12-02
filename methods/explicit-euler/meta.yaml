@@ -36,12 +36,14 @@ categories: [ time-integration ]
 applicability:
   time-integration:
     excludes:
+      ssp_property: [unchecked]
       stiff:
         - decaying
         - oscillating
       constraints:
         - "yes"
     good_for:
+      ssp_property: [required]
       purpose:
         - teaching-or-prototype
       stiff:

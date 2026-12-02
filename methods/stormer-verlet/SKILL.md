@@ -28,7 +28,7 @@ In technical terms: it is a second-order, explicit, symplectic and time-reversib
 | Non-separable Hamiltonian, e.g. position-dependent mass | `implicit-midpoint` (symplectic for any Hamiltonian) |
 | Adaptive step sizes or output at arbitrary times, over a short or moderate run | `dormand-prince-rk45` |
 | Output at arbitrary times over a long run where energy must stay bounded | Keep Verlet at a fixed step and interpolate between steps, or choose $h$ so that the output times fall on the step grid. Do not change $h$ from step to step: that destroys the long-time energy behaviour. |
-| Holonomic constraints (fixed bond lengths, rigid molecules) | A constrained variant such as RATTLE or SHAKE, or SETTLE for rigid water (not in this library) |
+| Holonomic constraints (fixed bond lengths, rigid molecules) | `rattle` for conservative position-dependent forces, SHAKE for position constraints, or SETTLE for rigid water. |
 
 ## 4. Algorithm
 

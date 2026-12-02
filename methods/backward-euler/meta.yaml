@@ -70,6 +70,7 @@ categories: [ time-integration ]
 applicability:
   time-integration:
     excludes:
+      ssp_property: [required, unchecked]
       step_control:
         - tolerance
       output:

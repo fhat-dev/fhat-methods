@@ -39,6 +39,7 @@ applicability:
       structure:
         - separable-hamiltonian
     excludes:
+      ssp_property: [required, unchecked]
       stiff:
         - decaying
         - oscillating

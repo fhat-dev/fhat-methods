@@ -1,7 +1,7 @@
-schema_version: 2
+schema_version: 3
 id: processed-dkd-meal
 version: 0.1.0
-status: draft
+status: published
 level: full
 title: "Larger accurate time steps for molecular dynamics with a potential trained for the step"
 summary: "Train a potential on force labels for one step size; processed leapfrog then simulates it to fourth order at one force per step."

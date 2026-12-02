@@ -2,14 +2,14 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Time reversibility, output independence and force-evaluation count."""
+"""Reversibility, the KDK–DKD boundary map, output independence and force counts."""
 
 import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "reference"))
-from stormer_verlet import integrate  # noqa: E402
+from stormer_verlet import drift, integrate, kick  # noqa: E402
 
 failures = []
 
@@ -44,6 +44,24 @@ for scheme in ("kdk", "dkd"):
     _, q, p = integrate(q, p, -h, n, mass, kepler_force, scheme=scheme)[-1]
     gap = max(abs(a - b) for a, b in zip(q + p, Q0 + P0))
     verdict(gap < 1e-10, f"{scheme.upper()}: forward then negative step returns to start within {gap:.1e}")
+
+def spring_force(q):
+    return (-q[0],)
+
+
+# Start in DKD coordinates. C^-1 undoes the drift before undoing the kick.
+q_dkd, p_dkd, spring_mass = (0.7,), (0.2,), (1.0,)
+for dt in (0.4, -0.4):
+    q_kdk = drift(q_dkd, p_dkd, -dt / 2, spring_mass)
+    p_kdk = kick(p_dkd, spring_force(q_kdk), -dt / 2)
+    kdk = integrate(q_kdk, p_kdk, dt, 8, spring_mass, spring_force, scheme="kdk")
+    dkd = integrate(q_dkd, p_dkd, dt, 8, spring_mass, spring_force, scheme="dkd")
+    gap = 0.0
+    for (_, q, p), (_, q_expected, p_expected) in zip(kdk, dkd, strict=True):
+        p = kick(p, spring_force(q), dt / 2)
+        q = drift(q, p, dt / 2, spring_mass)
+        gap = max(gap, abs(q[0] - q_expected[0]), abs(p[0] - p_expected[0]))
+    verdict(gap < 1e-14, f"KDK and DKD agree after the boundary map at h={dt:g} within {gap:.1e}")
 
 # Output frequency must not change the trajectory.
 a = integrate(Q0, P0, h, 1200, mass, kepler_force, every=1)

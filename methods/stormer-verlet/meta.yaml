@@ -1,6 +1,6 @@
 schema_version: 3
 id: stormer-verlet
-version: 0.1.5
+version: 0.1.6
 status: published
 level: full
 demo: true
@@ -68,7 +68,7 @@ evidence:
   - script: verify/check_energy.py
     checks: Energy error stays bounded over 10,000 oscillator periods and 1,000 Kepler orbits while a non-symplectic second-order method drifts; angular momentum is conserved to rounding.
   - script: verify/check_reversibility.py
-    checks: Momentum-flip and negative-step round trips return to the start within 1e-10; output frequency does not change the trajectory; one force evaluation per step.
+    checks: Verifies momentum-flip and negative-step round trips within 1e-10, the KDK–DKD boundary transformation at each saved step, output independence, and the force evaluation count.
   - script: verify/check_negative.py
     checks: A velocity-dependent force inside the kicks drops the method to first order, the failure documented in SKILL.md.
   - script: verify/check_cases.py

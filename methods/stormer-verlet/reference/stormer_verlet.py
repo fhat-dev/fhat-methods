@@ -1,6 +1,6 @@
 """Störmer–Verlet (leapfrog) for separable Hamiltonians H(q, p) = sum p_i^2 / (2 m_i) + V(q).
 
-stormer-verlet v0.1.5, Hairer, Lubich & Wanner, Geometric Numerical Integration (2006)
+stormer-verlet v0.1.6, Hairer, Lubich & Wanner, Geometric Numerical Integration (2006)
 
 Conventions
 - `force(q)` returns F(q) = -grad V(q). It must depend on position only.

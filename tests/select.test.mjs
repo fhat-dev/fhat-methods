@@ -148,7 +148,7 @@ test('incompatible answers are rejected, and never offered as decisive outcomes'
   assert.ok(!stiff || !stiff.outcomes.some((o) => o.value === 'decaying'));
 });
 
-test('excludes_when: RK4 is excluded only when a conservative system is also run for a long time', () => {
+test('RK4 remains eligible for ordinary short or nonconservative scenarios', () => {
   const long = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', accuracy: 'moderate', step_control: 'fixed', force_source: 'given' });
   const rk4 = long.excluded.find((e) => e.id === 'rk4');
   assert.ok(rk4 && rk4.because.some((b) => b.rule === 'excludes_when' && b.features.structure === 'separable-hamiltonian' && b.features.long_time === 'yes'));
@@ -158,6 +158,36 @@ test('excludes_when: RK4 is excluded only when a conservative system is also run
   assert.ok(![...short.excluded].some((e) => e.id === 'rk4'), 'short conservative runs keep RK4');
   const general = selectMethods(ti, methods, { structure: 'general', long_time: 'yes' });
   assert.ok(!general.excluded.some((e) => e.id === 'rk4'), 'long general runs keep RK4');
+});
+
+test('short high-accuracy canonical fixed steps prefer Gauss–Legendre', () => {
+  const form = {
+    structure: 'nonseparable-hamiltonian', stiff: 'no', accuracy: 'high', long_time: 'no',
+    step_control: 'fixed', output: 'fixed-grid', constraints: 'no', purpose: 'production',
+  };
+  const canonical = selectMethods(ti, methods, form);
+  assert.equal(canonical.candidates[0].id, 'gauss-legendre-4');
+  assert.equal(canonical.confidence, 'clear');
+  assert.ok(canonical.excluded.some((e) => e.id === 'rk4'
+    && e.because.some((b) => b.rule === 'excludes_when' && b.features.accuracy === 'high')));
+  assert.equal(selectMethods(ti, methods, { ...form, structure: 'general' }).candidates[0].id, 'rk4');
+  assert.ok(!selectMethods(ti, methods, { ...form, accuracy: 'moderate' }).excluded.some((e) => e.id === 'rk4'));
+});
+
+test('a damped-mechanics alternative requires a geometric preservation requirement', () => {
+  const form = {
+    structure: 'dissipative-or-driven', stiff: 'no', long_time: 'yes', step_control: 'fixed',
+    output: 'fixed-grid', constraints: 'no', ode_family_reuse: 'no', ssp_property: 'unneeded',
+  };
+  const forcing = selectMethods(ti, methods, { ...form, rhs_cost: 'expensive', accuracy: 'high' });
+  assert.ok(forcing.top_tier.includes('adams-bashforth-moulton-4'));
+  assert.deepEqual(forcing.outside_library, []);
+  const diffusion = selectMethods(ti, methods, { ...form, damped_geometry: 'no', rhs_cost: 'cheap', accuracy: 'moderate' });
+  assert.ok(diffusion.top_tier.includes('implicit-trapezoidal'));
+  assert.deepEqual(diffusion.outside_library, []);
+  const geometry = selectMethods(ti, methods, { ...form, damped_geometry: 'yes' });
+  assert.equal(geometry.none_fit, true);
+  assert.ok(geometry.outside_library.some(({ instead }) => /Conformal symplectic/.test(instead)));
 });
 
 test('ties are reported as a tier, and zero-score candidates are kept apart', () => {
@@ -266,11 +296,13 @@ test('SSP requirements constrain eligibility even with competing cost or reuse s
     && f.outcomes.some(({ value, top }) => value === 'required' && top === 'ssprk33')));
 
   const required = selectMethods(ti, methods, { ...form, ssp_property: 'required' });
-  assert.deepEqual(ids(required), ['ssprk33']);
+  assert.deepEqual(ids(required), ['ssprk33', 'explicit-euler']);
   assert.deepEqual(required.others, []);
   assert.deepEqual(required.outside_library, []);
   assert.ok(required.excluded.find((m) => m.id === 'rk4').because
     .some((reason) => reason.rule === 'excludes' && reason.feature === 'ssp_property'));
+  const firstOrder = selectMethods(ti, methods, { ...form, ssp_property: 'required', accuracy: 'low', purpose: 'teaching-or-prototype' });
+  assert.ok(firstOrder.top_tier.includes('explicit-euler'));
 
   const unchecked = selectMethods(ti, methods, { ...form, ssp_property: 'unchecked' });
   assert.equal(unchecked.none_fit, true);

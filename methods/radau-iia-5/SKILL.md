@@ -32,11 +32,13 @@ Put $s=\sqrt6$, $c=((4-s)/10,(4+s)/10,1)$ and use the rows of $A$ below. The wei
 [(16-s)/36,     (16+s)/36,       1/9]
 ```
 
-Solve the stage-state equations $Y_i=y+h\sum_j a_{ij} f(t+c_jh,Y_j)$. Start all stage states at $y$. For the residual $r_i=Y_i-y-h\sum_j a_{ij} f(t+c_jh,Y_j)$, the Newton block $(i,j)$ is $\delta_{ij}I-h a_{ij}J_f(t+c_jh,Y_j)$. Solve for the stage corrections and subtract them. The reference accepts when the infinity norm of the correction is at most `2e-14` times the largest of 1 and the old and new stage infinity norms. The reference permits 12 updates and reports failure for a singular block matrix, nonfinite arithmetic or an exhausted iteration limit. Return $Y_3$ directly. Its equality with the Runge–Kutta output follows from $c_3=1$ and the last row of $A$ being $b$.
+Solve the stage-state equations $Y_i=y+h\sum_j a_{ij} f(t+c_jh,Y_j)$. Start all stage states at $y$. For the residual $r_i=Y_i-y-h\sum_j a_{ij} f(t+c_jh,Y_j)$, the Newton block $(i,j)$ is $\delta_{ij}I-h a_{ij}J_f(t+c_jh,Y_j)$. Solve for the stage corrections and subtract them. The standalone `step` accepts when the infinity norm of the correction is at most `2e-14` times the largest of 1 and the old and new stage infinity norms. The reference permits 12 updates and reports failure for a singular block matrix, nonfinite arithmetic or an exhausted iteration limit. Return $Y_3$ directly. Its equality with the Runge–Kutta output follows from $c_3=1$ and the last row of $A$ being $b$.
 
 For dense output at fractional time $\theta$, use the cubic Lagrange interpolant through the pairs $(0,y)$ and $(c_i,Y_i)$. Interior interpolation has its own error, which can exceed the endpoint error. For $z=h\lambda$ on the scalar linear equation, the amplification factor is $R(z)=(1+2z/5+z^2/20)/(1-3z/5+3z^2/20-z^3/60)$. It is bounded by one on the closed left half-plane and tends to zero far into that half-plane, giving L-stability.
 
 ## 5. Adaptive steps and parameters
+
+For the full step and each half step, require every Newton correction component to fit within 1% of its error weight. Use `atol + rtol * magnitude`, where `magnitude` is the largest absolute value of that component in the substep input, the old stage and the updated stage. The correction limit has a roundoff floor of four floating-point spacings at that magnitude.
 
 The reference tests a full step against two half steps. At the endpoint, use $(Y_f-Y_r)/31$ to estimate the error of the refined result in the smooth asymptotic regime. Scale each component by `atol + rtol * max(abs(y), abs(Y_r))` and let $e_{\mathrm{end}}$ be the largest ratio.
 
@@ -50,7 +52,7 @@ Keep the stage ordering consistent when building the Jacobian blocks. For large 
 
 ## 7. Verification
 
-Create `port_adapter.py` with `step(fun, jac, t, y, h) -> (endpoint, dense)`. A signed $h$ is supported, and the callable `dense(theta)` takes a fraction from zero to one. You can also export `solve(fun, jac, t0, y0, t_end, *, h0, rtol, atol) -> (endpoint, evaluate, accepted, rejected)`. That optional checker expects `evaluate(time)` to use physical time and counts trials, with each accepted trial containing two half steps. It includes a stiff initial layer whose endpoint alone would pass an error test. Run `python <skill>/checks/check_port.py` from the adapter directory and show the output. Other languages can use the formulas in `checks/cases.json`.
+Create `port_adapter.py` with `step(fun, jac, t, y, h) -> (endpoint, dense)`. A signed $h$ is supported, and the callable `dense(theta)` takes a fraction from zero to one. You can also export `solve(fun, jac, t0, y0, t_end, *, h0, rtol, atol) -> (endpoint, evaluate, accepted, rejected)`. That optional checker expects `evaluate(time)` to use physical time and counts trials, with each accepted trial containing two half steps. It checks a stiff initial layer and a nonlinear component in two unit scales. Run `python <skill>/checks/check_port.py` from the adapter directory and show the output. Other languages can use the formulas in `checks/cases.json`.
 
 On your model, compare tighter tolerances at identical output times and check the resolved slow component and any transient you need. Inspect rejected steps and compare the endpoint and interior errors separately.
 
@@ -64,7 +66,7 @@ On your model, compare tighter tolerances at identical output times and check th
 
 ## 9. Files and commands
 
-`reference/radau_iia_5.py` provides a step and a forward adaptive solver. `uv run examples/stiff_output.py` shows irregular sampling. `uv run verify/check_cases.py` tests endpoints, dense output, damping, rejection and three incorrect ports. `uv run checks/make_cases.py` prints the fixture JSON.
+`reference/radau_iia_5.py` provides a step and a forward adaptive solver. `uv run examples/stiff_output.py` shows irregular sampling. `uv run verify/check_cases.py` tests endpoints, dense output, damping, rejection, state scaling and three incorrect ports. `uv run checks/make_cases.py` prints the fixture JSON.
 
 ## 10. Sources
 

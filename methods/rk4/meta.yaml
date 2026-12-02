@@ -92,6 +92,7 @@ applicability:
           - nonseparable-hamiltonian
         long_time:
           - "yes"
+      - { structure: [nonseparable-hamiltonian], accuracy: [high], step_control: [fixed] }
 examples:
   - category: time-integration
     problem: Compare a driven oscillator against a benchmark over a few periods on a validated fixed grid.

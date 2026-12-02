@@ -138,7 +138,7 @@ test('incompatible answers are rejected, and never offered as decisive outcomes'
 });
 
 test('excludes_when: RK4 is excluded only when a conservative system is also run for a long time', () => {
-  const long = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', accuracy: 'moderate', step_control: 'fixed', force_source: 'given' });
+  const long = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', accuracy: 'moderate', step_control: 'fixed' });
   const rk4 = long.excluded.find((e) => e.id === 'rk4');
   assert.ok(rk4 && rk4.because.some((b) => b.rule === 'excludes_when' && b.features.structure === 'separable-hamiltonian' && b.features.long_time === 'yes'));
   assert.equal(long.candidates[0].id, 'stormer-verlet');
@@ -217,15 +217,14 @@ test('spec fields render order and cost as labelled fields', async () => {
   assert.deepEqual(restFacts(ti, sv), ['Symplectic', 'Reversible', 'Explicit']);
 });
 
-test('force_source: a trainable potential puts processed-leapfrog MEAL first; a given force law excludes it', () => {
-  const form = { structure: 'separable-hamiltonian', rhs_cost: 'expensive', step_control: 'fixed', output: 'fixed-grid', stiff: 'no', long_time: 'yes', accuracy: 'moderate' };
-  const trained = selectMethods(ti, methods, { ...form, force_source: 'trainable' });
-  assert.equal(trained.candidates[0].id, 'processed-dkd-meal');
-  assert.equal(trained.confidence, 'clear');
-  const given = selectMethods(ti, methods, { ...form, force_source: 'given' });
-  assert.equal(given.candidates[0].id, 'stormer-verlet');
-  assert.ok(given.excluded.some((e) => e.id === 'processed-dkd-meal' && e.because.some((b) => b.feature === 'force_source')));
+test('ode_family_reuse: a reusable family puts learned RK first; a one-off solve excludes it; unknown asks', () => {
+  const form = { structure: 'general', stiff: 'no', step_control: 'fixed', output: 'fixed-grid', constraints: 'no', long_time: 'no', rhs_cost: 'expensive', accuracy: 'moderate' };
+  const reuse = selectMethods(ti, methods, { ...form, ode_family_reuse: 'yes' });
+  assert.equal(reuse.candidates[0].id, 'learned-rk');
+  assert.equal(reuse.confidence, 'clear');
+  const oneOff = selectMethods(ti, methods, { ...form, ode_family_reuse: 'no' });
+  assert.equal(oneOff.candidates[0].id, 'rk4');
+  assert.ok(oneOff.excluded.some((e) => e.id === 'learned-rk' && e.because.some((b) => b.feature === 'ode_family_reuse')));
   const unknown = selectMethods(ti, methods, form);
-  assert.equal(unknown.candidates[0].id, 'stormer-verlet');
-  assert.ok(unknown.decisive_unknowns.some((d) => d.feature === 'force_source'));
+  assert.ok(unknown.decisive_unknowns.some((d) => d.feature === 'ode_family_reuse'));
 });

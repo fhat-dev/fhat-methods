@@ -24,7 +24,9 @@ Takes the slope at the start of the step and follows it: $y_{n+1} = y_n + h\, f(
 | A little more accuracy for one extra evaluation per step | `explicit-midpoint` (second order) |
 | Third-order time accuracy with a verified forward Euler stability bound | `ssprk33` retains the same bound. |
 | You need accuracy at reasonable cost | `rk4` (fixed step) or `dormand-prince-rk45` (error control) |
-| Conservative mechanical system or long runs: energy grows steadily | `stormer-verlet` or `symplectic-euler` |
+| Long conservative run with a separable Hamiltonian | `stormer-verlet` or `symplectic-euler` |
+| Long conservative run with a nonseparable canonical Hamiltonian | `implicit-midpoint` |
+| Tolerance-driven steps or output between steps on a smooth nonstiff problem | `dormand-prince-rk45` |
 | Stiff problem: the step must be tiny to stay stable | `backward-euler` or `implicit-midpoint` |
 
 ## Key facts

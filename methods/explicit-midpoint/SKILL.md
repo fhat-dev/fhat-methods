@@ -19,7 +19,9 @@ Takes a half step with Euler to estimate the midpoint, then uses the slope there
 
 | Situation | Use instead |
 | --- | --- |
-| Long runs of a conservative mechanical system: energy grows | `stormer-verlet` (same order, one force evaluation per step, bounded energy error) |
+| Long conservative run with a separable Hamiltonian | `stormer-verlet` (second order, one force evaluation per step, bounded energy error) |
+| Long conservative run with a nonseparable canonical Hamiltonian | `implicit-midpoint` |
+| Tolerance-driven steps or output between steps on a smooth nonstiff problem | `dormand-prince-rk45` |
 | Higher accuracy | `rk4`, or `dormand-prince-rk45` with error control |
 | Stiff problem | `backward-euler` or `implicit-midpoint` |
 

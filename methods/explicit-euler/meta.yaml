@@ -1,6 +1,6 @@
 schema_version: 3
 id: explicit-euler
-version: 0.1.3
+version: 0.1.4
 status: published
 level: stub
 demo: true
@@ -42,6 +42,10 @@ applicability:
         - oscillating
       constraints:
         - "yes"
+      step_control: [tolerance]
+      output: [arbitrary-times]
+    excludes_when:
+      - {structure: [separable-hamiltonian, nonseparable-hamiltonian], long_time: ["yes"]}
     good_for:
       ssp_property: [required]
       purpose:
@@ -64,3 +68,24 @@ examples:
       stiff: decaying
     fits: false
     use_instead: backward-euler
+  - category: time-integration
+    problem: For a classroom model of cooling, have the solver choose steps to meet a local error tolerance and print the final temperature.
+    features: {structure: dissipative-or-driven, stiff: "no", long_time: "no", damped_geometry: "no",
+      step_control: tolerance, output: fixed-grid, accuracy: moderate, rhs_cost: cheap, constraints: "no",
+      close_approaches: "no", force_source: given, ode_family_reuse: "no", ssp_property: unneeded, purpose: teaching-or-prototype}
+    fits: false
+    use_instead: dormand-prince-rk45
+  - category: time-integration
+    problem: Compare a smooth population model with counts recorded at irregular times between my fixed integration steps.
+    features: {structure: general, stiff: "no", long_time: "no", damped_geometry: "no",
+      step_control: fixed, output: arbitrary-times, accuracy: moderate, rhs_cost: cheap, constraints: "no",
+      close_approaches: "no", force_source: given, ode_family_reuse: "no", ssp_property: unneeded, purpose: production}
+    fits: false
+    use_instead: dormand-prince-rk45
+  - category: time-integration
+    problem: Follow an isolated mass on a spring for ten thousand cycles on a fixed grid and keep its energy error bounded.
+    features: {structure: separable-hamiltonian, stiff: "no", long_time: "yes", damped_geometry: "no",
+      step_control: fixed, output: fixed-grid, accuracy: moderate, rhs_cost: cheap, constraints: "no",
+      close_approaches: "no", force_source: given, ode_family_reuse: "no", ssp_property: unneeded, purpose: production}
+    fits: false
+    use_instead: stormer-verlet

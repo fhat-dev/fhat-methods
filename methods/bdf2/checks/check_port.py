@@ -80,8 +80,27 @@ def damping(start, step):
     return ok, f"h*lambda=-1e5, root radius {rho:.3e}; y1..y5 " + ", ".join(f"{x:.2e}" for x in values)
 
 
+def mixed_scale(start, step):
+    scale, passive = 1e-9, 1e5
+    f = lambda t, y: (-y[0]*y[0]/scale, 0)
+    jac = lambda t, y: ((-2*y[0]/scale, 0), (0, 0))
+    initial = (scale, passive)
+    try:
+        starter_active, starter_passive = start(f, jac, 0, initial, 1)
+        next_active, next_passive = step(f, jac, 1, initial, (scale/2, passive), 1)
+    except Exception as exc:
+        return False, f"mixed-scale solve: {type(exc).__name__}: {exc}"
+    # Solve the backward Euler and BDF2 endpoint equations in units of scale.
+    starter_error = abs(starter_active/scale - (math.sqrt(5)-1)/2)
+    step_error = abs(next_active/scale - (math.sqrt(17)-3)/4)
+    ok = (starter_error < 1e-12 and step_error < 1e-12
+          and abs(starter_passive-passive) <= 1e-10 and abs(next_passive-passive) <= 1e-10)
+    return ok, (f"mixed-scale active errors in normalized units: "
+                f"startup {starter_error:.2e}, BDF2 {step_error:.2e}")
+
+
 def run_checks(start, step, out=print):
-    results = [*fixed_cases(start, step), convergence(start, step), damping(start, step)]
+    results = [*fixed_cases(start, step), convergence(start, step), damping(start, step), mixed_scale(start, step)]
     for ok, detail in results:
         out(f"{'PASS' if ok else 'FAIL'} {detail}")
     return sum(not ok for ok, _ in results)

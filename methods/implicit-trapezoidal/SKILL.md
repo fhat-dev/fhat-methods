@@ -34,7 +34,7 @@ Cache $f(t,y)$ during the solve. Form $a=y+\tfrac h2f(t,y)$ and solve $Y-a-\tfra
 
 ## 5. Parameters and stiff startup
 
-Use a signed fixed step and check second-order accuracy at a common physical time. The dense reference solves to an infinity-norm correction of `1e-13` times the largest of 1 and the two iterate infinity norms, with 20 updates. A singular matrix, nonfinite arithmetic or exhausted limit fails the step. A zero step returns the input.
+Use a signed fixed step and check second-order accuracy at a common physical time. The dense reference bounds each Newton correction by `max(tol * scale, 4 * ulp(scale))`. For each component, `scale` is its largest absolute value in the step input and the old and updated iterates, and `ulp` is floating-point spacing. The default is `tol=1e-13` with up to 20 updates. A singular matrix, nonfinite arithmetic or exhausted limit fails the step. A zero step returns the input.
 
 For scalar decay with $z=h\lambda$, the factor $(1+z/2)/(1-z/2)$ tends to $-1$ as $z$ tends to $-\infty$. Steps with $z<-2$ alternate in sign. At $z=-1000$, the mode begins $1,-0.996008,0.992032,\dots$. Replacing the first full step by two `backward-euler` half steps reduces the unresolved mode before resuming trapezoid on the original grid. A few `bdf2` steps initialized by backward Euler can also damp the mode before switching. If forcing or boundaries keep exciting fast modes, continue with an L-stable method or decrease the step so decay is resolved. A damped startup reduces the size of ringing and can still leave sign changes. If positivity is mandatory, verify it for the actual time method, operator and step.
 
@@ -58,7 +58,7 @@ On your system, compare at fixed physical times after halving $h$. Inspect peaks
 
 ## 9. Files and commands
 
-`reference/implicit_trapezoidal.py` solves a fixed step. `uv run examples/fast_decay.py` shows ringing and a damped startup. `uv run verify/check_cases.py` tests correct and broken ports, midpoint equivalence for an autonomous affine system, nonlinear invariant loss, and a canonical area defect. `uv run checks/make_cases.py` prints the fixture JSON.
+`reference/implicit_trapezoidal.py` solves a fixed step. `uv run examples/fast_decay.py` shows ringing and a damped startup. `uv run verify/check_cases.py` tests mixed-scale nonlinear solves, correct and broken ports, midpoint equivalence for an autonomous affine system, nonlinear invariant loss, and a canonical area defect. `uv run checks/make_cases.py` prints the fixture JSON.
 
 ## 10. Sources
 

@@ -33,22 +33,16 @@ def linear_solve(matrix, rhs):
     return rhs
 
 
-def _adaptive_newton_converged(y, stages, updated, delta, rtol, atol):
-    n = len(y)
-    for i, (before, after) in enumerate(zip(stages, updated)):
-        for k, (start, old, new) in enumerate(zip(y, before, after)):
-            magnitude = max(abs(start), abs(old), abs(new))
-            limit = max(0.01 * (atol + rtol * magnitude), 4 * ulp(magnitude))
-            if abs(delta[i*n+k]) > limit:
-                return False
-    return True
-
-
 def _stages(fun, jac, t, y, h, c, a, tol, max_iter, error_weights):
     """Solve collocation stages, with stage-major ordering for block Newton."""
     n, m = len(y), len(c)
     times = [t+ci*h for ci in c]
     stages = [y]*m
+    if error_weights is None:
+        correction_rtol, correction_atol = tol, 0.0
+    else:
+        rtol, atol = error_weights
+        correction_rtol, correction_atol = 0.01*rtol, 0.01*atol
     for _ in range(max_iter):
         slopes = [tuple(fun(ti, yi)) for ti, yi in zip(times, stages)]
         js = [tuple(tuple(row) for row in jac(ti, yi)) for ti, yi in zip(times, stages)]
@@ -68,12 +62,11 @@ def _stages(fun, jac, t, y, h, c, a, tol, max_iter, error_weights):
         updated = [tuple(stages[i][k]-delta[i*n+k] for k in range(n)) for i in range(m)]
         if not all(isfinite(x) for stage in updated for x in stage):
             raise RuntimeError("nonfinite Newton iterate")
-        if error_weights is None:
-            scale = max(1.0, *(abs(x) for stage in stages + updated for x in stage))
-            converged = max(map(abs, delta)) <= tol*scale
-        else:
-            converged = _adaptive_newton_converged(y, stages, updated, delta, *error_weights)
-        if converged:
+        scales = (max(abs(start), abs(old), abs(new))
+                  for before, after in zip(stages, updated, strict=True)
+                  for start, old, new in zip(y, before, after, strict=True))
+        if all(abs(change) <= max(correction_atol+correction_rtol*scale, 4*ulp(scale))
+               for change, scale in zip(delta, scales, strict=True)):
             return updated
         stages = updated
     raise RuntimeError("stage Newton iteration did not converge")

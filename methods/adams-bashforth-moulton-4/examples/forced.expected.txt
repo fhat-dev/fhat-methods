@@ -1,0 +1,3 @@
+At t=2, measured error against sin(t): 2.141e-09
+Total RHS calls: 167 (RK4 throughout would use 320)
+Last signed local estimate: 9.629e-11

@@ -1,0 +1,61 @@
+schema_version: 3
+id: radau-iia-5
+version: 0.1.0
+status: published
+level: full
+title: Adaptive high-accuracy steps for stiff differential equations
+summary: Three-stage fifth-order Radau IIA with L-stability, adaptive steps and cubic dense output.
+categories: [time-integration]
+tags: [ode, stiff, implicit, runge-kutta, collocation, adaptive, dense-output]
+aliases: [Radau IIA order 5, three-stage Radau IIA, RADAU5]
+attributes:
+  time-integration:
+    problem_class: general-ode
+    order: 5
+    symplectic: false
+    time_reversible: false
+    implicit: true
+    stability: L-stable
+    adaptive_step: true
+    dense_output: true
+    evals_per_step: null
+    evals_note: Coupled implicit stage solves. The reference uses step doubling and a cubic per accepted half step.
+applicability:
+  time-integration:
+    requires: {stiff: [decaying, oscillating]}
+    excludes: {ssp_property: [required, unchecked], constraints: ["yes"], structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted]}
+    good_for: {stiff: [decaying, oscillating], accuracy: [high], step_control: [tolerance], output: [arbitrary-times]}
+examples:
+  - category: time-integration
+    problem: Follow a stiff cooling model with two widely separated decay rates and evaluate it at irregular sensor observation times.
+    features: {structure: dissipative-or-driven, stiff: decaying, accuracy: high, step_control: tolerance, output: arbitrary-times}
+    fits: true
+  - category: time-integration
+    problem: Solve a smooth nonstiff population model while changing the step size to meet an error tolerance.
+    features: {structure: general, stiff: "no", step_control: tolerance}
+    fits: false
+    use_instead: dormand-prince-rk45
+sources:
+  - type: book
+    role: reference
+    short: Hairer & Wanner
+    year: 1996
+    citation: "E. Hairer and G. Wanner. Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems, 2nd rev. ed. Springer, 1996."
+    doi: 10.1007/978-3-642-05221-7
+implementations:
+  - library: SciPy
+    language: Python
+    api: "solve_ivp(fun, (t0, t_end), y0, method='Radau', jac=jac, rtol=rtol, atol=atol, dense_output=True)"
+    url: https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.Radau.html
+    match: same
+    note: Same Radau tableau and collocation polynomial. SciPy uses an embedded error estimator and a different stage solve and controller.
+evidence:
+  - script: verify/check_cases.py
+    checks: Confirms fifth-order endpoints, damping, dense output through a stiff initial layer, adaptive rejection, and accuracy under changes of scale for the standalone step and adaptive solve. Catches three faulty ports.
+maintainers:
+  - name: Haotian Jiang
+    affiliation: National University of Singapore
+related: [bdf2, backward-euler, dormand-prince-rk45, implicit-midpoint]
+runtime:
+  language: Python 3.11+
+  dependencies: []

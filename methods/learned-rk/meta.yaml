@@ -30,6 +30,7 @@ applicability:
       output: [fixed-grid]
       constraints: ["no"]
     excludes:
+      ssp_property: [required, unchecked]
       structure: [stochastic-or-thermostatted]
       purpose: [teaching-or-prototype]
     good_for:

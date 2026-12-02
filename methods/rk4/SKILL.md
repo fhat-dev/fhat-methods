@@ -23,6 +23,7 @@ It is useful when you already know the spacing required by a simulation or coupl
 | --- | --- |
 | Step size should follow a local tolerance, or you need irregular output | `dormand-prince-rk45`. |
 | Long conservative mechanical trajectory where energy drift matters | `stormer-verlet` or `yoshida4` for separable Hamiltonians. Use `implicit-midpoint` for coupled canonical position and momentum. |
+| High-accuracy fixed steps on a nonseparable canonical Hamiltonian | `gauss-legendre-4` provides fourth-order accuracy and preserves the symplectic structure. |
 | A fast decaying mode forces tiny steps | `backward-euler` at modest accuracy, or a higher-order stiff solver. |
 | Fast conservative oscillations whose phase you do not need to resolve | Use `implicit-midpoint` for linear stability and check the accuracy of the slow motion. |
 | RHS jumps at a known time | Split the time interval at the jump and restart on the next smooth segment. |

@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your interest. During the current phase, **contributions are by invitation only**: we accept pull requests from collaborators we have agreed with in advance. If you would like to propose a method, open an issue first.
+Thank you for your interest. Contributions are welcome. If you would like to propose a method, open an issue first.
 
 ## What we accept
 

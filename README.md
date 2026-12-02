@@ -1,62 +1,48 @@
 # fhat methods
 
-Numerical and machine-learning research methods, packaged as [Agent Skills](https://agentskills.io) that coding agents can find, understand and apply to your own problems.
+Research methods in numerical analysis and machine learning, written so that a coding agent can pick the right one for your problem and apply it correctly in your own code.
 
-Each method is a folder with:
+Browse them at **[fhat.dev](https://fhat.dev)**.
 
-- `SKILL.md`: what problem it solves, when to use it, when **not** to use it and what to use instead, the algorithm, how to port it into your code, how to verify the result, and what failure looks like;
-- `meta.yaml`: structured metadata (category, attributes such as order or stability, sources, evidence);
-- for complete skills, a minimal reference implementation, small examples, `checks/` to check **your own** implementation after porting, and `verify/`, the evidence that the claims in `SKILL.md` hold.
-- for **index entries** (`level: index`), no code: a short, sourced `SKILL.md` that points to an external project's official guides at a reviewed commit. fhat does not verify those projects.
+## What a method contains
 
-The browsable site and an MCP server for agents are at [fhat.dev](https://fhat.dev).
+Each method in `methods/<id>/` is an [Agent Skill](https://agentskills.io):
 
-> **Status: demo.** The methods currently in this repository are textbook time integrators and Richardson extrapolation, used to test the format, the site and the MCP server. Most are placeholders without a reference implementation. Research methods will be added once their papers are public.
+- **`SKILL.md`**: the problem it solves, when to use it and when not to (and what to use instead), the algorithm, how to port it, and how to tell when it has failed.
+- **`meta.yaml`**: category, properties (order, stability, cost), applicability conditions and sources.
+- **Reference code and evidence** (full skills): a small reference implementation, examples, `checks/` to test *your* port, and `verify/`, scripts showing the claims in `SKILL.md` hold.
+
+Most entries are full skills. Two other kinds appear: index entries (`level: index`) point to an external project's own guides and are not verified by us, and placeholders (`level: stub`) are short descriptions without code yet.
+
+## Methods
+
+| Method | Category | Source |
+| --- | --- | --- |
+| [Processed-leapfrog MEAL](methods/processed-dkd-meal/) | time integration | [Jiang et al. 2026](https://arxiv.org/abs/2612.01280) |
+| [Family-trained explicit Runge–Kutta](methods/learned-rk/) | time integration | [Guo et al. 2022](https://arxiv.org/abs/2105.01303) |
+| [Wyckoff Transformer](methods/wyckoff-transformer/) (index) | crystal structure generation | [Kazeev et al. 2025](https://arxiv.org/abs/2503.02407) |
+| [Richardson extrapolation](methods/richardson-extrapolation/) | error estimation | Richardson 1911 |
+| Classical integrators: [Störmer–Verlet](methods/stormer-verlet/), [Yoshida 4](methods/yoshida4/), [implicit midpoint](methods/implicit-midpoint/), [RK4](methods/rk4/), [Dormand–Prince RK45](methods/dormand-prince-rk45/), [backward Euler](methods/backward-euler/), and more | time integration | textbook |
 
 ## Use a method
 
-- **With an agent, through MCP:** see [fhat.dev](https://fhat.dev) for the connection command.
-- **Locally, as a skill:** copy a folder from `methods/` into your agent's skills directory, for example `~/.claude/skills/` for Claude Code or `~/.agents/skills/` for Codex.
+- **With an agent (MCP):** connect your agent to the fhat MCP server; see [fhat.dev/connect](https://fhat.dev/connect/). It helps the agent choose a method by asking about your problem.
+- **As a local skill:** copy a folder from `methods/` into your agent's skills directory (for example `~/.claude/skills/` or `~/.agents/skills/`).
 - **By hand:** read the method's `SKILL.md`.
 
-When you use a method in published work, cite the sources listed in its `meta.yaml`.
-
-## Layout
-
-```
-methods/<id>/    one method per folder
-categories/      one file per category: attribute definitions, the problem form agents fill in,
-                 a selection guide, and the problems no method covers yet
-lib/             selection rules and attribute helpers, shared with the fhat.dev MCP server
-schema/          JSON Schema for meta.yaml
-templates/       blank SKILL.md and meta.yaml
-skills/          fhat-method-authoring: a skill for writing a method in this format
-prompts/         pointer to that skill for agents without skill support
-scripts/         checks run on every pull request
-tests/           self-tests of the checks
-```
-
-## Checks
-
-Requires Node.js 20 or newer and [uv](https://docs.astral.sh/uv/).
-
-```sh
-npm ci
-npm run check    # categories, meta.yaml, SKILL.md, cross references, and every example run through the selection rules
-npm run scan     # network, processes, file writes, large or binary files, instruction-override phrases
-npm test         # self-tests of the checks and the selection rules
-npm run verify   # run every full skill's examples and verification offline
-```
-
-## Branches
-
-`main` holds published methods only. A method that is not ready yet lives on its own branch and is published by merging that branch into `main`; `dev` (= `main` + the branches under review) feeds the development site. See [CONTRIBUTING.md](CONTRIBUTING.md#branches).
+If you use a method in published work, please cite the sources listed in its `meta.yaml`.
 
 ## Contributing
 
-Contributions are currently by invitation; see [CONTRIBUTING.md](CONTRIBUTING.md).
+Methods must be public (a paper, preprint, book or established software) and come with evidence that they work. See [CONTRIBUTING.md](CONTRIBUTING.md) for the format and review process, and [`skills/fhat-method-authoring`](skills/fhat-method-authoring/) for a skill that helps an agent write one.
+
+To run the checks locally (Node.js 20+ and [uv](https://docs.astral.sh/uv/)):
+
+```sh
+npm ci
+npm run all   # format checks, safety scan, self-tests, and every method's verification
+```
 
 ## License
 
-- Code: [MIT](LICENSE).
-- Text, documentation and examples' descriptions: [CC BY 4.0](LICENSE-CONTENT).
+Code is [MIT](LICENSE). Text and documentation are [CC BY 4.0](LICENSE-CONTENT).

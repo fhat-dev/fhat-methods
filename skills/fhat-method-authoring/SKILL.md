@@ -17,7 +17,7 @@ You need a checkout of the `fhat-methods` repository, [uv](https://docs.astral.s
 4. The category file the method belongs to, in `categories/`: its attributes, problem form (features) and guide. `lib/select.mjs` shows how a problem form selects methods.
 5. `methods/stormer-verlet/` (a classical method) and `methods/learned-rk/` (a method from a recent paper): the models to follow for structure, tone, `checks/` and `verify/`.
 
-Work on a new branch named after the method. Write into `methods/<method-id>/`; the id is lowercase-hyphen, at most 64 characters, and stays fixed once published (papers may link to it).
+Work on a new branch named after the method, for example `draft/<method-id>`, created from `main`. Write into `methods/<method-id>/`; the id is lowercase-hyphen, at most 64 characters, and stays fixed once published (papers may link to it).
 
 ## Rules
 
@@ -27,7 +27,7 @@ Work on a new branch named after the method. Write into `methods/<method-id>/`; 
 - **Your own words.** Do not copy paper text or figures; cite them.
 - **Small and safe code.** Standard-library Python where possible (pin any dependency with PEP 723 metadata so `uv run` works offline), no network access, no downloads, runs in seconds on a CPU.
 - **Never weaken a test to make it pass.** If something cannot be reproduced, record the discrepancy.
-- **`status: draft`.** New and changed methods stay drafts until the maintainers have reviewed them; only they set `published`.
+- **Drafts live on the branch.** There is no draft status: write `status: published`. The method is published only when the maintainers merge its branch into `main` after review; until then it exists only on its branch (and on `dev`, where maintainers preview it). Category questions or guide text that only make sense with this method go on the same branch, as ordinary content.
 
 ## What to write
 
@@ -58,7 +58,7 @@ Follow `templates/meta.yaml` and the schema. In particular:
 - `sources`: every source has `role` (`origin`: who first proposed the method; `reference`: where your formulas and conventions come from), `short` (for example `Dormand & Prince`, `Jiang et al.`) and `year`. Add an origin only when the attribution is confirmed by the original work or a reliable history; otherwise list references only. Add a DOI only if you have checked it.
 - `implementations` (optional, at most 4): well-known general-purpose libraries only, linked to their official documentation, and only after confirming there that the library implements this exact method. Use `match: variant` with a `note` when the form or conventions differ. The authors' own research code belongs in `sources` as `type: software`, not here.
 - `level: full` requires `evidence` (one line per verify script saying what it checks), `runtime` and `maintainers`.
-- `status: draft`; `version: 0.1.0` for a new method.
+- `status: published` (see Rules: the branch, not the status, keeps the method unpublished); `version: 0.1.0` for a new method.
 
 ### `reference/`, `examples/`, `checks/`, `verify/`
 

@@ -1,4 +1,4 @@
-schema_version: 2
+schema_version: 3
 id: stormer-verlet
 version: 0.1.5
 status: published

@@ -12,12 +12,15 @@ import { ROOT, methodDirs, parseFrontMatter, readYaml, listFiles, report } from 
 import { selectMethods, checkFeatures, checkApplicability } from '../lib/select.mjs';
 import { attributeErrors } from '../lib/attributes.mjs';
 
-const SCHEMA_VERSION = 2;
-const CATEGORY_FORMAT = 1;
+const SCHEMA_VERSION = 3;
+const CATEGORY_FORMAT = 2;
 const ATTRIBUTE_TYPES = ['boolean', 'order', 'count', 'enum', 'list', 'text'];
-const ONLY_WITH_BLOCK = /<!-- only_with: ([^>]*?) -->[\s\S]*?<!-- \/only_with -->/g;
-const isIdList = (ids) => Array.isArray(ids) && ids.length > 0 && new Set(ids).size === ids.length
-  && ids.every((id) => typeof id === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id));
+const MIGRATE = 'node scripts/migrate/2-to-3.mjs';
+// schema_version 3 and category format 2 removed drafts from main: no status: draft, and no
+// only_with on questions or guide passages. A method that is not ready lives on its own branch,
+// together with any question or guide text that belongs to it.
+const DRAFTS_ON_BRANCHES = 'drafts live on their own branches, not on main; put the method and any question or guide text that belongs to it on the method\'s branch';
+const ONLY_WITH_MARKER = /<!--\s*\/?\s*only_with\b/;
 
 /** Read and validate categories/<id>.yaml. Returns { categories, errors }. */
 export function loadCategories(root = ROOT) {
@@ -30,7 +33,7 @@ export function loadCategories(root = ROOT) {
     const err = (m) => errors.push(`categories/${file}: ${m}`);
     let c;
     try { c = readYaml(join(dir, file)); } catch (e) { err(`not valid YAML: ${e.message}`); continue; }
-    if (c?.format !== CATEGORY_FORMAT) { err(`format must be ${CATEGORY_FORMAT}`); continue; }
+    if (c?.format !== CATEGORY_FORMAT) { err(`format is ${c?.format}, expected ${CATEGORY_FORMAT}; run ${MIGRATE}`); continue; }
     if (c.id !== id) err(`id "${c.id}" does not match the file name`);
     for (const k of ['label', 'description', 'guide']) if (typeof c[k] !== 'string' || !c[k].trim()) err(`needs ${k}`);
     if (!Array.isArray(c.attributes) || !c.attributes.length) err('needs attributes');
@@ -55,17 +58,9 @@ export function loadCategories(root = ROOT) {
         if (!v?.id || !v?.label || !v?.meaning) err(`feature "${f.id}": every value needs id, label and meaning`);
         if (v?.id === 'unknown') err(`feature "${f.id}": "unknown" is implicit; do not list it`);
       }
-      if (f?.only_with !== undefined && !isIdList(f.only_with)) err(`feature "${f.id}": only_with must be a list of distinct method ids`);
+      if (f?.only_with !== undefined) err(`feature "${f.id}": only_with was removed in format ${CATEGORY_FORMAT}: ${DRAFTS_ON_BRANCHES}`);
     }
-    // Guide text that belongs to particular methods: <!-- only_with: id, id -->...<!-- /only_with -->.
-    // The site leaves it out when none of those methods is in the build (for example a draft).
-    if (typeof c.guide === 'string') {
-      const rest = c.guide.replace(ONLY_WITH_BLOCK, (_, ids) => {
-        if (!isIdList(ids.split(',').map((s) => s.trim()))) err(`guide: only_with block lists "${ids}"; give distinct method ids`);
-        return '';
-      });
-      if (/only_with/.test(rest)) err('guide: only_with markers must come in pairs, <!-- only_with: id --> ... <!-- /only_with -->, without nesting');
-    }
+    if (typeof c.guide === 'string' && ONLY_WITH_MARKER.test(c.guide)) err(`guide: <!-- only_with --> passages were removed in format ${CATEGORY_FORMAT}: ${DRAFTS_ON_BRANCHES}`);
     if (!Array.isArray(c.not_covered) || c.not_covered.some((n) => typeof n?.problem !== 'string' || typeof n?.instead !== 'string')) err('needs a not_covered list of { problem, instead }');
     // Feature-value sets used by incompatible and not_covered[].when.
     const checkSet = (set, where) => {
@@ -81,7 +76,9 @@ export function loadCategories(root = ROOT) {
       (n.when ?? []).forEach((set, j) => checkSet(set, `not_covered[${i}].when[${j}]`));
       if (n.exclusive !== undefined && typeof n.exclusive !== 'boolean') err(`not_covered[${i}].exclusive must be true or false`);
       if (n.exclusive && !(n.when ?? []).length) err(`not_covered[${i}]: exclusive needs when conditions`);
+      for (const k of ['only_with', 'unless_with']) if (n?.[k] !== undefined) err(`not_covered[${i}]: ${k} is not part of format ${CATEGORY_FORMAT}: ${DRAFTS_ON_BRANCHES}`);
     });
+    if (c.optional_methods !== undefined) err(`optional_methods is not part of format ${CATEGORY_FORMAT}: ${DRAFTS_ON_BRANCHES}`);
     if (c.default_order !== undefined && (!Array.isArray(c.default_order) || new Set(c.default_order).size !== c.default_order.length)) err('default_order must be a list of distinct method ids');
     categories[id] = c;
   }
@@ -175,9 +172,10 @@ export function checkMethods(root = ROOT) {
     let meta;
     try { meta = readYaml(metaPath); } catch (e) { err(`meta.yaml is not valid YAML: ${e.message}`); continue; }
     if (meta?.schema_version !== SCHEMA_VERSION) {
-      err(`schema_version is ${meta?.schema_version}, expected ${SCHEMA_VERSION}; run the migration script in scripts/migrate/`);
+      err(`schema_version is ${meta?.schema_version}, expected ${SCHEMA_VERSION}; run ${MIGRATE}`);
       continue;
     }
+    if (meta.status === 'draft') err(`status: draft was removed in schema_version ${SCHEMA_VERSION}: ${DRAFTS_ON_BRANCHES}; use status: published`);
     if (!validate(meta)) {
       for (const e of validate.errors) err(`meta.yaml ${e.instancePath || '/'} ${e.message}${e.params?.allowedValues ? ` (${e.params.allowedValues.join(', ')})` : ''}`);
     }
@@ -273,23 +271,6 @@ export function checkMethods(root = ROOT) {
       const m = loaded.find((x) => x.id === mid);
       if (!m) errors.push(`categories/${cid}.yaml: default_order lists unknown method "${mid}"`);
       else if (!(m.categories ?? []).includes(cid)) errors.push(`categories/${cid}.yaml: default_order lists "${mid}", which is not in this category`);
-    }
-    // only_with: the listed methods must exist here, and a feature that can disappear from
-    // a build may only be used by those methods and not by the category's own rules.
-    const inCategory = (mid) => loaded.some((x) => x.id === mid && (x.categories ?? []).includes(cid));
-    const guideIds = [...c.guide.matchAll(ONLY_WITH_BLOCK)].flatMap((b) => b[1].split(',').map((s) => s.trim()));
-    for (const mid of guideIds) if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: guide only_with lists "${mid}", which is not a method in this category`);
-    for (const f of (c.features ?? []).filter((x) => Array.isArray(x.only_with))) {
-      for (const mid of f.only_with) if (!inCategory(mid)) errors.push(`categories/${cid}.yaml: feature "${f.id}" only_with lists "${mid}", which is not a method in this category`);
-      const sets = [...(c.incompatible ?? []), ...(c.not_covered ?? []).flatMap((n) => n.when ?? [])];
-      if (sets.some((s) => f.id in s)) errors.push(`categories/${cid}.yaml: feature "${f.id}" has only_with, so incompatible and not_covered must not use it`);
-      for (const m of loaded.filter((x) => !f.only_with.includes(x.id))) {
-        const a = m.applicability?.[cid] ?? {};
-        const uses = ['requires', 'excludes', 'good_for'].some((k) => a[k] && f.id in a[k])
-          || (a.excludes_when ?? []).some((s) => f.id in s)
-          || (m.examples ?? []).some((x) => x.category === cid && x.features && f.id in x.features);
-        if (uses) errors.push(`${m.id}: uses feature "${f.id}", which is only_with ${f.only_with.join(', ')}`);
-      }
     }
   }
 

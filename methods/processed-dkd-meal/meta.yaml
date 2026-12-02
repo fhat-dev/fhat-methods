@@ -1,6 +1,6 @@
 schema_version: 3
 id: processed-dkd-meal
-version: 0.1.0
+version: 0.1.1
 status: published
 level: full
 title: "Larger accurate time steps for molecular dynamics with a potential trained for the step"
@@ -170,7 +170,7 @@ evidence:
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore
-related: [ stormer-verlet, yoshida4 ]
+related: [ stormer-verlet, yoshida4, rattle ]
 supersedes: null
 runtime:
   language: Python 3.11+

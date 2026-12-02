@@ -28,7 +28,8 @@ Earlier work optimized classical RK coefficients or learned them with neural net
 | Changed equations, parameters, initial states or step sizes without validation | Use a classical solver until the new regime has been checked, or retrain on a representative family. A fitted tableau can give higher error than a classical tableau of the same order and stage count. See §§4.1, 4.2 and 4.4 (Figs. 2, 3 and 6–8) and SM2–SM3. |
 | Stiff dynamics at the required step | Use `backward-euler` for strongly decaying modes when first-order accuracy suffices, or an implicit stiff solver such as Radau IIA or BDF. A finite-stage explicit tableau has a polynomial stability function and conditional stability. |
 | The solver must choose steps from an error tolerance, locate events or supply dense output | `dormand-prince-rk45` for non-stiff ODEs. |
-| A general order guarantee or long-term preservation of Hamiltonian structure is required | Use a classical tableau of proven order, or `stormer-verlet` or `implicit-midpoint` for suitable Hamiltonian problems. |
+| A classical order guarantee is required and the fit does not enforce those order conditions | Use a classical tableau of the required order, or enforce a reachable order with the `keep_order` extension below. |
+| Long-term preservation of Hamiltonian structure is required | Use `stormer-verlet` or `implicit-midpoint` for the corresponding Hamiltonian structure. |
 
 ## 4. Algorithm
 
@@ -99,11 +100,11 @@ Differentiate through the stage evaluations during training. The reference `trai
 
 At inference only the RHS and the tableau are needed. Export at full precision and check consistency and order residuals after export.
 
-When you write code using this method, add the comment `learned-rk v0.1.0, Guo et al. 2022`.
+When you write code using this method, add the comment `learned-rk v0.1.1, Guo et al. 2022`.
 
 ## 7. Verification
 
-1. **Check your implementation.** Keep `checks/check_port.py` beside `checks/cases.json`. In your working directory expose `step`, `objective`, `rk_derivatives`, `flow_derivatives`, `train` and `order_conditions` from `port_adapter.py` and run `python /path/to/learned-rk/checks/check_port.py`. Show the user the output. The JSON specifies the same interfaces for other languages. It tests the fixed step, loss, both derivative calculations, the classical order conditions, initial softmax, a small fit with both terms active and a `keep_order=3` fit on Duffing oscillators. A port that fits without the constraint and projects at the end fails that case. Because the `keep_order` optimum is a flat valley, that case compares the loss and checks the conditions of your tableau, not its coefficients. The fit case leaves the iteration count to your optimizer and checks only the result: Gauss–Newton needs tens of iterations, Adam can need thousands. Validate coefficient and loss tolerances in double precision.
+1. **Check your implementation.** Keep `checks/check_port.py` beside `checks/cases.json`. In your working directory expose `step`, `objective`, `rk_derivatives`, `flow_derivatives`, `train` and `order_conditions` from `port_adapter.py` and run `python /path/to/learned-rk/checks/check_port.py`. Show the user the output. The JSON specifies the same interfaces for other languages. It tests the fixed step, loss, both derivative calculations, the classical order conditions, initial softmax, a small fit with both terms active and a `keep_order=3` fit on Duffing oscillators. Several tableaus can attain the constrained optimum. The checker verifies the order conditions and independently recomputes the loss of the returned coefficients on the original samples. That loss must agree with both the reported loss and the expected optimum. The bundled fit-then-project example misses the optimum, and returning an earlier checkpoint with the fitted loss also fails. The checker evaluates the final result. Choose the iteration count for your optimizer. Gauss–Newton needs tens of iterations and Adam can need thousands. Validate coefficient and loss tolerances in double precision.
 2. **Check your problem.** Compare held-out rollout errors at the same $h$ and stage count, including difficult tasks and the tails of the distribution. Step halve at a common physical end time and inspect the trajectory errors and observed order. For linear decay $y'=\lambda y$, check that the amplification factor satisfies $|1+z b^T(I-zA)^{-1}\mathbf 1|\leq1$ over the relevant $z=h\lambda$. Validate representative nonlinear rollouts as well. Use a classical baseline when the fitted tableau misses the required error or stability target.
 
 ## 8. Failure signatures

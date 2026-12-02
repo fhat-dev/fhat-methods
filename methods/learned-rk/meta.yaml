@@ -1,6 +1,6 @@
 schema_version: 3
 id: learned-rk
-version: 0.1.0
+version: 0.1.1
 status: published
 level: full
 title: More accurate fixed steps for a family of differential equations
@@ -12,7 +12,7 @@ attributes:
   time-integration:
     problem_class: general-ode
     order: varies
-    order_note: The output weights guarantee order 1 on any smooth ODE. Higher order holds only on the trained family and depends on the stage count and the fit, so measure it. The square-family example has order 3 on that family and order 2 in general.
+    order_note: Normalized weights ensure at least first order. Enforcing the classical conditions with keep_order=q gives at least order q on smooth ODEs. Additional order can depend on the family. The two-stage square-family fit has order 3 on that family and order 2 in general.
     symplectic: false
     time_reversible: false
     implicit: false
@@ -134,7 +134,7 @@ sources:
     url: https://github.com/GUOYUE-Cynthia/Learning-ODE-Integrators/tree/babdc4e40cb60a9b5cd32d25f1ef6e2a26e814fa
 evidence:
   - script: verify/check_cases.py
-    checks: Verifies fixed step, loss, derivative, order-condition and training cases (including keep_order), checks the fitted tableau against an independent optimum and the order conditions against the checker's rooted-tree sums, accepts an independent first-order port that sets its own iteration count, and detects thirteen deliberate porting errors, including fitting without keep_order and projecting at the end.
+    checks: Checks the decay fit against an independent optimum and the constrained Duffing fit against an independent objective and order conditions. Accepts a first-order optimizer and catches fourteen porting errors, including returning a stale tableau with the fitted loss.
   - script: verify/check_paper.py
     checks: Checks the Eq. (23)–(24) closed-form square tableau and the order shown in Fig. 4 on new tasks. It compares Heun on the square family and demonstrates worse error after a nonlinear family shift.
   - script: verify/check_order_target.py

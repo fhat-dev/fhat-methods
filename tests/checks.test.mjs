@@ -78,19 +78,30 @@ test('check validates only_with on category features and guide text', async () =
     cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
     cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
     assert.deepEqual(checkMethods(tmp).errors, []);
+    // A guide block for a method of this category is accepted.
+    const catPath = join(tmp, 'categories/time-integration.yaml');
+    const cat = readFileSync(catPath, 'utf8');
+    const anchor = 'solver does. ';
+    assert.ok(cat.includes(anchor));
+    writeFileSync(catPath, cat.replace(anchor, `${anchor}<!-- only_with: learned-rk -->Text for learned RK only. <!-- /only_with -->`));
+    assert.deepEqual(checkMethods(tmp).errors, []);
     // Another method may not use a feature that a build can drop.
     const metaPath = join(tmp, 'methods/rk4/meta.yaml');
     const meta = YAML.parse(readFileSync(metaPath, 'utf8'));
-    meta.applicability['time-integration'].good_for.force_source = ['given'];
+    meta.applicability['time-integration'].good_for.ode_family_reuse = ['no'];
     writeFileSync(metaPath, YAML.stringify(meta));
-    // Unknown method in only_with, and an unclosed guide block.
-    const catPath = join(tmp, 'categories/time-integration.yaml');
-    writeFileSync(catPath, readFileSync(catPath, 'utf8')
-      .replace('only_with: [ processed-dkd-meal ]', 'only_with: [ processed-dkd-meal, no-such-method ]')
-      .replace('<!-- /only_with -->', ''));
+    // Unknown method in only_with, an unknown method in a guide block, and an unclosed
+    // guide block (at the end of the guide, after any block the category already has).
+    const end = 'Radau IIA solvers).';
+    assert.ok(cat.includes(end));
+    writeFileSync(catPath, cat
+      .replace('only_with: [learned-rk]', 'only_with: [learned-rk, no-such-method]')
+      .replace(anchor, `${anchor}<!-- only_with: no-such-method -->Text. <!-- /only_with -->`)
+      .replace(end, `${end} <!-- only_with: learned-rk -->Unclosed.`));
     const { errors } = checkMethods(tmp);
-    assert.ok(errors.some((e) => /rk4: uses feature "force_source", which is only_with processed-dkd-meal/.test(e)), errors.join('\n'));
-    assert.ok(errors.some((e) => /feature "force_source" only_with lists "no-such-method"/.test(e)), errors.join('\n'));
+    assert.ok(errors.some((e) => /rk4: uses feature "ode_family_reuse", which is only_with learned-rk/.test(e)), errors.join('\n'));
+    assert.ok(errors.some((e) => /feature "ode_family_reuse" only_with lists "no-such-method"/.test(e)), errors.join('\n'));
+    assert.ok(errors.some((e) => /guide only_with lists "no-such-method"/.test(e)), errors.join('\n'));
     assert.ok(errors.some((e) => /only_with markers must come in pairs/.test(e)), errors.join('\n'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });

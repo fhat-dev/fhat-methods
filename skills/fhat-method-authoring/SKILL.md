@@ -12,7 +12,7 @@ The fhat library helps coding agents **choose the right method and apply it corr
 You need a checkout of the `fhat-methods` repository, [uv](https://docs.astral.sh/uv/) for the Python scripts, and ideally Node.js 20+ for `npm run all` (without Node the same checks still run on the pull request). Read, in this order:
 
 1. `README.md` and `CONTRIBUTING.md`: scope, review and licences (code MIT, text CC BY 4.0).
-2. `templates/SKILL.md` and `templates/meta.yaml`, and `schema/meta.schema.json`.
+2. `templates/SKILL.template.md` (copy it to `methods/<id>/SKILL.md`) and `templates/meta.yaml`, and `schema/meta.schema.json`.
 3. `scripts/check.mjs`: the required SKILL.md sections and the files a full skill must contain.
 4. The category file the method belongs to, in `categories/`: its attributes, problem form (features) and guide. `lib/select.mjs` shows how a problem form selects methods.
 5. `methods/stormer-verlet/` (a classical method) and `methods/learned-rk/` (a method from a recent paper): the models to follow for structure, tone, `checks/` and `verify/`.

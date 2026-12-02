@@ -25,7 +25,7 @@ An index entry has no code folders and replaces requirements 2, 4 and 6 above wi
 - No code blocks and no install or run commands: those stay in the project's own guides, which agents should follow.
 - When the project publishes a new release, review it before moving `upstream.reviewed` and the pinned links.
 
-See `methods/wyckoff-transformer/` and the templates in `templates/index/`.
+See `methods/wyckoff-transformer/` and the templates in `templates/index/` (copy `SKILL.template.md` to `methods/<id>/SKILL.md`).
 
 ## Branches
 

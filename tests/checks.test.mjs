@@ -1,11 +1,32 @@
 // Self-tests: the checks must accept this repository and reject the fixtures.
-import { test } from 'node:test';
+import { test, after } from 'node:test';
+import { cpSync, mkdtempSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { checkMethods } from '../scripts/check.mjs';
 import { scanMethods } from '../scripts/scan.mjs';
 
-const BAD = fileURLToPath(new URL('./fixtures/bad', import.meta.url));
+// The fixtures store SKILL.md as SKILL.fixture.md so that skill crawlers and
+// `npx skills add` never list them as installable skills; materialize a copy
+// with the real file name before checking it.
+function badFixtures() {
+  const src = fileURLToPath(new URL('./fixtures/bad', import.meta.url));
+  const tmp = mkdtempSync(join(tmpdir(), 'fhat-bad-'));
+  cpSync(src, tmp, { recursive: true });
+  const rename = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, e.name);
+      if (e.isDirectory()) rename(path);
+      else if (e.name === 'SKILL.fixture.md') renameSync(path, join(dir, 'SKILL.md'));
+    }
+  };
+  rename(tmp);
+  return tmp;
+}
+const BAD = badFixtures();
+after(() => rmSync(BAD, { recursive: true, force: true }));
 const has = (list, re) => list.some((e) => re.test(e));
 
 test('the repository passes check and scan', () => {

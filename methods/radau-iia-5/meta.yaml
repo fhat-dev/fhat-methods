@@ -1,7 +1,7 @@
-schema_version: 2
+schema_version: 3
 id: radau-iia-5
 version: 0.1.0
-status: draft
+status: published
 level: full
 title: Adaptive high-accuracy steps for stiff differential equations
 summary: Three-stage fifth-order Radau IIA with L-stability, adaptive steps and cubic dense output.
@@ -23,7 +23,7 @@ attributes:
 applicability:
   time-integration:
     requires: {stiff: [decaying, oscillating]}
-    excludes: {constraints: ["yes"], structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted]}
+    excludes: {ssp_property: [required, unchecked], constraints: ["yes"], structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted]}
     good_for: {stiff: [decaying, oscillating], accuracy: [high], step_control: [tolerance], output: [arbitrary-times]}
 examples:
   - category: time-integration

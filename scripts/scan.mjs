@@ -5,7 +5,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ROOT, methodDirs, listFiles, report } from './lib.mjs';
+import { ROOT, methodDirs, listFiles, readYaml, report } from './lib.mjs';
 
 const MAX_FILE = 256 * 1024;
 const MAX_METHOD = 2 * 1024 * 1024;
@@ -42,6 +42,14 @@ export function scanMethods(root = ROOT) {
   const warnings = [];
   for (const { id, dir } of methodDirs(root)) {
     let total = 0;
+    // Links the method's own meta.yaml declares are reviewed with it: its sources, and for an
+    // index entry the project's repository at the reviewed commit.
+    let meta = {};
+    try { meta = readYaml(join(dir, 'meta.yaml')) ?? {}; } catch { /* check.mjs reports it */ }
+    const declared = (meta.sources ?? []).map((s) => s?.url).filter(Boolean);
+    const up = meta.level === 'index' ? meta.upstream : null;
+    const pinned = up?.repository && up?.reviewed?.commit ? [`${up.repository}/blob/${up.reviewed.commit}/`, `${up.repository}/tree/${up.reviewed.commit}`] : [];
+    const ownLink = (url) => declared.some((u) => url === u || url.startsWith(`${u}#`)) || pinned.some((p) => url.startsWith(p));
     for (const rel of listFiles(dir)) {
       const where = `${id}/${rel}`;
       const size = statSync(join(dir, rel)).size;
@@ -60,7 +68,7 @@ export function scanMethods(root = ROOT) {
       }
       if (ext === '.md') {
         for (const url of text.match(/https?:\/\/[^\s)>\]"']+/g) ?? []) {
-          if (!URL_ALLOW.some((re) => re.test(url))) warnings.push(`${where}: link to ${url} needs a reviewer's look`);
+          if (!URL_ALLOW.some((re) => re.test(url)) && !ownLink(url)) warnings.push(`${where}: link to ${url} needs a reviewer's look`);
         }
       }
     }

@@ -14,7 +14,7 @@
     "verify": "node scripts/verify-methods.mjs",
     "test": "node --test tests/checks.test.mjs tests/select.test.mjs",
     "all": "npm run check && npm run scan && npm test && npm run verify",
-    "migrate": "node scripts/migrate/1-to-2.mjs"
+    "migrate": "node scripts/migrate/2-to-3.mjs"
   },
   "devDependencies": {
     "ajv": "^8.17.1",

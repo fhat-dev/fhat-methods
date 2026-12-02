@@ -1,7 +1,7 @@
-schema_version: 2
+schema_version: 3
 id: implicit-trapezoidal
 version: 0.1.0
-status: draft
+status: published
 level: full
 title: Average endpoint slopes for second-order implicit time steps
 summary: Implicit trapezoid is second order, reversible and A-stable. Underresolved fast decaying modes can ring.
@@ -23,7 +23,7 @@ attributes:
 applicability:
   time-integration:
     requires: {stiff: ["no"]}
-    excludes: {constraints: ["yes"], step_control: [tolerance], output: [arbitrary-times], purpose: [teaching-or-prototype], structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted]}
+    excludes: {ssp_property: [required, unchecked], constraints: ["yes"], step_control: [tolerance], output: [arbitrary-times], purpose: [teaching-or-prototype], structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted]}
     good_for: {structure: [dissipative-or-driven], accuracy: [moderate], step_control: [fixed]}
 examples:
   - category: time-integration

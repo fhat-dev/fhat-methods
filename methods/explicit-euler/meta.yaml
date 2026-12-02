@@ -1,4 +1,4 @@
-schema_version: 2
+schema_version: 3
 id: explicit-euler
 version: 0.1.3
 status: published
@@ -36,6 +36,7 @@ categories: [ time-integration ]
 applicability:
   time-integration:
     excludes:
+      ssp_property: [required, unchecked]
       stiff:
         - decaying
         - oscillating

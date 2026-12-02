@@ -1,4 +1,4 @@
-schema_version: 2
+schema_version: 3
 id: backward-euler
 version: 0.2.0
 status: published
@@ -70,6 +70,7 @@ categories: [ time-integration ]
 applicability:
   time-integration:
     excludes:
+      ssp_property: [required, unchecked]
       step_control:
         - tolerance
       output:

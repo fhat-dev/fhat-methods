@@ -1,10 +1,10 @@
-# Copy to methods/<id>/meta.yaml. Format: schema/meta.schema.json (schema_version 2).
+# Copy to methods/<id>/meta.yaml, on the method's own branch. Format: schema/meta.schema.json (schema_version 3).
 # Each category you list must exist in categories/; its file defines the attributes
 # and the problem form (features) used below.
-schema_version: 2
+schema_version: 3
 id: <id>                      # lowercase-hyphen, same as the folder and SKILL.md name
 version: 0.1.0
-status: draft                 # draft | published | deprecated
+status: published             # published | deprecated; the method is published when its branch is merged into main
 level: full                   # stub (description only) | full (reference, examples, checks, verify)
 title: <what the user gets, in plain words>
 summary: <one line, at most 160 characters>
@@ -12,7 +12,8 @@ categories: [<category-id>]   # one or more; all equal, order only for display
 tags: []
 aliases: []                   # other names the method is known by
 attributes:                   # per category, as defined in categories/<id>.yaml
-  <category-id>: {}
+  <category-id>: {}           # "varies" only where the category allows it, with its note
+                              # (e.g. order: varies, order_note: <what sets it>)
 applicability:                # per category: when the method fits, in that category's features
   <category-id>:
     requires: {}              # feature: [values]  known and not listed -> excluded

@@ -10,17 +10,40 @@ A method is accepted when it has:
 2. **Evidence that it works**: verification scripts that check the method's claims (for example convergence order, conservation, or reproduction of a reported number), listed under `evidence` in `meta.yaml`, that run offline in seconds to minutes on a CPU.
 3. **Applicability conditions**: `SKILL.md` must state when to use the method, when not to use it and what to use instead, and what failure looks like.
 4. **A minimal reference implementation** that runs on its own, without your original research codebase.
-5. **Selection data**: in `meta.yaml`, the categories the method belongs to, its `applicability` in each category's problem form (`requires`, `excludes`, `good_for`, and `excludes_when` for conditions that only apply together), and examples of problems where it fits and where it does not. The checks run every example through the same selection rules the MCP server uses. Example problems are your own; never copy questions used to test agents. If your method needs a new question in the category form, or a passage in the category guide, that only makes sense with your method, mark it `only_with: [your-method-id]` (question) or wrap it in `<!-- only_with: your-method-id -->` … `<!-- /only_with -->` (guide); the site shows it only when your method is published.
+5. **Selection data**: in `meta.yaml`, the categories the method belongs to, its `applicability` in each category's problem form (`requires`, `excludes`, `good_for`, and `excludes_when` for conditions that only apply together), and examples of problems where it fits and where it does not. The checks run every example through the same selection rules the MCP server uses. Example problems are your own; never copy questions used to test agents. If your method needs a new question in the category form, or a passage in the category guide, add it on your method's branch like the rest of the method: it is published together with the method. (Format 2 of the category files removed the `only_with` markers that used to hide such text on `main`.)
 6. **Checks for users' implementations** in `checks/`: fixed cases in `checks/cases.json` that any language can run, and `checks/check_port.py`, which runs them and the method's key property checks on a user's Python function. A verification script must show that the cases catch typical porting mistakes. For methods with training or randomness, use component-level cases, such as a loss value and its gradient for a tiny fixed model and input. See `methods/stormer-verlet/` for an example.
+
+## Index entries for external projects
+
+Some methods are best used through their authors' own software, which already has guides for users. We list those as **index entries** (`level: index`): fhat helps agents find the project, decide whether it fits, and reach its official guides at a reviewed commit. fhat does not run, verify or redistribute the project. Index entries are written by fhat maintainers; we do not need the authors' permission to link public work, and authors can request corrections or removal at contact@fhat.dev.
+
+An index entry has no code folders and replaces requirements 2, 4 and 6 above with these rules, which `npm run check` enforces:
+
+- `meta.yaml` has an `upstream` block: project, repository, who maintains it, license, the reviewed commit (and release, if any), the guides to read, and `author_reviewed` (`true` only when the authors have read and agreed with the entry). Every link into the repository is pinned to the reviewed commit (`<repository>/blob/<commit>/...`).
+- `SKILL.md` starts with the index notice (`> **Index entry.** ...`, ending with the corrections contact), then "What it does", "When to use", "When not to use", "Key cautions", "Official guides" and "Sources".
+- **Every statement about the project needs a source.** In the first four sections, write only bulleted statements, each with a link to one of the entry's sources or into the repository at the reviewed commit; italic notes (`_..._`) are allowed. Write nothing you cannot source: no guesses, no generalisations beyond what the sources say. If a section has nothing sourced, say so in an italic note.
+- No code blocks and no install or run commands: those stay in the project's own guides, which agents should follow.
+- When the project publishes a new release, review it before moving `upstream.reviewed` and the pinned links.
+
+See `methods/wyckoff-transformer/` and the templates in `templates/index/`.
+
+## Branches
+
+- `main` holds published methods only. The site and MCP server at fhat.dev are built from a reviewed commit of `main`.
+- A new or changed method is written on its own branch, for example `draft/<method-id>`, with `status: published` in `meta.yaml`: there is no draft status (it was removed in `schema_version` 3). The method is published when its branch is merged into `main`.
+- `dev` is the integration branch for previews: `dev` = `main` + the draft branches under review. The development site is built from the latest `dev`. Merge a draft branch into `dev` to preview it; never merge `dev` into `main`, and do not commit on `dev` except merges.
+- Files in the old formats (`schema_version` 2, category `format` 1) are converted with `npm run migrate`. It refuses `status: draft` and `only_with` instead of converting them: move such methods and text to their own branch, or publish them.
 
 ## Process
 
 1. Open an issue describing the method, its source, and what the verification will show.
-2. Once we agree, open a pull request adding `methods/<id>/`.
+2. Once we agree, open a pull request from the method's branch into `main`, adding `methods/<id>/`.
+   Before opening it, run `npm run all` locally if you can (needs Node.js 20 or newer and [uv](https://docs.astral.sh/uv/)). If you cannot, open the pull request anyway: the same checks run on it automatically, and the results appear on the pull request.
 3. Automated checks will validate the format, run the examples and verification offline, and flag network access, subprocesses, file writes and large files. A maintainer reviews the code and, just as carefully, the text of `SKILL.md`, because other people's agents will read and follow it.
-4. Merging does not publish immediately. The site and MCP server are updated from reviewed versions.
+4. To preview the method on the development site, a maintainer merges its branch into `dev`.
+5. Merging into `main` publishes the method, but not immediately: the site and MCP server are updated from reviewed commits of `main`.
 
-`prompts/skill-generation.md` can help you draft a skill from your paper and code. The draft must still be checked by the method's author.
+The skill in `skills/fhat-method-authoring/` lets a coding agent draft a method in this format from your paper and code. The draft must still be checked by the method's author.
 
 ## Sources and libraries
 

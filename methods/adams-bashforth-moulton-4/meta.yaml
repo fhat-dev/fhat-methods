@@ -1,7 +1,7 @@
-schema_version: 2
+schema_version: 3
 id: adams-bashforth-moulton-4
 version: 0.1.0
-status: draft
+status: published
 level: full
 title: Fourth-order fixed steps with two new slopes
 summary: AB4 predicts and a fourth-order Adams–Moulton formula corrects once. Reuse slope history for smooth nonstiff equations.
@@ -23,8 +23,8 @@ attributes:
 applicability:
   time-integration:
     requires: {stiff: ["no"], rhs_cost: [expensive], structure: [general, dissipative-or-driven]}
-    excludes: {constraints: ["yes"], step_control: [tolerance], output: [arbitrary-times], purpose: [teaching-or-prototype]}
-    good_for: {stiff: ["no"], accuracy: [moderate, high], rhs_cost: [expensive], step_control: [fixed]}
+    excludes: {ssp_property: [required, unchecked], constraints: ["yes"], step_control: [tolerance], output: [arbitrary-times], purpose: [teaching-or-prototype]}
+    good_for: {accuracy: [moderate, high], rhs_cost: [expensive], step_control: [fixed]}
 examples:
   - category: time-integration
     problem: Advance a smooth forcing model over thousands of equal steps, where each evaluation recomputes an expensive deterministic closure.

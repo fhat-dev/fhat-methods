@@ -1,6 +1,6 @@
 # The problem features an agent fills in before calling find_methods. Every feature
 # also accepts "unknown": fill it when the user's words and code do not settle it.
-format: 1
+format: 2
 id: time-integration
 label: Time integration
 description: "Advancing differential equations in time: from the simplest explicit step to structure-preserving and adaptive methods."
@@ -10,23 +10,25 @@ description: "Advancing differential equations in time: from the simplest explic
 # comparison table, and make the one-line key facts ("fact" texts; {} is the value).
 # "spec" shows an attribute as a labelled field on the site (e.g. error O(h^2));
 # in "format", {} is the value and ^{} the value as an exponent (omitted when 1).
+# A method may give "varies" where varies_label is defined, when the value is not a
+# property of the method itself (for example set by training or by the user's choice);
+# it must then explain it in the attribute named by varies_note.
 attributes:
   - { id: problem_class, label: Problem class, type: enum, values: [separable-hamiltonian, constrained-hamiltonian, general-ode, semidiscrete-pde], compare: false }
-  - { id: order, label: Order, type: order, fact: "Order {}", spec: { label: error, format: "O(h^{})", math: true } }
+  - { id: order, label: Order, type: order, fact: "Order {}", varies_label: depends on use, fact_varies: "Order depends on use", varies_note: order_note, spec: { label: error, format: "O(h^{})", math: true, varies: "depends on use" } }
   - { id: symplectic, label: Symplectic, type: boolean, fact_true: Symplectic }
   - { id: time_reversible, label: Reversible, type: boolean, fact_true: Reversible }
   - { id: implicit, label: Implicit, type: boolean, fact_true: Implicit, fact_false: Explicit }
   - { id: stability, label: Stability, type: enum, values: [conditional, A-stable, L-stable], fact: "{}", fact_skip: [conditional] }
   - { id: adaptive_step, label: Adaptive, type: boolean, fact_true: Adaptive steps }
   - { id: dense_output, label: Dense output, type: boolean, fact_true: Dense output, compare: false }
-  - { id: evals_per_step, label: Evals / step, type: count, nullable: true, null_label: solver, fact: "{} evaluations / step", fact_one: "1 evaluation / step", fact_null: nonlinear solve per step, spec: { label: cost, format: "{} f / step", none: "nonlinear solve / step" } }
+  - { id: evals_per_step, label: Evals / step, type: count, nullable: true, null_label: solver, fact: "{} evaluations / step", fact_one: "1 evaluation / step", fact_null: nonlinear solve per step, varies_label: depends on use, fact_varies: "Evaluations / step depend on use", varies_note: evals_note, spec: { label: cost, format: "{} f / step", none: "nonlinear solve / step", varies: "depends on use" } }
   - { id: evals_note, label: Evaluation note, type: text, required: false, compare: false }
+  - { id: order_note, label: Order note, type: text, required: false, compare: false }
 
 # find_methods ranks by matched good_for conditions; equal scores follow default_order
 # (the preference of the guide below), then tie_break (fewer RHS evaluations first; null last), then name.
-default_order: [stormer-verlet, yoshida4, processed-dkd-meal, implicit-midpoint, gauss-legendre-4, dormand-prince-rk45, backward-euler, bdf2, radau-iia-5, rk4, adams-bashforth-moulton-4, implicit-trapezoidal, ssprk33, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
-# Draft integrations can be wired before their folders are present.
-optional_methods: [rattle, bdf2, radau-iia-5, gauss-legendre-4, adams-bashforth-moulton-4, implicit-trapezoidal, ssprk33]
+default_order: [stormer-verlet, yoshida4, implicit-midpoint, gauss-legendre-4, learned-rk, dormand-prince-rk45, backward-euler, bdf2, radau-iia-5, adams-bashforth-moulton-4, rk4, implicit-trapezoidal, ssprk33, explicit-midpoint, symplectic-euler, explicit-euler, rattle]
 tie_break: evals_per_step
 
 # Answer combinations that cannot occur together; find_methods rejects them.
@@ -122,19 +124,12 @@ features:
       - { id: "no", label: "No", meaning: "Distances and speeds stay within a modest range." }
       - { id: "yes", label: "Yes", meaning: "Short phases with much faster motion than the rest of the run." }
 
-  # only_with: shown only when one of these methods is published (or in a draft build).
-  - id: force_source
-    only_with: [ processed-dkd-meal ]
-    question: "Where do the forces come from?"
-    help: >-
-      Trainable means you fit, or are willing to fit, a model of the potential to force data
-      (for example a machine-learned potential trained on DFT forces). Methods that train the
-      model for the step size can then take larger steps at the same accuracy.
+  - id: ode_family_reuse
+    question: "Will you solve many ODEs from the same family?"
     values:
-      - { id: given, label: "A given force law or existing force field", meaning: "A formula, an existing potential, or a quantum-chemistry call at every step." }
-      - { id: trainable, label: "A model you train from force data", meaning: "You fit a scalar potential to positions and forces, and can train it for the step size you will use." }
+      - { id: "yes", label: "Yes, a reusable family", meaning: "Repeated solves from a shared distribution of right-hand sides and initial states at the intended step sizes." }
+      - { id: "no", label: "No", meaning: "A one-off solve or a collection of unrelated problems." }
   - id: ssp_property
-    only_with: [ssprk33]
     question: "Must time stepping keep total variation from increasing, preserve positivity, or stay in the current global range?"
     help: >-
       Identify the property and the forward Euler step bound for the chosen spatial operator.
@@ -153,69 +148,72 @@ features:
 guide: |
   Check these requirements before choosing a time integrator.
 
-  <!-- only_with: rattle -->**Must the motion stay on a position constraint?** For
+  **Must the motion stay on a position constraint?** For
   constant masses and conservative position-dependent forces, use RATTLE on a fixed
   grid. Supply independent constraints and initial positions and velocities that
-  satisfy them. <!-- /only_with -->
+  satisfy them.
 
-  <!-- only_with: ssprk33 -->**Does a spatial discretization need to keep a
+  **Does a spatial discretization need to keep a
   forward Euler stability property?** Use SSPRK(3,3) within the verified forward
-  Euler step bound for TVD, positivity or a global maximum principle.<!-- /only_with -->
+  Euler step bound for TVD, positivity or a global maximum principle.
 
   1. **Is there a conservation law to respect?** For conservative mechanics with
      position-dependent forces (separable Hamiltonian), use a symplectic method:
      Störmer–Verlet by default, Yoshida 4 when you need higher accuracy and forces are
      smooth. They keep energy errors bounded over very long runs, which no general-purpose
-     solver does. <!-- only_with: processed-dkd-meal -->If you train the potential yourself (for example a machine-learned
-     potential fitted to DFT forces), forces are expensive and frames are saved every few
-     steps, processed-leapfrog MEAL trains it for the step size so that each step still costs
-     one force but the simulation is fourth order; it needs a fixed step and output on a
-     regular grid. <!-- /only_with -->For a conservative system that is not separable, use the implicit midpoint
-     rule. <!-- only_with: gauss-legendre-4 -->For higher fixed-step accuracy in a
-     canonical nonseparable system, use fourth-order Gauss–Legendre.<!-- /only_with -->
+     solver does. For a conservative system that is not separable, use the implicit midpoint
+     rule. For higher fixed-step accuracy in a
+     canonical nonseparable system, use fourth-order Gauss–Legendre.
      For damping or forcing, choose a solver for that ODE.
   2. **Is the problem stiff?** If fast components decay, use an implicit, L-stable method
-     (backward Euler for rough accuracy). <!-- only_with: bdf2 -->For second-order
-     accuracy on a fixed grid, use BDF2 after a backward Euler startup.<!-- /only_with -->
+     (backward Euler for rough accuracy). For second-order
+     accuracy on a fixed grid, use BDF2 after a backward Euler startup.
      If fast components oscillate in a conservative system, the
      implicit midpoint rule is A-stable and still symplectic. Explicit methods will be
      forced to tiny steps.
   3. **Do you need error control or output at arbitrary times?** Use Dormand–Prince RK45
-     for nonstiff problems. <!-- only_with: radau-iia-5 -->Use Radau IIA for stiff
-     problems that need adaptive steps, dense output or higher endpoint accuracy.<!-- /only_with -->
+     for nonstiff problems. Use Radau IIA for stiff
+     problems that need adaptive steps, dense output or higher endpoint accuracy.
      Do not change the step of a symplectic method from step to step: that destroys its
      long-time behaviour.
   4. **Otherwise**, for a smooth, non-stiff problem over a modest time with a step you
      already trust, classical RK4 gives high accuracy per unit of work.
-     <!-- only_with: adams-bashforth-moulton-4 -->For many smooth, nonstiff fixed steps
-     with an expensive right-hand side, ABM43 reuses slope history.<!-- /only_with -->
-     <!-- only_with: implicit-trapezoidal -->For a fixed-grid diffusion calculation
-     with resolved decay, the implicit trapezoidal rule averages endpoint slopes.
-     Dampen an unresolved initial transient before using it.<!-- /only_with -->
-     Explicit Euler and
-     the explicit midpoint rule are for teaching and quick checks.
+     For many smooth, nonstiff fixed steps with an expensive right-hand side,
+     ABM43 reuses slope history. For fixed-grid diffusion with resolved decay, the
+     implicit trapezoidal rule averages endpoint slopes. Dampen an unresolved
+     initial transient before using it. Explicit Euler and the explicit midpoint
+     rule are for teaching and quick checks.
 
 
 not_covered:
-  - problem: Time stepping must keep total variation from increasing, preserve positivity, or stay in the current global range
-    instead: Establish the forward Euler bound for the chosen spatial operator and use a fixed step within it. If another requirement prevents that, use a time integrator that verifies both requirements for your problem.
-    when: [ { ssp_property: [required, unchecked] } ]
-    only_with: [ssprk33]
-    unless_with: [ssprk33]
+  - problem: A required forward Euler stability property with an unverified bound or incompatible stepping requirements
+    instead: >-
+      Verify the forward Euler bound for the spatial operator and choose a fixed step within it.
+      If you also need an incompatible output or step policy, use an integrator that supports
+      both requirements and verify the property on your problem.
+    when:
+      - { ssp_property: [unchecked] }
+      - { step_control: [tolerance], ssp_property: [required] }
+      - { output: [arbitrary-times], ssp_property: [required] }
+      - { stiff: [decaying, oscillating], ssp_property: [required] }
+      - { constraints: ["yes"], ssp_property: [required] }
+      - { structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted], ssp_property: [required] }
     exclusive: true
-  - problem: Holonomic constraints, such as fixed bond lengths or rigid molecules
-    instead: Constrained integrators such as RATTLE, SHAKE or SETTLE
-    when: [ { constraints: ["yes"] } ]
-    unless_with: [rattle]
+  - problem: Holonomic constraints outside fixed-step conservative mechanics with resolved modes
+    instead: >-
+      Use a constrained integrator for the equations, or a DAE solver when appropriate.
+      RATTLE needs a fixed grid and resolved motion with constant masses and conservative
+      position-dependent forces.
+    when:
+      - { structure: [general, dissipative-or-driven, nonseparable-hamiltonian], constraints: ["yes"] }
+      - { step_control: [tolerance], constraints: ["yes"] }
+      - { output: [arbitrary-times], constraints: ["yes"] }
+      - { stiff: [decaying, oscillating], constraints: ["yes"] }
     exclusive: true
   - problem: Stochastic or thermostatted dynamics (Langevin, Brownian, Nosé-Hoover)
     instead: "Integrators designed for those equations: BAOAB-type splittings for Langevin or Brownian dynamics; Nosé-Hoover chains with a reversible splitting (Martyna, Tuckerman and Klein) for deterministic thermostats"
     when: [ { structure: [stochastic-or-thermostatted] } ]
     exclusive: true
-  - problem: Stiff problems that need high accuracy or adaptive steps
-    instead: BDF or Radau IIA methods, for example in SUNDIALS CVODE or SciPy solve_ivp
-    when: [ { stiff: [decaying, oscillating], accuracy: [high] }, { stiff: [decaying, oscillating], step_control: [tolerance] } ]
-    unless_with: [bdf2, radau-iia-5]
   - problem: Bounded energy over a long run of a conservative system, together with output at arbitrary times
     instead: A symplectic method at a fixed step with interpolation between steps, or a step chosen so that the output times fall on the step grid
     when: [ { structure: [separable-hamiltonian, nonseparable-hamiltonian], long_time: ["yes"], output: [arbitrary-times] } ]

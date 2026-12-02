@@ -1,7 +1,7 @@
-schema_version: 2
+schema_version: 3
 id: gauss-legendre-4
 version: 0.1.0
-status: draft
+status: published
 level: full
 title: Fourth-order geometric steps for coupled Hamiltonian dynamics
 summary: Two-stage implicit Gauss collocation is symplectic, reversible and A-stable. It preserves quadratic invariants with exact stage solves.
@@ -23,7 +23,7 @@ attributes:
 applicability:
   time-integration:
     requires: {structure: [nonseparable-hamiltonian]}
-    excludes: {stiff: [decaying], constraints: ["yes"], output: [arbitrary-times], step_control: [tolerance]}
+    excludes: {ssp_property: [required, unchecked], stiff: [decaying], constraints: ["yes"], output: [arbitrary-times], step_control: [tolerance]}
     good_for: {structure: [nonseparable-hamiltonian], accuracy: [high], long_time: ["yes"]}
 examples:
   - category: time-integration

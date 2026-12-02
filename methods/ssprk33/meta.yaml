@@ -1,7 +1,7 @@
-schema_version: 2
+schema_version: 3
 id: ssprk33
 version: 0.1.0
-status: draft
+status: published
 level: full
 title: Keep forward Euler stability properties with third-order time steps
 summary: Three-stage Shu–Osher Runge–Kutta retains a forward Euler TVD or positivity bound at the same step limit.

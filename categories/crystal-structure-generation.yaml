@@ -1,0 +1,66 @@
+# The problem features an agent fills in before calling find_methods. Every feature
+# also accepts "unknown": fill it when the user's words and code do not settle it.
+format: 2
+id: crystal-structure-generation
+label: Crystal structure generation
+description: "Proposing new periodic crystal structures: generative models and structure search for bulk crystalline materials."
+
+# Properties of the method itself (see categories/time-integration.yaml for the keys).
+attributes:
+  - { id: space_group_input, label: Space group as input, type: boolean, fact_true: Space group set explicitly }
+  - { id: element_conditioning, label: Element constraints, type: boolean, fact_true: Restrict to given elements }
+  - { id: stability_conditioning, label: Stability conditioning, type: boolean, fact_true: Conditioned on energy above hull }
+  - { id: produces_3d, label: 3D structures, type: boolean, fact_true: Relaxed 3D structures, fact_false: Symmetry and composition only }
+  - { id: pretrained, label: Pretrained models, type: boolean, fact_true: Pretrained models available }
+  - { id: gpu, label: GPU, type: enum, values: [not-needed, optional, required], fact: "GPU {}", fact_skip: [not-needed] }
+
+default_order: [wyckoff-transformer]
+
+features:
+  - id: target
+    question: "Is the target a periodic bulk crystal?"
+    help: "A crystal that repeats in all three directions and can be described by a space group with atoms on its sites. Surfaces, interfaces, molecules, clusters and amorphous solids are not."
+    values:
+      - { id: bulk-crystal, label: "Yes, a periodic bulk crystal", meaning: "Three-dimensional periodic crystalline material." }
+      - { id: other, label: "No", meaning: "Surfaces, interfaces, molecules, clusters, amorphous solids or other non-periodic systems." }
+
+  - id: goal
+    question: "What do you want to obtain?"
+    values:
+      - { id: new-candidates, label: "New candidate crystals", meaning: "Explore and propose crystals that are not in a given database (de novo generation)." }
+      - { id: structure-of-composition, label: "The structure of one given composition", meaning: "Predict the crystal structure for a fixed chemical formula." }
+
+  - id: elements
+    question: "Must the crystals be built from particular elements?"
+    values:
+      - { id: any, label: "Any elements", meaning: "No restriction on composition." }
+      - { id: given-elements, label: "Given elements", meaning: "Only, or all of, a given set of elements, for example a ternary chemical system." }
+
+  - id: stability
+    question: "Do you want candidates biased toward thermodynamic stability, near the convex hull?"
+    values:
+      - { id: "yes", label: "Yes", meaning: "Prefer structures with low energy above hull." }
+      - { id: "no", label: "No preference", meaning: "Diversity or other criteria matter more." }
+
+  - id: symmetry
+    question: "Does space-group symmetry of the candidates matter to you?"
+    values:
+      - { id: "yes", label: "Yes", meaning: "You want symmetric, symmetry-valid crystals, or to control the space group." }
+      - { id: "no", label: "No", meaning: "Symmetry is not a concern." }
+
+guide: |
+  This category covers methods that propose new periodic bulk crystal structures. Its
+  entries are currently external projects, listed as index entries: fhat has not verified
+  them, and each entry points to the project's own guides at a reviewed commit. Read the
+  entry's "When to use", "When not to use" and "Key cautions", then follow the project's
+  official guides.
+
+  Generated candidates are hypotheses. Their stability and properties still have to be
+  checked, typically by relaxation and energy evaluation against a convex hull computed on
+  the same energy scale.
+
+not_covered:
+  - problem: Surfaces, interfaces, molecules, clusters or amorphous solids
+    instead: Generators or structure-search methods built for those systems (none in this library yet)
+    when: [ { target: [other] } ]
+    exclusive: true

@@ -1,0 +1,52 @@
+# Index entry for an external project. Copy to methods/<id>/meta.yaml, on the entry's own branch.
+# Format: schema/meta.schema.json (schema_version 3); rules: CONTRIBUTING.md, "Index entries".
+schema_version: 3
+id: <id>
+version: 0.1.0
+status: published            # merging the entry's branch into main publishes it
+level: index
+title: "<what the user gets, in plain words>"
+summary: "<one line, at most 160 characters>"
+tags: []
+aliases: []
+categories: [ <category> ]
+attributes:
+  <category>: {}             # as defined in categories/<category>.yaml; only what the sources state
+sources:                     # the paper, and the repository at the reviewed commit
+  - type: paper
+    role: origin
+    short: "<Author et al.>"
+    year: <year>
+    citation: "<authors. title. venue (year) pages.>"
+    url: <https link to the paper>
+  - type: software
+    role: reference
+    short: "<Author et al.>"
+    year: <year of the release>
+    citation: "<project>, release <tag>."
+    url: <repository>/tree/<commit>
+upstream:
+  project: <name>
+  repository: https://github.com/<owner>/<repo>
+  maintained_by: <owner or group>
+  license: <license>
+  reviewed:
+    release: <tag, if any>
+    commit: <40-character commit SHA>
+    date: "<YYYY-MM-DD>"
+  guides:
+    - title: README
+      url: <repository>/blob/<commit>/README.md
+      role: start
+  author_reviewed: false
+maintainers:                 # who maintains this entry; no email addresses
+  - name: <name>
+related: []
+applicability:
+  <category>:
+    requires: {}             # only conditions the sources support
+examples:
+  - category: <category>
+    problem: "<a problem in your own words where it fits>"
+    features: {}
+    fits: true

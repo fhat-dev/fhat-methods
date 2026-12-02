@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { ROOT, methodDirs, readYaml, parseFrontMatter } from '../scripts/lib.mjs';
 import { loadCategories } from '../scripts/check.mjs';
 import { selectMethods } from '../lib/select.mjs';
-import { keyFacts, compareColumns } from '../lib/attributes.mjs';
+import { keyFacts, compareColumns, specFields, attributeErrors } from '../lib/attributes.mjs';
 
 const { categories } = loadCategories();
 const methods = methodDirs().map(({ id, dir }) => ({ ...readYaml(join(dir, 'meta.yaml')), name: /^#\s+(.+)$/m.exec(parseFrontMatter(readFileSync(join(dir, 'SKILL.md'), 'utf8')).body)[1] }));
@@ -19,21 +19,15 @@ test('a conservative long run puts a symplectic method first', () => {
   assert.ok(r.excluded.some((e) => e.id === 'backward-euler'));
 });
 
-test('constrained guidance is replaced only by an eligible and visible method', () => {
-  const catalog = methods.filter((m) => m.id !== 'rattle');
-  const rattle = {
-    id: 'rattle',
-    categories: [ti.id],
-    applicability: { [ti.id]: { requires: { structure: ['separable-hamiltonian'] } } },
-  };
-  const form = { constraints: 'yes', structure: 'separable-hamiltonian' };
-  const covered = selectMethods(ti, [...catalog, rattle], form);
-  assert.equal(covered.candidates[0].id, 'rattle');
-  assert.ok(!covered.outside_library.some((n) => /constraint/i.test(n.problem)));
-  for (const r of [selectMethods(ti, catalog, form),
-    selectMethods(ti, [...catalog, rattle], { ...form, structure: 'general' })]) {
-    assert.equal(r.none_fit, true);
-    assert.ok(r.outside_library.some((n) => /constraint/i.test(n.problem) && /RATTLE/.test(n.instead)));
+test('RATTLE covers compatible holonomic constraints on the fixed grid', () => {
+  const form = { constraints: 'yes', structure: 'separable-hamiltonian', step_control: 'fixed', stiff: 'no' };
+  const covered = selectMethods(ti, methods, form);
+  assert.deepEqual(ids(covered), ['rattle']);
+  assert.deepEqual(covered.outside_library, []);
+  for (const changes of [{ structure: 'general' }, { step_control: 'tolerance' }, { output: 'arbitrary-times' }]) {
+    const outside = selectMethods(ti, methods, { ...form, ...changes });
+    assert.equal(outside.none_fit, true);
+    assert.ok(outside.outside_library.some((n) => /Holonomic/i.test(n.problem)));
   }
 });
 
@@ -71,6 +65,39 @@ test('key facts and comparison columns come from the category file', () => {
   assert.deepEqual(compareColumns(ti).map(([label]) => label), ['Order', 'Symplectic', 'Reversible', 'Implicit', 'Stability', 'Adaptive', 'Evals / step']);
 });
 
+test('learned RK leads for compatible repeated ODE solves on a fixed grid', () => {
+  const fixedFamily = {
+    structure: 'general', stiff: 'no', step_control: 'fixed', output: 'fixed-grid',
+    constraints: 'no', long_time: 'no', ode_family_reuse: 'yes',
+  };
+  for (const extras of [{ rhs_cost: 'expensive', accuracy: 'moderate' }, { rhs_cost: 'cheap' }]) {
+    const result = selectMethods(ti, methods, { ...fixedFamily, ...extras });
+    assert.equal(result.candidates[0].id, 'learned-rk');
+    assert.equal(result.candidates[0].tier, 1);
+  }
+  const oneOff = selectMethods(ti, methods, { ...fixedFamily, ode_family_reuse: 'no' });
+  assert.ok(oneOff.excluded.some(({ id }) => id === 'learned-rk'));
+  const learned = methods.find(({ id }) => id === 'learned-rk');
+  assert.deepEqual(specFields(ti, learned.attributes['time-integration']).map(({ label, text }) => [label, text]),
+    [['error', 'depends on use'], ['cost', 'depends on use']]);
+});
+
+test('"varies" needs a category that allows it and a note, and shows as such', () => {
+  const learned = methods.find(({ id }) => id === 'learned-rk').attributes['time-integration'];
+  assert.deepEqual(attributeErrors(ti, learned), []);
+  assert.ok(keyFacts(ti, learned).includes('Order depends on use'));
+  assert.ok(keyFacts(ti, learned).includes('Evaluations / step depend on use'));
+  const cells = Object.fromEntries(compareColumns(ti).map(([label, cell]) => [label, cell(learned)]));
+  assert.equal(cells.Order, 'depends on use');
+  assert.equal(cells['Evals / step'], 'depends on use');
+  const { order_note, ...withoutNote } = learned;
+  assert.ok(attributeErrors(ti, withoutNote).some((e) => /"order" is "varies", so order_note/.test(e)));
+  assert.ok(attributeErrors(ti, { ...learned, stability: 'varies' }).some((e) => /"stability" cannot be "varies"/.test(e)));
+  // Leaving the order out is still an error: "varies" has to be said explicitly.
+  const { order, ...withoutOrder } = learned;
+  assert.ok(attributeErrors(ti, withoutOrder).includes('missing attribute "order"'));
+});
+
 const ee = categories['error-estimation'];
 
 test('no candidates: no decisive unknowns are reported (questions that change nothing)', () => {
@@ -103,14 +130,7 @@ test('stochastic dynamics are outside the library: no candidates, alternative gi
   assert.ok(r.outside_library.some((n) => /Langevin/.test(n.problem) && /BAOAB/.test(n.instead)));
 });
 
-test('the published-only catalog retains its stiff accuracy fallback', () => {
-  const published = methods.filter((m) => m.status === 'published');
-  const r = selectMethods(ti, published, { structure: 'general', stiff: 'decaying', accuracy: 'high' });
-  assert.ok(r.outside_library.some((n) => /BDF/.test(n.instead)));
-  assert.equal(r.candidates[0].id, 'backward-euler');
-});
-
-test('high-accuracy stiff guidance agrees with the leading recommendation', () => {
+test('high-accuracy stiff integration selects Radau or fixed-grid BDF2', () => {
   const form = { structure: 'general', stiff: 'decaying', accuracy: 'high' };
   const tight = selectMethods(ti, methods, form);
   assert.equal(tight.candidates[0].id, 'radau-iia-5');
@@ -119,16 +139,6 @@ test('high-accuracy stiff guidance agrees with the leading recommendation', () =
   const fixed = selectMethods(ti, methods, { ...form, step_control: 'fixed', output: 'fixed-grid' });
   assert.equal(fixed.candidates[0].id, 'bdf2');
   assert.deepEqual(fixed.outside_library, []);
-
-  const radau = methods.find((m) => m.id === 'radau-iia-5');
-  const lowerRank = {
-    ...radau,
-    applicability: { [ti.id]: { ...radau.applicability[ti.id], good_for: { step_control: ['tolerance'] } } },
-  };
-  const fallback = selectMethods(ti, [...methods.filter(({ id }) => id !== radau.id), lowerRank], form);
-  assert.equal(fallback.candidates[0].id, 'backward-euler');
-  assert.ok(fallback.candidates.some(({ id }) => id === radau.id) || fallback.others.some(({ id }) => id === radau.id));
-  assert.ok(fallback.outside_library.some((n) => /BDF/.test(n.instead)));
 });
 
 test('incompatible answers are rejected, and never offered as decisive outcomes', () => {
@@ -139,7 +149,7 @@ test('incompatible answers are rejected, and never offered as decisive outcomes'
 });
 
 test('excludes_when: RK4 is excluded only when a conservative system is also run for a long time', () => {
-  const long = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', accuracy: 'moderate', step_control: 'fixed', force_source: 'given' });
+  const long = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes', accuracy: 'moderate', step_control: 'fixed' });
   const rk4 = long.excluded.find((e) => e.id === 'rk4');
   assert.ok(rk4 && rk4.because.some((b) => b.rule === 'excludes_when' && b.features.structure === 'separable-hamiltonian' && b.features.long_time === 'yes'));
   assert.equal(long.candidates[0].id, 'stormer-verlet');
@@ -218,17 +228,18 @@ test('spec fields render order and cost as labelled fields', async () => {
   assert.deepEqual(restFacts(ti, sv), ['Symplectic', 'Reversible', 'Explicit']);
 });
 
-test('force_source: a trainable potential puts processed-leapfrog MEAL first; a given force law excludes it', () => {
-  const form = { structure: 'separable-hamiltonian', rhs_cost: 'expensive', step_control: 'fixed', output: 'fixed-grid', stiff: 'no', long_time: 'yes', accuracy: 'moderate' };
-  const trained = selectMethods(ti, methods, { ...form, force_source: 'trainable' });
-  assert.equal(trained.candidates[0].id, 'processed-dkd-meal');
-  assert.equal(trained.confidence, 'clear');
-  const given = selectMethods(ti, methods, { ...form, force_source: 'given' });
-  assert.equal(given.candidates[0].id, 'stormer-verlet');
-  assert.ok(given.excluded.some((e) => e.id === 'processed-dkd-meal' && e.because.some((b) => b.feature === 'force_source')));
+test('ode_family_reuse: a reusable family puts learned RK first; a one-off solve excludes it; unknown asks', () => {
+  const form = { structure: 'general', stiff: 'no', step_control: 'fixed', output: 'fixed-grid', constraints: 'no', long_time: 'no', rhs_cost: 'expensive', accuracy: 'moderate' };
+  const reuse = selectMethods(ti, methods, { ...form, ode_family_reuse: 'yes' });
+  assert.equal(reuse.candidates[0].id, 'learned-rk');
+  assert.equal(reuse.confidence, 'clear');
+  const oneOff = selectMethods(ti, methods, { ...form, ode_family_reuse: 'no' });
+  assert.equal(oneOff.candidates[0].id, 'adams-bashforth-moulton-4');
+  const cheap = selectMethods(ti, methods, { ...form, ode_family_reuse: 'no', rhs_cost: 'cheap' });
+  assert.equal(cheap.candidates[0].id, 'rk4');
+  assert.ok(oneOff.excluded.some((e) => e.id === 'learned-rk' && e.because.some((b) => b.feature === 'ode_family_reuse')));
   const unknown = selectMethods(ti, methods, form);
-  assert.equal(unknown.candidates[0].id, 'stormer-verlet');
-  assert.ok(unknown.decisive_unknowns.some((d) => d.feature === 'force_source'));
+  assert.ok(unknown.decisive_unknowns.some((d) => d.feature === 'ode_family_reuse'));
 });
 
 test('SSP requirements constrain eligibility even with competing cost or reuse signals', () => {
@@ -246,7 +257,7 @@ test('SSP requirements constrain eligibility even with competing cost or reuse s
   assert.deepEqual(required.others, []);
   assert.deepEqual(required.outside_library, []);
   assert.ok(required.excluded.find((m) => m.id === 'rk4').because
-    .some((reason) => reason.features?.ssp_property === 'required'));
+    .some((reason) => reason.rule === 'excludes' && reason.feature === 'ssp_property'));
 
   const unchecked = selectMethods(ti, methods, { ...form, ssp_property: 'unchecked' });
   assert.equal(unchecked.none_fit, true);
@@ -263,10 +274,4 @@ test('SSP requirements constrain eligibility even with competing cost or reuse s
   const unneeded = selectMethods(ti, methods, { ...form, ssp_property: 'unneeded' });
   assert.ok(unneeded.excluded.some((m) => m.id === 'ssprk33'));
   assert.equal(unneeded.none_fit, false);
-
-  const published = methods.filter((m) => m.status === 'published');
-  const publishedForm = { ...form, ssp_property: 'required' };
-  const withoutDraft = selectMethods(ti, published, publishedForm);
-  assert.equal(withoutDraft.none_fit, false);
-  assert.deepEqual(withoutDraft.outside_library, []);
 });

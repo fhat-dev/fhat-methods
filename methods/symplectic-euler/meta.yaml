@@ -1,4 +1,4 @@
-schema_version: 2
+schema_version: 3
 id: symplectic-euler
 version: 0.1.3
 status: published
@@ -39,6 +39,7 @@ applicability:
       structure:
         - separable-hamiltonian
     excludes:
+      ssp_property: [required, unchecked]
       stiff:
         - decaying
         - oscillating

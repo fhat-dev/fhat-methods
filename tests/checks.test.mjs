@@ -67,33 +67,108 @@ test('check catches an example that contradicts the method\'s applicability', as
   }
 });
 
-test('check validates only_with on category features, guide text and coverage', async () => {
+test('check rejects drafts and only_with, and old formats, pointing to the migration', async () => {
   const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
-  const YAML = (await import('yaml')).default;
   const ROOT = fileURLToPath(new URL('..', import.meta.url));
   const tmp = mkdtempSync(join(tmpdir(), 'fhat-check-'));
   try {
     cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
     cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
     assert.deepEqual(checkMethods(tmp).errors, []);
-    // Another method may not use a feature that a build can drop.
-    const metaPath = join(tmp, 'methods/rk4/meta.yaml');
-    const meta = YAML.parse(readFileSync(metaPath, 'utf8'));
-    meta.applicability['time-integration'].good_for.force_source = ['given'];
-    writeFileSync(metaPath, YAML.stringify(meta));
-    // Unknown method in only_with, and an unclosed guide block.
+    // A question and a guide passage marked only_with (format 1), and a draft method.
     const catPath = join(tmp, 'categories/time-integration.yaml');
-    writeFileSync(catPath, readFileSync(catPath, 'utf8')
-      .replace('only_with: [ processed-dkd-meal ]', 'only_with: [ processed-dkd-meal, no-such-method ]')
-      .replace('    only_with: [ssprk33]\n    unless_with: [ssprk33]', '    unless_with: [ssprk33]')
-      .replaceAll('<!-- /only_with -->', ''));
+    const cat = readFileSync(catPath, 'utf8');
+    const anchor = 'solver does. ';
+    assert.ok(cat.includes(anchor) && cat.includes('  - id: ode_family_reuse\n'));
+    const covIndex = cat.indexOf('\nnot_covered:');
+    const firstWhen = cat.indexOf('    when:', covIndex);
+    assert.ok(covIndex > 0 && firstWhen > covIndex);
+    const withCoverage = `${cat.slice(0, firstWhen)}    unless_with: [learned-rk]\n    only_with: [learned-rk]\n${cat.slice(firstWhen)}\noptional_methods: [learned-rk]\n`;
+    writeFileSync(catPath, withCoverage
+      .replace('  - id: ode_family_reuse\n', '  - id: ode_family_reuse\n    only_with: [learned-rk]\n')
+      .replace(anchor, `${anchor}<!-- only_with: learned-rk -->Text for learned RK only. <!-- /only_with -->`));
+    const metaPath = join(tmp, 'methods/learned-rk/meta.yaml');
+    writeFileSync(metaPath, readFileSync(metaPath, 'utf8').replace(/^status: published$/m, 'status: draft'));
+    let { errors } = checkMethods(tmp);
+    for (const re of [
+      /categories\/time-integration\.yaml: feature "ode_family_reuse": only_with was removed in format 2: drafts live on their own branches/,
+      /categories\/time-integration\.yaml: guide: <!-- only_with --> passages were removed in format 2: drafts live on their own branches/,
+      /learned-rk: status: draft was removed in schema_version 3: drafts live on their own branches/,
+      /categories\/time-integration\.yaml: not_covered\[0\]: unless_with is not part of format 2: drafts live on their own branches/,
+      /categories\/time-integration\.yaml: not_covered\[0\]: only_with is not part of format 2: drafts live on their own branches/,
+      /categories\/time-integration\.yaml: optional_methods is not part of format 2: drafts live on their own branches/,
+    ]) assert.ok(has(errors, re), `expected an error matching ${re}\n${errors.join('\n')}`);
+    // Old formats are refused with the migration command.
+    writeFileSync(catPath, cat.replace(/^format: 2$/m, 'format: 1'));
+    writeFileSync(metaPath, readFileSync(metaPath, 'utf8').replace(/^schema_version: 3$/m, 'schema_version: 2'));
+    ({ errors } = checkMethods(tmp));
+    assert.ok(has(errors, /categories\/time-integration\.yaml: format is 1, expected 2; run node scripts\/migrate\/2-to-3\.mjs/), errors.join('\n'));
+    assert.ok(has(errors, /learned-rk: schema_version is 2, expected 3; run node scripts\/migrate\/2-to-3\.mjs/), errors.join('\n'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('migration 2-to-3 refuses drafts and only_with without changing any file, and migrates the rest', async () => {
+  const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync, readdirSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const tmp = mkdtempSync(join(tmpdir(), 'fhat-migrate-'));
+  const files = () => ['categories/time-integration.yaml', 'categories/error-estimation.yaml', 'methods/rk4/meta.yaml', 'methods/learned-rk/meta.yaml']
+    .map((f) => readFileSync(join(tmp, f), 'utf8'));
+  const run = () => spawnSync(process.execPath, [join(ROOT, 'scripts/migrate/2-to-3.mjs'), tmp], { encoding: 'utf8' });
+  try {
+    cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
+    cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
+    // Turn the copy back into the old formats.
+    const old = (rel, from, to) => { const p = join(tmp, rel); writeFileSync(p, readFileSync(p, 'utf8').replace(from, to)); };
+    const cats = readdirSync(join(tmp, 'categories')).filter((f) => f.endsWith('.yaml'));
+    const ids = readdirSync(join(tmp, 'methods'));
+    for (const f of cats) old(`categories/${f}`, /^format: 2$/m, 'format: 1');
+    for (const m of ids) old(`methods/${m}/meta.yaml`, /^schema_version: 3$/m, 'schema_version: 2');
+    const v2 = files();
+    // A draft and only_with markers: refused, nothing written.
+    old('methods/learned-rk/meta.yaml', /^status: published$/m, 'status: draft');
+    old('categories/time-integration.yaml', '  - id: ode_family_reuse\n', '  - id: ode_family_reuse\n    only_with: [learned-rk]\n');
+    old('categories/time-integration.yaml', 'solver does. ', 'solver does. <!-- only_with: learned-rk -->Text. <!-- /only_with -->');
+    const before = files();
+    let res = run();
+    assert.equal(res.status, 1, res.stdout + res.stderr);
+    assert.match(res.stdout, /error: learned-rk: status: draft\. drafts live on their own branches/);
+    assert.match(res.stdout, /error: categories\/time-integration\.yaml: feature "ode_family_reuse" has only_with: \["learned-rk"\]\. drafts live on their own branches/);
+    assert.match(res.stdout, /error: categories\/time-integration\.yaml: the guide has <!-- only_with --> passages/);
+    assert.match(res.stdout, /no file was changed/);
+    assert.deepEqual(files(), before);
+    // Without them, every file is migrated, only its version line changes, and check passes.
+    const restore = ['categories/time-integration.yaml', 'categories/error-estimation.yaml', 'methods/rk4/meta.yaml', 'methods/learned-rk/meta.yaml'];
+    restore.forEach((f, i) => writeFileSync(join(tmp, f), v2[i]));
+    res = run();
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.match(res.stdout, new RegExp(`migrate 2-to-3: ${cats.length + ids.length} file\\(s\\) migrated`));
+    restore.forEach((f) => assert.equal(readFileSync(join(tmp, f), 'utf8'), readFileSync(join(ROOT, f), 'utf8')));
+    assert.deepEqual(checkMethods(tmp).errors, []);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('check requires a note attribute for a category attribute that may vary', async () => {
+  const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const tmp = mkdtempSync(join(tmpdir(), 'fhat-check-'));
+  try {
+    cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
+    cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
+    const catPath = join(tmp, 'categories/time-integration.yaml');
+    writeFileSync(catPath, readFileSync(catPath, 'utf8').replace('varies_note: order_note', 'varies_note: no_such_note'));
     const { errors } = checkMethods(tmp);
-    assert.ok(errors.some((e) => /rk4: uses feature "force_source", which is only_with processed-dkd-meal/.test(e)), errors.join('\n'));
-    assert.ok(errors.some((e) => /feature "force_source" only_with lists "no-such-method"/.test(e)), errors.join('\n'));
-    assert.ok(errors.some((e) => /only_with markers must come in pairs/.test(e)), errors.join('\n'));
-    assert.ok(errors.some((e) => /feature "ssp_property".*unguarded not_covered/.test(e)), errors.join('\n'));
+    assert.ok(errors.some((e) => /attribute "order": varies needs varies_label and varies_note/.test(e)), errors.join('\n'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -142,4 +217,46 @@ test('a method without an origin source is accepted silently', () => {
   // backward-euler and implicit-midpoint list only references; the check must not complain.
   const { errors } = checkMethods();
   assert.ok(!has(errors, /backward-euler|implicit-midpoint/), errors.join('\n'));
+});
+
+test('check enforces the rules for index entries', async () => {
+  const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const YAML = (await import('yaml')).default;
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const tmp = mkdtempSync(join(tmpdir(), 'fhat-check-'));
+  try {
+    cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
+    cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
+    assert.deepEqual(checkMethods(tmp).errors, []);
+    const dir = join(tmp, 'methods/wyckoff-transformer');
+    const meta = YAML.parse(readFileSync(join(dir, 'meta.yaml'), 'utf8'));
+    const repo = meta.upstream.repository;
+    meta.upstream.guides[0].url = `${repo}/blob/main/README.md`;          // not pinned
+    meta.evidence = [{ script: 'verify/x.py', checks: 'nothing at all here' }]; // not allowed for index
+    writeFileSync(join(dir, 'meta.yaml'), YAML.stringify(meta));
+    let skill = readFileSync(join(dir, 'SKILL.md'), 'utf8');
+    skill = skill
+      .replace('> **Index entry.**', '> **Note.**')                         // notice removed
+      .replace(/(## When to use\n\n- [^\n]*?) \(\[paper\]\([^)]*\)\)/, '$1') // statement without a source
+      .replace('## Key cautions\n', '## Key cautions\n\nIt is usually fast enough.\n\n- Works best on [main](' + repo + '/blob/main/README.md).\n')
+      .replace('## Official guides', '```sh\npip install something\n```\n\n## Official guides');
+    writeFileSync(join(dir, 'SKILL.md'), skill);
+    const { errors } = checkMethods(tmp);
+    for (const re of [
+      /index entry must not have evidence or runtime/,
+      /upstream\.guides\[0\] must link to .*\/blob\/[0-9a-f]{40}\//,
+      /must start its text with the notice/,
+      /must not contain code blocks/,
+      /"when to use": statement without a source link/,
+      /"key cautions": only bulleted statements with sources/,
+      /links into the repository without the reviewed commit: .*\/blob\/main\/README\.md/,
+      /"key cautions": .*blob\/main\/README\.md is neither a source/,
+      /"Official guides" does not link README/,
+    ]) assert.ok(has(errors, re), `expected an error matching ${re}\n${errors.join('\n')}`);
+    assert.ok(errors.every((e) => e.startsWith('wyckoff-transformer: ')), errors.join('\n'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

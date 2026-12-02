@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://fhat.dev/schema/meta-2.json",
-  "title": "fhat method metadata (meta.yaml), schema version 2",
+  "$id": "https://fhat.dev/schema/meta-3.json",
+  "title": "fhat method metadata (meta.yaml), schema version 3",
   "description": "Structured metadata for one method. The method's name and description live in the front matter of its SKILL.md. Categories are defined by the files in categories/: their attribute definitions validate `attributes`, and their problem forms define the features used in `applicability` and `examples` (checked by scripts/check.mjs). To change this format: adding an optional field needs no version bump; renaming, restructuring or making a field required needs a new schema_version and a migration script in scripts/migrate/. Exception during the current development phase: the source fields role, short and year were made required and primary was removed without a version bump.",
   "type": "object",
   "additionalProperties": false,
@@ -21,8 +21,8 @@
   ],
   "properties": {
     "schema_version": {
-      "const": 2,
-      "description": "Version of this metadata format."
+      "const": 3,
+      "description": "Version of this metadata format. 3 removed status draft (scripts/migrate/2-to-3.mjs)."
     },
     "id": {
       "type": "string",
@@ -37,18 +37,18 @@
     },
     "status": {
       "enum": [
-        "draft",
         "published",
         "deprecated"
       ],
-      "description": "Lifecycle."
+      "description": "Lifecycle. There is no draft status (removed in schema version 3): a method that is not ready lives on its own branch, and merging that branch into main publishes it."
     },
     "level": {
       "enum": [
         "stub",
-        "full"
+        "full",
+        "index"
       ],
-      "description": "stub: description only. full: reference implementation, examples and verification."
+      "description": "stub: description only. full: reference implementation, examples and verification. index: an external project indexed from public sources; the skill points to the project's official guides at a reviewed commit and makes only sourced statements."
     },
     "demo": {
       "type": "boolean",
@@ -153,6 +153,105 @@
         }
       },
       "description": "Public sources of the method. Each source says whether it is where the method was first proposed (role: origin) or where this skill's formulas and conventions come from (role: reference). An origin must be a real, checkable attribution; never invent one. When unsure who first proposed the method, list only references. A method should have at least one origin; without one, its short citation falls back to its references."
+    },
+    "upstream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project",
+        "repository",
+        "maintained_by",
+        "license",
+        "reviewed",
+        "guides",
+        "author_reviewed"
+      ],
+      "description": "Only for level: index. The external project this entry points to. Every link into the repository is pinned to reviewed.commit.",
+      "properties": {
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+          "description": "Repository home page, without a trailing slash."
+        },
+        "maintained_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Who maintains the project (not this entry)."
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "reviewed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "commit",
+            "date"
+          ],
+          "properties": {
+            "release": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "Release name or tag at this commit, if any."
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "description": "When fhat reviewed this commit."
+            }
+          }
+        },
+        "guides": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "url",
+              "role"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://github\\.com/\\S+$",
+                "description": "Link into the repository at reviewed.commit: <repository>/blob/<commit>/<path>."
+              },
+              "role": {
+                "enum": [
+                  "start",
+                  "usage",
+                  "reference"
+                ],
+                "description": "start: read first. usage: how to run it. reference: background."
+              }
+            }
+          }
+        },
+        "author_reviewed": {
+          "type": "boolean",
+          "description": "true only when the project's authors have read and agreed with this entry."
+        }
+      }
     },
     "implementations": {
       "type": "array",
@@ -429,6 +528,53 @@
             "type": "array",
             "minItems": 1
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "level": {
+            "const": "index"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "upstream"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "evidence"
+              ]
+            },
+            {
+              "required": [
+                "runtime"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "level": {
+            "enum": [
+              "stub",
+              "full"
+            ]
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "upstream"
+          ]
         }
       }
     }

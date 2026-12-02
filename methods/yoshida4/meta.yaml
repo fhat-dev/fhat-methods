@@ -1,4 +1,4 @@
-schema_version: 2
+schema_version: 3
 id: yoshida4
 version: 0.2.0
 status: published
@@ -92,6 +92,7 @@ applicability:
       structure:
         - separable-hamiltonian
     excludes:
+      ssp_property: [required, unchecked]
       stiff:
         - decaying
         - oscillating

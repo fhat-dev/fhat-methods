@@ -1,7 +1,7 @@
-schema_version: 2
+schema_version: 3
 id: bdf2
 version: 0.1.0
-status: draft
+status: published
 level: full
 title: Second-order fixed steps that damp fast transients
 summary: Two-step implicit BDF formula with backward Euler startup and strong damping of unresolved stiff modes.
@@ -23,7 +23,7 @@ attributes:
 applicability:
   time-integration:
     requires: {stiff: [decaying, oscillating]}
-    excludes: {step_control: [tolerance], output: [arbitrary-times], constraints: ["yes"], structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted]}
+    excludes: {ssp_property: [required, unchecked], step_control: [tolerance], output: [arbitrary-times], constraints: ["yes"], structure: [separable-hamiltonian, nonseparable-hamiltonian, stochastic-or-thermostatted]}
     good_for: {step_control: [fixed], accuracy: [moderate, high]}
 examples:
   - category: time-integration

@@ -134,7 +134,7 @@ sources:
     url: https://github.com/GUOYUE-Cynthia/Learning-ODE-Integrators/tree/babdc4e40cb60a9b5cd32d25f1ef6e2a26e814fa
 evidence:
   - script: verify/check_cases.py
-    checks: Checks the decay fit against an independent optimum and the constrained Duffing fit against an independent objective and order conditions. Accepts a first-order optimizer and catches fourteen porting errors, including returning a stale tableau with the fitted loss.
+    checks: Checks the decay optimum and the constrained Duffing fit. Independently scores finite-step and Taylor losses on every fixture RHS. Accepts a first-order optimizer and catches fourteen porting errors, including a stale tableau paired with the fitted loss.
   - script: verify/check_paper.py
     checks: Checks the Eq. (23)–(24) closed-form square tableau and the order shown in Fig. 4 on new tasks. It compares Heun on the square family and demonstrates worse error after a nonlinear family shift.
   - script: verify/check_order_target.py

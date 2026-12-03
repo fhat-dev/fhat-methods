@@ -249,13 +249,31 @@ if __name__ == "__main__":
     print("PASS order conditions agree with the checker's rooted-tree sums on 200 random tableaus")
 
     duffing = next(case for case in stored["cases"] if case.get("compare") == "loss and order conditions")
+    decay = dict(duffing, samples=[{"rhs": "decay", "state": [1.2]}])
+    decay["expected"] = check_port.evaluate_case(decay, REFERENCE)
+    # A three-stage, third-order RK step misses only the fourth derivative here.
+    assert math.isclose(decay["expected"][2], (1.2 / 16) ** 2, rel_tol=0.0, abs_tol=1e-14)
+    assert check_port.passes_case(decay, REFERENCE)
+    print("PASS a constrained scalar decay fit passes with loss 0.005625")
+
+    states = {s["rhs"]: s["state"] for case in stored["cases"]
+              for s in [case, *case.get("samples", [])] if "rhs" in s}
+    assert states.keys() == stored["problems"].keys()
+    for name, state in states.items():
+        sample = dict(rhs=name, state=state, h=0.125, baseline=state, target=[x + 0.125 for x in state])
+        for fit_weight, order_weight in ((1.0, 0.0), (0.0, 1.0), (2.0, 0.25)):
+            probe = dict(duffing, samples=[sample], max_iters=0, fit_weight=fit_weight, order_weight=order_weight)
+            a, b, loss = check_port.evaluate_case(probe, REFERENCE)
+            assert math.isclose(check_port.tableau_loss(probe, a, b), loss, rel_tol=1e-12, abs_tol=1e-12), name
+    print("PASS independent finite-step, Taylor and mixed losses match the reference on every fixture RHS")
+
     for _ in range(10):
         # Away from the order manifold, errors at lower derivative orders also contribute.
         probe = dict(duffing, a0=[[rng.uniform(-1, 1) for _ in row] for row in duffing["a0"]],
                      logits0=[rng.uniform(-1, 1) for _ in duffing["logits0"]], max_iters=0)
         del probe["keep_order"]
         a, b, loss = check_port.evaluate_case(probe, REFERENCE)
-        assert math.isclose(check_port.duffing_taylor_loss(probe, a, b), loss, rel_tol=1e-12)
+        assert math.isclose(check_port.tableau_loss(probe, a, b), loss, rel_tol=1e-12)
     print("PASS independent Duffing objective matches the reference on ten unconstrained tableaus")
 
     nonlinear = next(case for case in stored["cases"] if case["operation"] == "flow_derivatives")

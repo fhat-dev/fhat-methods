@@ -79,7 +79,7 @@ examples:
       stability: "yes"
     fits: true
   - category: crystal-structure-generation
-    problem: Generate symmetry-valid candidate structures at the exact BaTiO3 formula so I can relax them and compare polymorph energies.
+    problem: Generate symmetry-valid candidates with the reduced formula BaTiO3 so I can relax them and compare polymorph energies.
     features: {target: bulk-crystal, goal: structure-of-composition, elements: given-elements, stability: "no", symmetry: "yes"}
     fits: true
   - category: crystal-structure-generation

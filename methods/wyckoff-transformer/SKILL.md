@@ -17,7 +17,7 @@ description: "Generate symmetry-valid bulk crystal candidates for a given set of
 
 - You want new candidate periodic crystals that are generated with explicit space-group symmetry ([paper](https://proceedings.mlr.press/v267/kazeev25a.html)).
 - You want candidates built from a given chemical system: a dedicated model generates genes that contain only the requested elements ([generation guide](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/generation.md)).
-- If the chemical formula is fixed, use `wyformer-csp`. Its decoder enforces the element counts and proposes candidate Wyckoff arrangements for that composition. [Fixed-composition guide](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/csp_mode.md)
+- Use `wyformer-csp` to propose Wyckoff arrangements with a specified reduced formula. A conventional cell may contain several formula units, such as four NaCl units in rocksalt. For exact atom counts per cell, restrict `--z` to the required number of reduced formula units. [Fixed-composition guide](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/docs/csp_mode.md#where-the-cell-size-comes-from)
 - You want candidates biased toward stability: an e_hull-conditioned model asks for genes near the convex hull, for a higher yield of new metastable structures ([README](https://github.com/SymmetryAdvantage/WyckoffTransformer/blob/aa8cdd5760c95d4261ac4fe8656cfd0c710a1574/README.md)).
 
 ## When not to use

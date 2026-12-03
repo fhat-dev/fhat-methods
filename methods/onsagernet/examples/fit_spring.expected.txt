@@ -1,0 +1,2 @@
+stiffness=4.000, friction=3.000
+held-out derivative-scaled loss below 1e-8: True

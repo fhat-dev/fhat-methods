@@ -1,6 +1,6 @@
 """Processed leapfrog (processed drift-kick-drift) with a potential trained by MEAL.
 
-processed-dkd-meal v0.1.0, Jiang, Guo, Zhu & Li, Accelerating Dynamical Systems
+processed-dkd-meal v0.1.1, Jiang, Guo, Zhu & Li, Accelerating Dynamical Systems
 Simulation via Modified-Equation-Aware Learning (2026)
 
 Separable Hamiltonian H(q, p) = sum p_i^2 / (2 m_i) + V(q) with constant masses.

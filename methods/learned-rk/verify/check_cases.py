@@ -99,6 +99,15 @@ def ignore_keep_order(samples, a0, logits0, order, fit_weight, order_weight, max
     return REFERENCE["train"](samples, a0, logits0, order, fit_weight, order_weight, max_iters)
 
 
+def stale_checkpoint(samples, a0, logits0, order, fit_weight, order_weight, max_iters, keep_order=None):
+    args = (samples, a0, logits0, order, fit_weight, order_weight)
+    fitted = REFERENCE["train"](*args, max_iters, keep_order=keep_order)
+    if keep_order is None:
+        return fitted
+    a, b, _ = REFERENCE["train"](*args, 0, keep_order=keep_order)
+    return a, b, fitted[2]
+
+
 def fit_then_project(samples, a0, logits0, order, fit_weight, order_weight, max_iters, keep_order=None):
     """Fit without the constraint, then move the result onto the order conditions."""
     a, b, _ = REFERENCE["train"](samples, a0, logits0, order, fit_weight, order_weight, max_iters)
@@ -239,6 +248,34 @@ if __name__ == "__main__":
                                     check_port.classical_conditions(a, b, order), 1e-14)
     print("PASS order conditions agree with the checker's rooted-tree sums on 200 random tableaus")
 
+    duffing = next(case for case in stored["cases"] if case.get("compare") == "loss and order conditions")
+    decay = dict(duffing, samples=[{"rhs": "decay", "state": [1.2]}])
+    decay["expected"] = check_port.evaluate_case(decay, REFERENCE)
+    # A three-stage, third-order RK step misses only the fourth derivative here.
+    assert math.isclose(decay["expected"][2], (1.2 / 16) ** 2, rel_tol=0.0, abs_tol=1e-14)
+    assert check_port.passes_case(decay, REFERENCE)
+    print("PASS a constrained scalar decay fit passes with loss 0.005625")
+
+    states = {s["rhs"]: s["state"] for case in stored["cases"]
+              for s in [case, *case.get("samples", [])] if "rhs" in s}
+    assert states.keys() == stored["problems"].keys()
+    for name, state in states.items():
+        sample = dict(rhs=name, state=state, h=0.125, baseline=state, target=[x + 0.125 for x in state])
+        for fit_weight, order_weight in ((1.0, 0.0), (0.0, 1.0), (2.0, 0.25)):
+            probe = dict(duffing, samples=[sample], max_iters=0, fit_weight=fit_weight, order_weight=order_weight)
+            a, b, loss = check_port.evaluate_case(probe, REFERENCE)
+            assert math.isclose(check_port.tableau_loss(probe, a, b), loss, rel_tol=1e-12, abs_tol=1e-12), name
+    print("PASS independent finite-step, Taylor and mixed losses match the reference on every fixture RHS")
+
+    for _ in range(10):
+        # Away from the order manifold, errors at lower derivative orders also contribute.
+        probe = dict(duffing, a0=[[rng.uniform(-1, 1) for _ in row] for row in duffing["a0"]],
+                     logits0=[rng.uniform(-1, 1) for _ in duffing["logits0"]], max_iters=0)
+        del probe["keep_order"]
+        a, b, loss = check_port.evaluate_case(probe, REFERENCE)
+        assert math.isclose(check_port.tableau_loss(probe, a, b), loss, rel_tol=1e-12)
+    print("PASS independent Duffing objective matches the reference on ten unconstrained tableaus")
+
     nonlinear = next(case for case in stored["cases"] if case["operation"] == "flow_derivatives")
     expected_vectors = [(-41 / 16, -1 / 8), (283 / 32, -5 / 4), (-5803 / 128, 43 / 8)]
     assert check_port.close(nonlinear["expected"], expected_vectors, 1e-12)
@@ -265,6 +302,7 @@ if __name__ == "__main__":
         ("skip the finite-step term during training", "train", skip_finite_step_term),
         ("use 1/3 instead of 1/6 for the b.Ac condition", "order_conditions", wrong_order_constant),
         ("ignore keep_order during training", "train", ignore_keep_order),
+        ("return the initial tableau with the fitted loss", "train", stale_checkpoint),
         ("fit without keep_order, then project onto the conditions", "train", fit_then_project),
     ):
         ports = dict(REFERENCE, **{operation: mutant})

@@ -29,7 +29,7 @@ Let $h$ be signed and $M$ the diagonal mass matrix. Both multiplier signs below 
 1. Make the first Verlet half kick $u=v+\tfrac h2 M^{-1}F(q)$ and the free drift $q_* = q+h u$.
 2. Starting from $\lambda=0$, solve $g(q_1)=0$ with $q_1=q_*+M^{-1}G(q)^T\lambda$. A Newton update solves $[G(q_1)M^{-1}G(q)^T]\delta=g(q_1)$, then subtracts $\delta$ from $\lambda$. Hold the **old** constraint directions $G(q)$ fixed in the drift correction. The same displacement changes the half-step velocity by $M^{-1}G(q)^T\lambda/h$.
 3. Form the second half kick $w=u+M^{-1}G(q)^T\lambda/h+\tfrac h2 M^{-1}F(q_1)$. Solve $[G(q_1)M^{-1}G(q_1)^T]\mu=-G(q_1)w$ and set $v_1=w+M^{-1}G(q_1)^T\mu$.
-4. Return $(q_1,v_1)$ only after both constraint residuals meet the tolerance. With no constraints the two Verlet kicks and drift are sufficient, as in `stormer-verlet`.
+4. Return $(q_1,v_1)$ only after both constraint residuals meet the tolerance. Mathematically, an empty constraint set leaves the ordinary Verlet kicks and drift. For a nonzero step the RATTLE reference requires at least one constraint. Use `stormer-verlet` for an unconstrained trajectory.
 
 The local root tends to the starting configuration as $h$ tends to zero. A projection using the new normal in the drift may satisfy the position equation and still change the integrator and its geometric properties.
 
@@ -43,7 +43,7 @@ The local root tends to the starting configuration as $h$ tends to zero. A proje
 
 ## 6. Applying it to your code
 
-Port the two solves with the same mass weighting. If your simulator stores momenta, convert with $p=Mv$ or derive both kicks consistently in momenta. The second force evaluation can be reused as the first force of the next step. For a large constraint graph use your project's sparse or local constraint solver. Add the code comment `rattle v0.1.0, Andersen (1983)`.
+Port the two solves with the same mass weighting. If your simulator stores momenta, convert with $p=Mv$ or derive both kicks consistently in momenta. The second force evaluation can be reused as the first force of the next step. For a large constraint graph use your project's sparse or local constraint solver. Add the code comment `rattle v0.1.1, Andersen (1983)`.
 
 ## 7. Verification
 

@@ -1,13 +1,13 @@
 ---
 name: processed-dkd-meal
-description: "Run molecular dynamics (or any conservative mechanical simulation) with a machine-learned potential at larger time steps for the same accuracy, by training the potential for the step size you will use. Needs position and force training data (for example DFT forces), a differentiable scalar potential model, constant known masses, a fixed step and output on a regular time grid. The potential is fitted to a corrected force that cancels the integrator's leading error; simulation then uses ordinary forces only, one per step plus four at the start and four per saved frame, and is fourth-order accurate for the step-specific target potential. Best when forces are expensive and frames are saved every several steps. Also known as Modified-Equation-Aware Learning (MEAL) with processed leapfrog (processed drift-kick-drift, DKD, position Verlet with a symplectic pre- and postprocessor)."
+description: "Run molecular dynamics (or any conservative mechanical simulation) with a machine-learned potential at larger time steps for the same accuracy, by training the potential for the step size you will use. Needs position and force training data (for example DFT forces), a differentiable scalar potential model, constant known masses, a fixed step and output on a regular time grid. With the step-specific target potential, the processed trajectory is fourth-order accurate for the original dynamics. A learned potential approximates that target. Simulation uses one ordinary force evaluation per step plus four at the start and four per saved frame. Best when forces are expensive and frames are saved every several steps. Also known as Modified-Equation-Aware Learning (MEAL) with processed leapfrog (processed drift-kick-drift, DKD, position Verlet with a symplectic pre- and postprocessor)."
 ---
 
 # Processed-leapfrog MEAL (processed DKD)
 
 ## 1. What this solves
 
-You fit a potential energy model to forces, for example a neural network trained on DFT forces, and then run dynamics with it. The usual recipe fits the forces as closely as possible and leaves accuracy to the integrator, so a leapfrog (Verlet) simulation still carries an error that grows with the square of the time step, and you pay for accuracy with small steps and many force calls. This method instead trains the potential **for the step size you will simulate with**, so that the integration error is compensated during training. With a small change to the integrator (a fixed change of variables at the start and at each saved frame), the simulation becomes fourth-order accurate for the step-specific target potential, while each step still costs one ordinary force evaluation. Training uses the same position-force pairs as ordinary force matching.
+You fit a potential energy model to forces, for example a neural network trained on DFT forces, and then run dynamics with it. The usual recipe fits the forces as closely as possible and leaves accuracy to the integrator, so a leapfrog (Verlet) simulation still carries an error that grows with the square of the time step, and you pay for accuracy with small steps and many force calls. This method instead trains the potential **for the step size you will simulate with**, so that the integration error is compensated during training. With a small change to the integrator (a fixed change of variables at the start and at each saved frame), the exact step-specific target produces a fourth-order approximation to the original physical trajectory. A fitted model adds its own approximation error. Each step still costs one ordinary force evaluation. Training uses the same position-force pairs as ordinary force matching.
 
 In technical terms: for a separable Hamiltonian $H = \tfrac12 p^\top M^{-1}p + V(q)$ with constant diagonal mass matrix $M$, plain leapfrog has a momentum-dependent $h^2$ error term that no learned potential can cancel (paper, Proposition 4.2). Processed leapfrog, $\Psi_h = \chi_h^{-1}\circ\Phi^{\rm DKD}_h\circ\chi_h$ (Eq. (36)), removes that term, leaving a position-only term $\tfrac{h^2}{24}\,\nabla V^\top M^{-1}\nabla V$ (Lemma 4.3) that a potential can absorb. Modified-Equation-Aware Learning (MEAL) fits $V_\theta$ so that its corrected gradient matches the force labels (Eqs. (41)–(42)). The processed map is explicit, symplectic and symmetric ($\Psi_{-h} = \Psi_h^{-1}$).
 
@@ -29,12 +29,12 @@ What the paper reports (Jiang, Guo, Zhu & Li, 2026, Section 5), on all ten molec
 
 | Situation | Use instead |
 | --- | --- |
-| The force law is given (a formula, an existing force field, a quantum-chemistry call at every step) and you will not train a model | `stormer-verlet`, or `yoshida4` for higher accuracy on smooth problems |
+| You will simulate with a given, unmodified force law (a formula, an existing force field, or a quantum-chemistry call) | `stormer-verlet`, or `yoshida4` for higher accuracy on smooth problems. To test the processed integrator with a known potential and its derivatives, use the analytic check in section 6. |
 | Output needed at every step, or very short runs | `stormer-verlet` at a smaller step, or `yoshida4`; count the four evaluations per output before choosing (paper Section 4.5) |
 | One model for several step sizes, or a step that changes during the run | Classical force matching with a standard integrator. A MEAL checkpoint is specific to its $h$: in the paper, using a checkpoint at another step raised the error by a factor of 2.0 to 451 |
 | Adaptive steps or output at arbitrary times | `dormand-prince-rk45` over short runs; otherwise a fixed step with the output times on the step grid |
 | Friction, thermostats, Langevin or other stochastic dynamics | A splitting designed for those equations (not in this library). The derivation does not cover them; any new splitting must be analysed and tested separately |
-| Holonomic constraints (rigid water, fixed bond lengths) | RATTLE, SHAKE or SETTLE (not in this library) |
+| Holonomic constraints (rigid water, fixed bond lengths) | Use RATTLE for fixed, independent constraints and conservative position-dependent forces. External alternatives include SHAKE for position constraints and SETTLE for rigid water. [RATTLE method guide](https://fhat.dev/methods/rattle/) |
 | Non-separable Hamiltonian or position-dependent mass | `implicit-midpoint` |
 | Non-diagonal constant mass matrix | Not covered by the paper or the reference; the paper assumes $M = \operatorname{diag}(m_i)$ |
 | Your model predicts forces directly, without an energy (a non-conservative force head) | Not applicable: the correction acts on a scalar potential. Train an energy model whose forces are its gradient first, or run your model with `stormer-verlet` |
@@ -55,7 +55,7 @@ $$
 
 $\mathcal P$ depends on momenta, so its gradient enters $\dot q$ and no change of $V$ removes it (Proposition 4.2, Remark A.4).
 
-**Processing.** With a near-identity symplectic map $\chi_h = \varphi^{\mathcal C}_{-h^2/24} + O(h^4)$, the processed DKD has $\tilde H_{\rm proc} = T + V + \tfrac{h^2}{24}\mathcal S[V] + O(h^4)$ (Lemma 4.3, Eq. (37)). For the target potential $V^\star_h = V_0 - \tfrac{h^2}{24}\mathcal S[V_0]$ (Proposition 4.4, Eq. (39)) the processed map has one-step error $O(h^5)$ and global error $O(h^4)$ in the physical $(q, p)$ on bounded intervals with bounded derivatives. Both ingredients are needed: processing with $V_0$, or $V^\star_h$ without processing, stays second order (paper Table 7, reproduced in `verify/check_paper.py`).
+**Processing.** With a near-identity symplectic map $\chi_h = \varphi^{\mathcal C}_{-h^2/24} + O(h^4)$, the processed DKD has $\tilde H_{\rm proc} = T + V + \tfrac{h^2}{24}\mathcal S[V] + O(h^4)$ (Lemma 4.3, Eq. (37)). For the target potential $V^\star_h = V_0 - \tfrac{h^2}{24}\mathcal S[V_0]$ (Proposition 4.4, Eq. (39)) the processed map has one-step error $O(h^5)$ and global error $O(h^4)$ in the physical $(q, p)$ relative to the exact flow of $T+V_0$ on bounded intervals with bounded derivatives. Both ingredients are needed: processing with $V_0$, or $V^\star_h$ without processing, stays second order (paper Table 7, reproduced in `verify/check_paper.py`).
 
 **Training** (Section 4.4, Algorithm 3). Fit $V_\theta$ to labels $F_i$ by minimizing
 
@@ -95,9 +95,9 @@ so $N + 8$ with output only at the end. The processor depends on $|h|$, so runni
 
 - **Training.** Wrap your scalar energy model: `g = grad(V(q).sum(), q, create_graph=True)`, `S = (g * g / m).sum()` (per configuration, `m` the per-coordinate masses), `g_mod = g + h**2/24 * grad(S, q, create_graph=True)`, loss `mean over configurations of ((g_mod + F)**2).sum()`. Summing $\mathcal S$ over a batch before differentiating is fine for independent configurations. Do not detach either copy of `g`; the labels may be detached. Use the same splits and metrics for a classical control with `g + F`.
 - **Simulation.** Only first derivatives of the trained potential are needed. Keep the auxiliary state (carried forward) separate from the physical output (a postprocessed copy). For a restart, save the auxiliary state, step index, checkpoint and $h$, and resume the core steps directly; if you only saved a physical state, preprocess it again.
-- **Analytic check.** For a known smooth potential, $V^\star_h = V_0 - \tfrac{h^2}{24}\nabla V_0^\top M^{-1}\nabla V_0$ stands in for a perfectly trained model; use it to test your simulation code for order 4 before training anything.
+- **Analytic check.** For a known smooth potential, $V^\star_h = V_0 - \tfrac{h^2}{24}\nabla V_0^\top M^{-1}\nabla V_0$ stands in for a perfectly trained model. Pass its gradient to both the processor and the kicks. Evaluating that gradient from derivatives of $V_0$ costs a Hessian-vector product per call. Compare the saved states with the original $V_0$ dynamics.
 - `reference/processed_dkd.py` shows the loss and the exact shear order in a few lines with hand-written gradients and Hessian-vector products; translate the arithmetic to NumPy, JAX or PyTorch and take the derivatives from your autodiff. Nothing else in the file is essential.
-- When you write code using this method, add the comment `processed-dkd-meal v0.1.0, Jiang, Guo, Zhu & Li (2026)`.
+- When you write code using this method, add the comment `processed-dkd-meal v0.1.1, Jiang, Guo, Zhu & Li (2026)`.
 
 ### Using a model other than the paper's
 
@@ -133,7 +133,7 @@ A failed fixed case almost always means a porting mistake: $1/24$ and $1/12$ mix
 
 **Step 2: check the method on your own problem.**
 
-1. **Convergence order of the simulation code.** With an analytic $V^\star_h$ (or a small model trained separately for $h$, $h/2$, $h/4$), integrate to a fixed time and compare with a much finer reference. Processed leapfrog with $V^\star_h$ should give errors falling about 16× per halving; plain DKD with $V_0$ about 4×.
+1. **Convergence order of the simulation code.** With an analytic $V^\star_h$ (or a small model trained separately for $h$, $h/2$, $h/4$), integrate to a fixed time and compare with an accurate reference trajectory for $T+V_0$. Processed leapfrog with $V^\star_h$ should give errors falling about 16× per halving. Plain DKD with $V_0$ should give about 4×.
 2. **Trained model against classical training.** Same initial states, horizon, output times and error metric; record the step size and force calls of each. Expect the gain to shrink at small $h$, where the fitting error of the potential dominates, and with frequent output.
 3. **Step specificity.** Evaluate the checkpoint at its training step and at a neighbouring one; it should be best at its own step.
 4. **Energy and stability.** Over long runs the energy error should stay bounded without drift; watch failure rates at the largest $h$, checked on a fine enough output grid.

@@ -52,7 +52,9 @@ p_{n+1} = p_n + h F(q_{n+1/2}),\qquad
 q_{n+1} = q_{n+1/2} + \tfrac{h}{2} M^{-1} p_{n+1}.
 $$
 
-Both forms are second order, symplectic and time-reversible. They are conjugate to each other (they differ only by a half drift or half kick at the start and end of a run), so their long-time behaviour is the same. Choose KDK when you want positions and momenta (and forces) at the same time points; DKD is natural when forces are wanted at midpoints. Running with $-h$ integrates backwards.
+Both forms are second order, symplectic and time-reversible. KDK evaluates forces at the endpoints and DKD at the midpoint. Running with $-h$ integrates backwards.
+
+To compare the two trajectories at a fixed $h$, let $D$ be a drift of $h/2$ and $K$ a kick of $h/2$. Read compositions from right to left. The updates above give $S_{\rm KDK}=KD^2K$ and $S_{\rm DKD}=DK^2D$ (Hairer, Lubich & Wanner 2003, Eqs. (1.5)–(1.6)). With $C=DK$, cancellation gives $S_{\rm DKD}=C S_{\rm KDK} C^{-1}$. If KDK starts at $z_0=(q_0,p_0)$, start DKD at $Cz_0$ by applying a half kick followed by a half drift. At each saved step, $z_n^{\rm DKD}=Cz_n^{\rm KDK}$. To read a DKD output in KDK coordinates, undo the half drift first and the half kick second.
 
 ## 5. Parameters
 
@@ -69,7 +71,7 @@ Both forms are second order, symplectic and time-reversible. They are conjugate 
 - Evaluate the force **once per step** (reuse the force from the end of the previous KDK step). The force routine is usually the only expensive part.
 - `reference/stormer_verlet.py` shows the exact update order in a few lines; translate the arithmetic directly to NumPy, JAX, PyTorch, C++ or Fortran. Nothing else in the file is essential.
 - If one of the libraries listed under `implementations` in `meta.yaml` (DifferentialEquations.jl, LAMMPS, OpenMM) is already in the project, call it instead of porting, and run the checks in section 7 on that call through `port_adapter.py`; OpenMM's leap-frog velocities are half a step offset, so convert them first.
-- When you write code using this method, add the comment `stormer-verlet v0.1.5, Hairer, Lubich & Wanner (2006)`.
+- When you write code using this method, add the comment `stormer-verlet v0.1.6, Hairer, Lubich & Wanner (2006)`.
 
 ## 7. Verification
 

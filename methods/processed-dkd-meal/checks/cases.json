@@ -1,7 +1,7 @@
 {
  "format": 1,
  "method": "processed-dkd-meal",
- "version": "0.1.0",
+ "version": "0.1.1",
  "interface": "Training: modified_gradient(q, h, mass, theta) -> g~(q) = grad V + (h^2/12) (grad^2 V) M^-1 grad V for the potential V_theta of the case's problem; loss_and_derivative(qs, forces, h, mass, theta) -> (L, dL/dtheta) with L = mean over configurations i of |g~(q_i) + F_i|^2 (squared Euclidean norm) and dL/dtheta its derivative with respect to theta, both copies of grad V depending on theta. Simulation: process(q, p, h, mass, grad, post) -> (q, p) applies the postprocessor (post=true: shears D(s), K(s), D(-s), K(-s), D(-s), K(-s), D(s), K(s) in this order, s = |h|/sqrt(48)) or its exact inverse, the preprocessor (post=false: reverse order, negated durations), where D(t): q += t M^-1 p and K(t): p -= t grad V(q); rollout(q0, p0, h, n_steps, every, mass, grad) -> list of (step, q, p): preprocess once, n_steps drift-kick-drift steps of size h with the ordinary grad V, and a postprocessed copy of the state at step 0 (the input itself), at every step divisible by every, and at the final step. p is canonical momentum, p_i = mass_i * v_i; grad(q) returns +grad V(q).",
  "comparison": "Pass when every number differs from expected by at most tol (absolute); rollout must emit exactly the listed steps. gradient_evaluations is the number of grad calls rollout should make: n_steps + 4 + 4 * ceil(n_steps / every).",
  "problems": {

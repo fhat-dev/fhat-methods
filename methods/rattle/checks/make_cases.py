@@ -27,7 +27,7 @@ def build():
         ("signed reverse step", "intersection", (1, 0, 0), (0, 0.7, 0), -0.13, 1),
     ]
     return {
-        "format": 1, "method": "rattle", "version": "0.1.0",
+        "format": 1, "method": "rattle", "version": "0.1.1",
         "interface": ("step(q, v, h, mass, force, constraints, gradients) returns [q_next, v_next]. "
                       "Use velocities v, positive diagonal masses and signed h. "
                       "Each test repeats the step the indicated number of times. Compare components in absolute tolerance."),

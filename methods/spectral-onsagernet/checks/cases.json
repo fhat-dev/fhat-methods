@@ -2,7 +2,7 @@
   "format": 1,
   "method": "spectral-onsagernet",
   "version": "0.1.0",
-  "interface": "Double precision, real length-n arrays, periodic sites j*length/n without duplicated endpoint. Normalized forward DFT c_k=sum_j u_j exp(-2*pi*i*j*k/n)/n, inverse unscaled. energy_force(u,length,alpha,beta,local,spectral) returns [V,mu in physical coordinates]. V=length/2*sum_k (alpha+beta*(2*pi*k/length)^2)*abs(c_k)^2 + length/n*sum_j local*(1-cos(u_j)) + length*spectral*tanh(P). P=sum_k e_k*abs(c_k)^2/2, e_k=k^2/(1+k^2) for signed integer k. mu=(n/length)*dV/du. transport(mu,real_head,imag_head) returns inverse DFT of -(real_head[abs(k)]^2+i*sign(k)*imag_head[abs(k)])*DFT(mu). Zero the imaginary multiplier at DC and at even-grid Nyquist. rollout_loss(states,horizon,dt,length,alpha,beta,local,spectral,real_head,imag_head) sums squared field errors (no averaging) at offsets 1..horizon for every start that has a complete window. Reevaluate mu on the predicted state at each forward Euler step. Export all three functions from port_adapter.py.",
+  "interface": "Double precision, real length-n arrays, periodic sites j*length/n without duplicated endpoint. Normalized forward DFT c_k=sum_j u_j exp(-2*pi*i*j*k/n)/n, inverse unscaled. energy_force(u,length,alpha,beta,local,spectral) returns [V,mu in physical coordinates]. V=length/2*sum_k (alpha+beta*(2*pi*k/length)^2)*abs(c_k)^2 + length/n*sum_j local*(1-cos(u_j)) + length*spectral*tanh(P). P=sum_k e_k*abs(c_k)^2/2, e_k=k^2/(1+k^2) for signed integer k. mu=(n/length)*dV/du. transport(mu,real_head,imag_head) returns inverse DFT of -(real_head[abs(k)]^2+i*sign(k)*imag_head[abs(k)])*DFT(mu). Zero the imaginary multiplier at DC and at even-grid Nyquist. rollout_loss(states,horizon,dt,length,alpha,beta,local,spectral,real_head,imag_head) sums squared field errors (no averaging) at offsets 1..horizon for every start that has a complete window. Reevaluate mu on the predicted state at each forward Euler step. wave_loss_gradient(amplitudes,horizon,dt,length,weights) maps each [a,b] to the field [a,b,-a,-b]. For weights [beta,r,w] use alpha=1, local=spectral=0 and transport heads [0,r,0] and [0,w,0]. Return [rollout_loss,[d/dbeta,d/dr,d/dw]], differentiating through every Euler step. Export all four functions from port_adapter.py.",
   "cases": [
     {
       "name": "nonunit length and nonlinear spectral residual",
@@ -141,6 +141,47 @@
         ]
       },
       "expected": 0.022560270095379004
+    },
+    {
+      "name": "two-step wave loss and three weight derivatives",
+      "operation": "wave_loss_gradient",
+      "tol": 1e-10,
+      "inputs": {
+        "amplitudes": [
+          [
+            0.6,
+            -0.1
+          ],
+          [
+            0.49,
+            -0.19
+          ],
+          [
+            0.38,
+            -0.24
+          ],
+          [
+            0.28,
+            -0.26
+          ]
+        ],
+        "horizon": 2,
+        "dt": 0.07,
+        "length": 3.4,
+        "weights": [
+          0.13,
+          0.82,
+          0.68
+        ]
+      },
+      "expected": [
+        0.3429807431319012,
+        [
+          0.20507345408465766,
+          -0.21002896791873768,
+          0.254148043854361
+        ]
+      ]
     }
   ]
 }

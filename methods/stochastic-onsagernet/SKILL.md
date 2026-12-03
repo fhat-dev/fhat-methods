@@ -11,7 +11,7 @@ A measured extension can have the same value for two configurations that stretch
 
 ## 2. When to use
 
-Use short time-resolved microscopic trajectory pairs with a known elapsed time and a chosen observable available at both endpoints. The augmented coordinates should plausibly admit a time-homogeneous Markov diffusion over the lags of interest. Include enough independent paths to estimate conditional variation. Split by trajectory before centering or fitting. The dense reference targets small reduced states.
+To learn closure, use short time-resolved microscopic trajectory pairs with a known elapsed time and a chosen observable available at both endpoints. For already resolved stochastic coordinates, keep the coordinate map fixed and fit the transition likelihood. The state should plausibly admit a time-homogeneous Markov diffusion over the lags of interest. Include enough independent paths to estimate conditional variation. Split by trajectory before centering or fitting. The dense reference targets small reduced states.
 
 ## 3. When not to use (and what to use instead)
 
@@ -50,11 +50,11 @@ When writing generated code add the comment `stochastic-onsagernet v0.1.0, Chen 
 
 ## 7. Verification
 
-**Step 1.** Implement the four operations specified in `checks/cases.json`, expose them from `port_adapter.py` in your working directory and run `python3 /path/to/stochastic-onsagernet/checks/check_port.py`. Show its output to the user. The fixtures include correlated diffusion and a nonunit lag. The independent property check differentiates the likelihood. A signed drift fixture checks the orientation of the skew term.
+**Step 1.** Implement the five operations specified in `checks/cases.json`, expose them from `port_adapter.py` in your working directory and run `python3 /path/to/stochastic-onsagernet/checks/check_port.py`. Show its output to the user. The fixtures include correlated diffusion and a nonunit lag. The fixed `closure_loss_gradient` case checks the normalized transition and reconstruction loss and its derivatives with respect to the encoder scale, potential curvature and noise scale. Differentiate through both encoded endpoints. The independent property check differentiates the likelihood with respect to drift. A signed drift fixture checks the orientation of the skew term.
 
 **Step 2.** Compare an observable-only model with the augmented state on held-out conditional means. Whiten one-step innovations, check their covariance and lag correlations, and compare ensemble spread and first-passage or relaxation statistics across unseen starting states. The closure example and the published data check answer separate questions.
 
-Supplementary Table 2 reports a **0.388%** relative L² error for the fast group’s mean extension with all 610 training trajectories. The offline check recomputes **0.388077%** from the Figure 2 source curves. This verifies a published model output. The small independently fitted closure is the training test. [Supplementary Table 2](https://pmc.ncbi.nlm.nih.gov/articles/instance/10808076/bin/43588_2023_581_MOESM1_ESM.pdf)
+Supplementary Table 2 reports a **0.388%** relative L² error for the fast group’s mean extension with all 610 training trajectories. The offline check recomputes **0.388077%** from the published Figure 2 source curves. The training test fits a separate small closure model. [Supplementary Table 2](https://pmc.ncbi.nlm.nih.gov/articles/instance/10808076/bin/43588_2023_581_MOESM1_ESM.pdf)
 
 ## 8. Failure signatures
 
@@ -74,4 +74,4 @@ Run `python3 checks/make_cases.py` to emit the portable JSON. Run `python3 verif
 ## 10. Sources
 
 - X. Chen, B. W. Soh, Z.-E. Ooi, E. Vissol-Gaudin, H. Yu, K. S. Novoselov, K. Hippalgaonkar and Q. Li, *Constructing custom thermodynamics using deep learning*, Nature Computational Science 4, 66–85 (2024). [Paper](https://doi.org/10.1038/s43588-023-00581-5)
-- The CSV is an adaptation of Chen et al.’s Figure 2 Source Data. For each of the 1,001 time columns in sheets `Z1_fast_true` and `Z1_fast_pred`, it stores the mean of 500 paths rounded to ten decimal places. The first spreadsheet row contains indices. Original workbook SHA-256 is `4d4d18b1acbd47291b2b00641b90ceb2867a8682a02b7d349357e43bd0f7b023`. [Source workbook](https://media.springernature.com/full/springer-static/esm/art%3A10.1038%2Fs43588-023-00581-5/MediaObjects/43588_2023_581_MOESM4_ESM.xlsx) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Authors’ fast-group analysis](https://github.com/MLDS-NUS/DeepLearningCustomThermodynamics/blob/main/reproduction/prediction/predict_fast.ipynb)
+- The CSV is an adaptation of Chen et al.’s Figure 2 Source Data. For each of the 1,001 time columns in sheets `Z1_fast_true` and `Z1_fast_pred`, it stores the mean of 500 paths rounded to ten decimal places. The first spreadsheet row contains indices. Original workbook SHA-256 is `4d4d18b1acbd47291b2b00641b90ceb2867a8682a02b7d349357e43bd0f7b023`. [Source workbook](https://media.springernature.com/full/springer-static/esm/art%3A10.1038%2Fs43588-023-00581-5/MediaObjects/43588_2023_581_MOESM4_ESM.xlsx) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Authors’ fast-group analysis](https://github.com/MLDS-NUS/DeepLearningCustomThermodynamics/blob/c068669704d37b22202f9318755a2de383342f63/reproduction/prediction/predict_fast.ipynb)

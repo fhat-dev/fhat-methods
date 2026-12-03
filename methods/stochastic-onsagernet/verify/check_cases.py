@@ -23,6 +23,19 @@ for original, fresh in zip(stored["cases"], rebuilt["cases"], strict=True):
     assert check_port.close(fresh["expected"], original["expected"], original["tol"])
 assert check_port.run(reference) == 0
 
+fixture = next(case for case in stored["cases"] if case["operation"] == "closure_loss_gradient")
+inputs = fixture["inputs"]
+weights = inputs["weights"]
+for j, expected in enumerate(fixture["expected"][1]):
+    plus, minus = weights.copy(), weights.copy()
+    epsilon = 1e-5
+    plus[j] += epsilon
+    minus[j] -= epsilon
+    forward = reference.closure_loss_gradient(**{**inputs, "weights": plus})[0]
+    backward = reference.closure_loss_gradient(**{**inputs, "weights": minus})[0]
+    assert abs((forward-backward)/(2*epsilon)-expected) < 2e-8
+print("PASS weight derivatives against centered differences of the training loss")
+
 def wrong_lag(start,end,dt,velocity,sigma):
     return reference.transition(start,end,1.0,velocity,sigma)
 
@@ -39,6 +52,17 @@ def no_residual(x,observed,projection,residual):
 mutants = [("unit lag", "transition",wrong_lag),("dropped correlations","transition",diagonal_only),
            ("lost encoder residual","coordinates",no_residual)]
 
+def detached_endpoint(pairs, weights, weight, penalty):
+    loss, grad = reference.closure_loss_gradient(pairs, weights, weight, penalty)
+    scale, stiffness, noise = weights
+    omitted = sum(
+        scale*(y[1]-x[1]+lag*stiffness*x[1])*y[1]/(lag*noise**2)
+        for x, y, lag in pairs
+    )/len(pairs)
+    return [loss, [grad[0]-omitted, *grad[1:]]]
+
+
+mutants.append(("detached encoded destination", "closure_loss_gradient", detached_endpoint))
 for label, operation, mutant in mutants:
     port = SimpleNamespace(**{**vars(reference), operation: mutant})
     caught = check_port.failed_cases(port, stored["cases"])

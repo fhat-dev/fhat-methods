@@ -51,7 +51,7 @@ When writing generated code add the comment `uidd v0.1.0, Zhu et al. (2026)`.
 
 ## 7. Verification
 
-**Step 1.** Export `decompose`, `local_epr` and `transition` in a `port_adapter.py` in your working directory, as specified in `checks/cases.json`. Run `python3 /path/to/uidd/checks/check_port.py` and show the output. Fixtures exercise row divergence, an oriented three-dimensional skew band, correlated diffusion and normalized likelihood. The property checks rotate the Brownian basis and reverse the irreversible drift. The adapter receives the two divergences as inputs. Also test your spatial differentiation on the variable-field examples in `verify/check_stationary.py`.
+**Step 1.** Export `decompose`, `local_epr`, `transition` and `diffusion_loss_gradient` in a `port_adapter.py` in your working directory, as specified in `checks/cases.json`. Run `python3 /path/to/uidd/checks/check_port.py` and show the output. Fixtures exercise row divergence, an oriented three-dimensional skew band, correlated diffusion and normalized likelihood. The fixed loss case checks gradients with respect to the potential stiffness and the noise scale, including the scale's contribution through the mobility divergence. The property checks rotate the Brownian basis and reverse the irreversible drift. Also test your spatial differentiation on the variable-field examples in `verify/check_stationary.py`.
 
 **Step 2.** Compare held-out increments and stationary histograms, check the forward and reversed currents, and vary the observation lag. Estimate a confidence interval over independent paths or sufficiently long blocks. Test a reversible control. For constant M,W the divergence-sign error is invisible.
 
@@ -74,4 +74,4 @@ Run `python3 checks/make_cases.py` to emit the fixtures. Run `python3 verify/che
 
 ## 10. Sources
 
-A. Zhu, B. W. Soh, G. A. Pavliotis and Q. Li, *Identifiable learning of dissipative dynamics*, Nature Communications 17, 9460 (2026). See Eqs. (1–7), Theorem 1, the algorithm in Methods and the linear benchmark. The reference uses the published name UIDD. [Paper](https://doi.org/10.1038/s41467-026-76255-3) · [Authors’ implementation and benchmark outputs](https://github.com/MLDS-NUS/UIDD-jax)
+A. Zhu, B. W. Soh, G. A. Pavliotis and Q. Li, *Identifiable learning of dissipative dynamics*, Nature Communications 17, 9460 (2026). See Eqs. (1–7), Theorem 1, the algorithm in Methods and the linear benchmark. The reference uses the published name UIDD. [Paper](https://doi.org/10.1038/s41467-026-76255-3) · [Authors’ implementation and benchmark outputs](https://github.com/MLDS-NUS/UIDD-jax/tree/dc50d42987a2164359ada6b155c6b99932504331)

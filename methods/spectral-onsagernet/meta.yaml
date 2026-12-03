@@ -24,10 +24,10 @@ examples:
     features: {observations: pairs, state: other-field, fluctuations: deterministic, goal: prediction}
     fits: false
 sources:
-  - {type: preprint, role: origin, short: "Li, Zhu and Li", year: 2026, citation: "Z. Li, A. Zhu and Q. Li. Hypothesis-driven construction of mesoscopic dynamics (2026).", arxiv: "2605.16211"}
-  - {type: software, role: reference, short: "Li, Zhu and Li", year: 2026, citation: "Meso-SpecOnsNet, authors’ experiment code and evaluation tables.", url: https://github.com/MLDS-NUS/Meso-SpecOnsNet}
+  - {type: preprint, role: origin, short: "Li, Zhu and Li", year: 2026, citation: "Z. Li, A. Zhu and Q. Li. Hypothesis-driven construction of mesoscopic dynamics (2026).", arxiv: "2605.16211v1"}
+  - {type: software, role: reference, short: "Li, Zhu and Li", year: 2026, citation: "Meso-SpecOnsNet, authors’ experiment code and evaluation tables.", url: https://github.com/MLDS-NUS/Meso-SpecOnsNet/tree/7f1d6adba67c1ef6957e3ed7767e2657810e4c02}
 evidence:
-  - {script: verify/check_cases.py, checks: "Rebuilds portable cases, tests directional derivatives and wave orientation, and rejects three broken ports."}
+  - {script: verify/check_cases.py, checks: "Checks all three rollout loss derivatives against centered differences and catches a detached Euler step, wrong wave orientation and quadrature errors."}
   - {script: verify/check_fields.py, checks: "Checks continuous dissipation, the conservative Euler counterexample and 15-step predictions on unseen waves after fitting."}
   - {script: verify/check_fput.py, checks: "Measures the long-wave dispersion coefficient from the paper’s FPUT lattice and compares it with 1/24 and its signed spectral transport."}
 maintainers: [{name: hessian222, github: hessian222}]

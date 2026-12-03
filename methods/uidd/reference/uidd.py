@@ -3,7 +3,7 @@
 # dependencies = []
 # ///
 """Unit-temperature UIDD on a vector state. Columns of sigma multiply independent Brownian motions."""
-from math import fsum, log, pi, sqrt
+from math import fsum, log, pi, sqrt, tanh
 from fit import dot
 
 
@@ -102,3 +102,29 @@ def pair_loss(pairs, dynamics):
         parts, sigma = dynamics(x)
         values.append(transition(x,y,dt,parts[2],sigma))
     return fsum(values)/len(values)
+
+
+def diffusion_loss_gradient(pairs, weights):
+    """Fixed scalar UIDD model with a trainable state-dependent noise factor."""
+    stiffness, noise = weights
+
+    def dynamics(x):
+        q = x[0]
+        t = tanh(q)
+        amplitude = noise*(1+.2*t)
+        div_m = amplitude*noise*.2*(1-t*t)
+        sigma = [[amplitude]]
+        return decompose([stiffness*q], sigma, [], [div_m], [0.]), sigma
+
+    loss = pair_loss(pairs, dynamics)
+    derivatives = []
+    for x, y, lag in pairs:
+        parts, sigma = dynamics(x)
+        force = parts[2][0]
+        variance_rate = sigma[0][0]**2
+        residual = y[0]-x[0]-lag*force
+        d_force = -residual/variance_rate
+        d_stiffness = d_force*(-.5*variance_rate*x[0])
+        d_noise = d_force*2*force/noise + (1-residual**2/(lag*variance_rate))/noise
+        derivatives.append([d_stiffness, d_noise])
+    return [loss, [fsum(column)/len(pairs) for column in zip(*derivatives)]]

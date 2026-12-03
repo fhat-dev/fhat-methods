@@ -2,7 +2,7 @@
   "format": 1,
   "method": "uidd",
   "version": "0.1.0",
-  "interface": "Column vectors, row-major real matrices, absolute tolerances. decompose(grad_v,sigma,bands,div_m,div_w) returns [reversible,irreversible,total], with M=sigma*sigma^T/2, W[i,i+1]=bands[i], W[i+1,i]=-bands[i], div row-wise. rev=div_m-M*grad_v, irr=div_w-W*grad_v, total=rev+irr. local_epr(irreversible,sigma) returns irreversible^T M^-1 irreversible. transition(start,end,dt,total,sigma) returns the normalized Gaussian negative log density at end with mean start+dt*total and covariance dt*sigma*sigma^T. Export these three functions from port_adapter.py.",
+  "interface": "Column vectors, row-major real matrices, absolute tolerances. decompose(grad_v,sigma,bands,div_m,div_w) returns [reversible,irreversible,total], with M=sigma*sigma^T/2, W[i,i+1]=bands[i], W[i+1,i]=-bands[i], div row-wise. rev=div_m-M*grad_v, irr=div_w-W*grad_v, total=rev+irr. local_epr(irreversible,sigma) returns irreversible^T M^-1 irreversible. transition(start,end,dt,total,sigma) returns the normalized Gaussian negative log density at end with mean start+dt*total and covariance dt*sigma*sigma^T. diffusion_loss_gradient(pairs,weights) uses the scalar state q and weights [k,s]. V=k*q^2/2, sigma=s*(1+0.2*tanh(q)), W=0. Return [mean normalized transition loss,[d/dk,d/ds]] across [start,end,lag] triples. Differentiate the mobility divergence in the drift and both the drift and covariance in the loss. Export all four functions from port_adapter.py.",
   "cases": [
     {
       "name": "state-dependent reversible drift",
@@ -149,6 +149,44 @@
         ]
       },
       "expected": -0.1920776411049821
+    },
+    {
+      "name": "variable-diffusion loss and two weight derivatives",
+      "operation": "diffusion_loss_gradient",
+      "tol": 1e-10,
+      "inputs": {
+        "pairs": [
+          [
+            [
+              0.55
+            ],
+            [
+              0.39
+            ],
+            0.12
+          ],
+          [
+            [
+              -0.6
+            ],
+            [
+              -0.28
+            ],
+            0.21
+          ]
+        ],
+        "weights": [
+          1.4,
+          0.8
+        ]
+      },
+      "expected": [
+        -0.02779494262444014,
+        [
+          -0.05751417242170667,
+          0.5062296738185836
+        ]
+      ]
     }
   ]
 }

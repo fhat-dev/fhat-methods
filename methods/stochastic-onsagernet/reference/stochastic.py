@@ -86,3 +86,31 @@ def joint_loss(pairs, encoder, decoder, pca_decoder, dynamics, weight=0.01, pena
         nll, _ = transition(z,[*next_observed,*next_hidden],dt,f,sigma)
         values.append(nll + weight*rec_loss(x,decoder(hidden),pca_decoder(x),penalty))
     return fsum(values)/len(values)
+
+
+def closure_loss_gradient(pairs, weights, weight, penalty):
+    """Fixed two-coordinate model for checking derivatives through encoded pairs."""
+    scale, stiffness, noise = weights
+
+    def encode(x):
+        return [x[0]], [scale*x[1]]
+
+    def dynamics(z):
+        return [-z[0], -stiffness*z[1]], [[1., 0.], [0., noise]]
+
+    loss = joint_loss(
+        pairs, encode, lambda h: [0., h[0]], lambda x: [0., x[1]],
+        dynamics, weight, penalty,
+    )
+    derivatives = []
+    for x, y, lag in pairs:
+        residual = scale*(y[1]-x[1]+lag*stiffness*x[1])
+        variance = lag*noise**2
+        error = x[0]**2 + ((1-scale)*x[1])**2
+        d_scale = residual*(y[1]-x[1]+lag*stiffness*x[1])/variance
+        # The fixed case keeps both log arguments above the floor and the penalty active.
+        d_scale += weight*(1+penalty/error)*2*(scale-1)*x[1]**2
+        d_stiffness = residual*lag*scale*x[1]/variance
+        d_noise = (1-residual**2/variance)/noise
+        derivatives.append([d_scale, d_stiffness, d_noise])
+    return [loss, [fsum(column)/len(pairs) for column in zip(*derivatives)]]

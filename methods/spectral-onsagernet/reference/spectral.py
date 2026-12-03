@@ -111,3 +111,32 @@ def rollout_loss(states, horizon, dt, length, alpha, beta, local, spectral, real
     def predict(u):
         return step(u,dt,length,alpha,beta,local_fn,residual,lambda _: (real_head,imag_head))
     return window_loss(states,horizon,predict)
+
+
+def wave_loss_gradient(amplitudes, horizon, dt, length, weights):
+    """Differentiate a fixed two-stage training example in the fundamental Fourier mode."""
+    beta, mobility_head, skew = weights
+    states = [[a, b, -a, -b] for a, b in amplitudes]
+    loss = rollout_loss(
+        states, horizon, dt, length, 1., beta, 0., 0.,
+        [0., mobility_head, 0.], [0., skew, 0.],
+    )
+    wavenumber_squared = (2*pi/length)**2
+    energy_symbol = 1+beta*wavenumber_squared
+    transport_symbol = complex(mobility_head**2, skew)
+    step_factor = 1-dt*energy_symbol*transport_symbol
+    factor_derivatives = [
+        -dt*transport_symbol*wavenumber_squared,
+        -dt*energy_symbol*2*mobility_head,
+        -dt*energy_symbol*1j,
+    ]
+    mode = [complex(a, -b) for a, b in amplitudes]
+    gradient = [0., 0., 0.]
+    for i in range(len(mode)-horizon):
+        for offset in range(1, horizon+1):
+            residual = step_factor**offset*mode[i]-mode[i+offset]
+            # Four grid sites give 2*abs(residual)**2 in the physical-grid loss.
+            scale = 4*residual.conjugate()*offset*step_factor**(offset-1)*mode[i]
+            for j, derivative in enumerate(factor_derivatives):
+                gradient[j] += (scale*derivative).real
+    return [loss, gradient]

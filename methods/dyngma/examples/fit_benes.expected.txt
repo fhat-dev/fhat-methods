@@ -1,0 +1,2 @@
+fitted drift amplitude 0.963, noise amplitude 0.991
+held-out mean negative log density 1.053

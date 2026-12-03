@@ -14,7 +14,7 @@ applicability:
   learning-effective-dynamics:
     requires: {observations: [pairs], state: [vector], fluctuations: [diffusion]}
     excludes: {goal: [stationary-physics]}
-    good_for: {goal: [closure, prediction]}
+    good_for: {goal: [closure, prediction], euler_fit: [adequate]}
 examples:
   - category: learning-effective-dynamics
     problem: Keep my measured extension and infer extra coordinates from bead configurations so I can predict the spread in relaxation times.

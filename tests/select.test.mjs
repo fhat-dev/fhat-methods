@@ -27,6 +27,19 @@ test('stationary diffusion inference explains why a deterministic trajectory is 
   assert.deepEqual(covered.outside_library, []);
 });
 
+test('finite-lag loss accuracy changes the preferred stochastic predictor', () => {
+  const category = categories['learning-effective-dynamics'];
+  const form = { observations: 'pairs', state: 'vector', fluctuations: 'diffusion', goal: 'prediction' };
+  const adequate = selectMethods(category, methods, { ...form, euler_fit: 'adequate' });
+  assert.equal(ids(adequate)[0], 'stochastic-onsagernet');
+  const inadequate = selectMethods(category, methods, { ...form, euler_fit: 'inadequate' });
+  assert.equal(ids(inadequate)[0], 'dyngma');
+  const unknown = selectMethods(category, methods, { ...form, euler_fit: 'unknown' });
+  assert.ok(unknown.decisive_unknowns.some(({ feature }) => feature === 'euler_fit'));
+  const closure = selectMethods(category, methods, { ...form, goal: 'closure', euler_fit: 'inadequate' });
+  assert.deepEqual(ids(closure), ['stochastic-onsagernet']);
+});
+
 test('a conservative long run puts a symplectic method first', () => {
   const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes' });
   assert.ok(['stormer-verlet', 'yoshida4', 'symplectic-euler'].includes(ids(r)[0]), ids(r).join());

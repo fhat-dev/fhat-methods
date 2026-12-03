@@ -1,0 +1,44 @@
+schema_version: 3
+id: dyngma
+version: 0.1.0
+status: published
+level: full
+title: Learn stochastic dynamics from finite-lag observations
+summary: Infer drift and diffusion from timed pairs with a Gaussian-mixture likelihood that accounts for evolution within longer or irregular gaps.
+categories: [learning-effective-dynamics]
+aliases: [DynGMA, Dynamical Gaussian Mixture Approximation]
+tags: [dynamics-learning, diffusion, transition-density]
+attributes:
+  learning-effective-dynamics: {model: ito-diffusion, outputs: [drift, diffusion]}
+applicability:
+  learning-effective-dynamics:
+    requires: {observations: [pairs], state: [vector], fluctuations: [diffusion]}
+    excludes: {goal: [closure, stationary-physics]}
+    good_for: {goal: [prediction], euler_fit: [inadequate]}
+examples:
+  - category: learning-effective-dynamics
+    problem: I have irregularly spaced recordings of an overdamped tracer. A single Gaussian at each recorded interval misses conditional asymmetry. Infer its drift and noise.
+    features: {observations: pairs, state: vector, fluctuations: diffusion, goal: prediction, euler_fit: inadequate}
+    fits: true
+  - category: learning-effective-dynamics
+    problem: I need to infer an extra coordinate from bead configurations while preserving the extension of the chain.
+    features: {observations: pairs, state: vector, fluctuations: diffusion, goal: closure}
+    fits: false
+  - category: learning-effective-dynamics
+    problem: My uniformly high-frequency measurements have reliable one-step Gaussian predictions. Fit a structured model for their conditional spread.
+    features: {observations: pairs, state: vector, fluctuations: diffusion, goal: prediction, euler_fit: adequate}
+    fits: false
+    use_instead: stochastic-onsagernet
+  - category: learning-effective-dynamics
+    problem: I need the steady-state entropy production of a confined diffusion from timed trajectories.
+    features: {observations: pairs, state: vector, fluctuations: diffusion, goal: stationary-physics, invariant_density: supported}
+    fits: false
+sources:
+  - {type: paper, role: origin, short: Zhu and Li, year: 2024, citation: "A. Zhu and Q. Li. DynGMA: A robust approach for learning stochastic differential equations from data. Journal of Computational Physics 513, 113200 (2024).", doi: 10.1016/j.jcp.2024.113200, arxiv: 2402.14475v2}
+  - {type: software, role: reference, short: Zhu and Li, year: 2024, citation: "DynGMA authors’ Python implementation.", url: https://github.com/Aiqing-Zhu/DynGMA/tree/ba7e4484fbcad6fc545a23d463bd62a4c95050b9}
+evidence:
+  - {script: verify/check_cases.py, checks: "Checks covariance transport, cubature axes, the multi-dimensional mixture log density and likelihood, including both weight derivatives against an independent scalar complex-step calculation."}
+  - {script: verify/check_figure2.py, checks: "Recreates the known-coefficient Beneš density comparison in Figure 2 and checks density mass, a coarse curve point read from the figure and integrated error against the exact transition."}
+  - {script: verify/check_fit.py, checks: "Fits two coefficients to exact unit-noise Beneš quantiles and compares recovery and held-out likelihood with an independently fitted Euler baseline."}
+maintainers: [{name: hessian222, github: hessian222}]
+runtime: {language: Python 3.11+, dependencies: []}

@@ -7,7 +7,7 @@ attributes:
   - { id: model, label: Learned equation, type: enum, values: [ode, ito-diffusion, field-equation] }
   - { id: outputs, label: Outputs, type: list, values: [drift, potential, diffusion, closure, stationary-density, entropy-production, transport-operator] }
 
-default_order: [onsagernet, stochastic-onsagernet, uidd, spectral-onsagernet]
+default_order: [onsagernet, stochastic-onsagernet, dyngma, uidd, spectral-onsagernet]
 
 features:
   - id: observations
@@ -28,6 +28,16 @@ features:
     values:
       - { id: deterministic, label: Deterministic evolution, meaning: The state determines the rate. Measurement error can still be present. }
       - { id: diffusion, label: Process noise, meaning: Random increments at a fixed state are described by an Itô diffusion. }
+  - id: euler_fit
+    question: Does a single Euler–Maruyama Gaussian fit the transitions at the observed lags?
+    help: >-
+      For prediction in a resolved stochastic vector state, compare held-out
+      conditional means, covariances and likelihood at the recorded time gaps.
+      Check whether refining the transition approximation materially improves these
+      quantities for the task. Use unknown when the comparison is unavailable.
+    values:
+      - { id: adequate, label: A single step is adequate, meaning: A short-step Gaussian gives acceptable conditional predictions at the observed lags. }
+      - { id: inadequate, label: Finite-lag approximation needed, meaning: The single-step Gaussian has material transition errors at the observed lags. }
   - id: goal
     question: Which result do you need from the fitted model?
     help: Choose closure when the fitted state must preserve an observable and add missing coordinates. Choose stationary physics when you need a steady-state current, density or entropy production.
@@ -64,6 +74,10 @@ guide: |
   numerical integrator separately.
   For stochastic closure, keep the chosen observable, learn any missing coordinates from
   time-resolved microscopic measurements and check held-out conditional increments.
+  For prediction in resolved stochastic coordinates, use the recorded lag for each pair.
+  DynGMA fits a finite-lag mixture likelihood when one Euler–Maruyama step has material
+  errors. Check observation noise and unresolved memory before attributing errors to the
+  transition approximation.
   For stationary density and entropy production, establish that the Markov diffusion admits
   a unique normalizable stationary law and specify the time reversal. Training paths may start away from equilibrium.
   For a periodic field, check that transport at a fixed state is a convolution. Validate

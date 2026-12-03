@@ -4,10 +4,10 @@ label: Learning effective dynamics from data
 description: Infer an evolution law, its physical structure and, when needed, additional state coordinates from time-resolved measurements.
 
 attributes:
-  - { id: model, label: Learned equation, type: enum, values: [ode] }
-  - { id: outputs, label: Outputs, type: list, values: [drift, potential] }
+  - { id: model, label: Learned equation, type: enum, values: [ode, ito-diffusion, field-equation] }
+  - { id: outputs, label: Outputs, type: list, values: [drift, potential, diffusion, closure, stationary-density, entropy-production, transport-operator] }
 
-default_order: [onsagernet]
+default_order: [onsagernet, stochastic-onsagernet, uidd, spectral-onsagernet]
 
 features:
   - id: observations
@@ -28,6 +28,32 @@ features:
     values:
       - { id: deterministic, label: Deterministic evolution, meaning: The state determines the rate. Measurement error can still be present. }
       - { id: diffusion, label: Process noise, meaning: Random increments at a fixed state are described by an Itô diffusion. }
+  - id: goal
+    question: Which result do you need from the fitted model?
+    help: Choose closure when the fitted state must preserve an observable and add missing coordinates. Choose stationary physics when you need a steady-state current, density or entropy production.
+    values:
+      - { id: prediction, label: Predict evolution, meaning: Obtain a physically structured law for future states. }
+      - { id: closure, label: Complete a chosen observable, meaning: Preserve an observable and learn additional coordinates for its evolution. }
+      - { id: stationary-physics, label: Stationary density and irreversibility, meaning: Compare a dimensionless energy landscape or quantify steady-state entropy production. }
+  - id: invariant_density
+    question: Does the stochastic law admit a unique normalizable invariant density in these coordinates?
+    help: >-
+      Answer for a time-homogeneous diffusion. Look for confinement and evidence for
+      a common steady distribution reached from different starts. Use unknown when
+      the data cannot establish this.
+    values:
+      - { id: supported, label: Supported, meaning: A time-homogeneous confined diffusion with a plausible unique stationary law. }
+      - { id: absent, label: No unique invariant density, meaning: The law lacks a normalizable steady density or has multiple invariant laws. }
+  - id: state
+    question: What should the learned model evolve?
+    help: >-
+      Use the state the model will advance. Microscopic configurations used to build a
+      few closure coordinates still give a vector state. For a periodic field, the
+      transport must be a convolution when the current field is held fixed.
+    values:
+      - { id: vector, label: Finite state vector, meaning: A small state vector or a few coordinates extracted from measurements. }
+      - { id: periodic-field, label: Periodic spatial field, meaning: A regularly sampled periodic field with translation-invariant transport at each state. }
+      - { id: other-field, label: Other field geometry, meaning: A nonperiodic or irregular spatial domain or transport requiring a general spatial operator. }
 
 guide: |
   If the governing equation is already available and you want a numerical trajectory, see
@@ -36,13 +62,35 @@ guide: |
   with a single rate after accounting for measurement error. Hold out entire trajectories.
   Check energy dissipation for the continuous field and energy changes under the chosen
   numerical integrator separately.
+  For stochastic closure, keep the chosen observable, learn any missing coordinates from
+  time-resolved microscopic measurements and check held-out conditional increments.
+  For stationary density and entropy production, establish that the Markov diffusion admits
+  a unique normalizable stationary law and specify the time reversal. Training paths may start away from equilibrium.
+  For a periodic field, check that transport at a fixed state is a convolution. Validate
+  the free-energy rate and signed propagation independently of the rollout scheme.
 
 not_covered:
   - problem: Only static samples are available to infer time evolution.
     instead: Obtain time-ordered observations with known elapsed times to determine rates of change.
     when: [{ observations: [snapshots] }]
     exclusive: true
-  - problem: Repeated increments show intrinsic process noise.
-    instead: Fit a stochastic evolution law and check the conditional spread on held-out trajectories.
-    when: [{ fluctuations: [diffusion] }]
+  - problem: A chosen deterministic observable needs additional coordinates to close its evolution.
+    instead: Construct and validate an observable-preserving state using additional measurements or time delays. Fit a resolved deterministic law once the state predicts its future.
+    when: [{ fluctuations: [deterministic], goal: [closure] }]
+    exclusive: true
+  - problem: The requested stationary physics requires an invariant density that the diffusion lacks.
+    instead: Estimate transient drifts or finite-time distributions. Stationary currents and steady-state entropy production need a normalizable invariant law.
+    when: [{ fluctuations: [diffusion], goal: [stationary-physics], invariant_density: [absent] }]
+    exclusive: true
+  - problem: The stationary density and entropy production methods in this category require a stochastic evolution law.
+    instead: For deterministic dynamics, fit a deterministic model and analyze its invariant sets or long-time behavior with tools for deterministic systems.
+    when: [{ fluctuations: [deterministic], goal: [stationary-physics] }]
+    exclusive: true
+  - problem: Spatial transport needs walls, irregular geometry or a general spatially varying operator.
+    instead: Use a boundary-aware model or construct an appropriate spatial operator for the domain.
+    when: [{ state: [other-field] }]
+    exclusive: true
+  - problem: The periodic field needs a stochastic evolution law.
+    instead: Use a stochastic field model or learn a stochastic law on validated reduced coordinates.
+    when: [{ state: [periodic-field], fluctuations: [diffusion] }]
     exclusive: true

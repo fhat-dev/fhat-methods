@@ -1,0 +1,3 @@
+closure residual coefficient 0.40, fitted rotation 1.30
+potential curvature 1.00
+noise amplitudes 0.12, 0.19

@@ -37,8 +37,8 @@ sources:
   - {type: paper, role: origin, short: Zhu and Li, year: 2024, citation: "A. Zhu and Q. Li. DynGMA: A robust approach for learning stochastic differential equations from data. Journal of Computational Physics 513, 113200 (2024).", doi: 10.1016/j.jcp.2024.113200, arxiv: 2402.14475v2}
   - {type: software, role: reference, short: Zhu and Li, year: 2024, citation: "DynGMA authors’ Python implementation.", url: https://github.com/Aiqing-Zhu/DynGMA/tree/ba7e4484fbcad6fc545a23d463bd62a4c95050b9}
 evidence:
-  - {script: verify/check_cases.py, checks: "Checks covariance transport, cubature axes and mixture likelihood, including both weight derivatives against an independent scalar complex-step calculation."}
-  - {script: verify/check_figure2.py, checks: "Recreates the known-coefficient Beneš density comparison in Figure 2 and checks density mass, a digitized curve point and error against the exact transition."}
+  - {script: verify/check_cases.py, checks: "Checks covariance transport, cubature axes, the multi-dimensional mixture log density and likelihood, including both weight derivatives against an independent scalar complex-step calculation."}
+  - {script: verify/check_figure2.py, checks: "Recreates the known-coefficient Beneš density comparison in Figure 2 and checks density mass, a coarse curve point read from the figure and integrated error against the exact transition."}
   - {script: verify/check_fit.py, checks: "Fits two coefficients to exact unit-noise Beneš quantiles and compares recovery and held-out likelihood with an independently fitted Euler baseline."}
 maintainers: [{name: hessian222, github: hessian222}]
 runtime: {language: Python 3.11+, dependencies: []}

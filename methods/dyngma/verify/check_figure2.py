@@ -35,5 +35,6 @@ for lag in (1., 2.):
     if lag == 1:
         value = exp(logpdf([0.]))
         # Read the blue curve near y=0 in the first panel. Its vertical tick interval is 0.1.
+        # Coarse: the exact density there (0.1894) is also within this tolerance.
         assert abs(value-.18) < .01
         print(f"Figure 2 density at y=0: {value:.6f}, plotted value about 0.18")

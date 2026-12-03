@@ -2,7 +2,7 @@
   "format": 1,
   "method": "dyngma",
   "version": "0.1.0",
-  "interface": "Double precision, row-major matrices, state vectors treated as columns, absolute tolerances. Implement Algorithm 1 and Eq. (14) as given in SKILL.md, with exactly steps equal mixture stages and substeps equal inner iterations per stage, starting at a point. Advance the first stage once. For each later stage visit parents in order. Within each parent output the center, then the positive axes in increasing coordinate order, then the negative axes in increasing coordinate order. affine_mixture(start,lag,steps,substeps,matrix,bias,noise_base,noise_slope) returns a list of [weight,mean,covariance] triples. The drift is matrix*x+bias, its Jacobian is matrix, and sigma[i][j]=noise_base[i][j]+x[i]*noise_slope[i][j]. benes_logpdf(start,end,lag,steps,substeps,weights) takes scalar observations and returns the normalized log density under the scalar model f(x)=a*tanh(x), sigma=exp(b), for weights [a,b]. training_loss_gradient(pairs,weights,steps,substeps) returns [mean negative log density,[d_loss/d_a,d_loss/d_b]] for that model over [start,end,lag] triples. Differentiate every kernel and cubature center, with endpoints, steps and substeps fixed. Export all three functions from port_adapter.py.",
+  "interface": "Double precision, row-major matrices, state vectors treated as columns, absolute tolerances. Implement Algorithm 1 and Eq. (14) as given in SKILL.md, with exactly steps equal mixture stages and substeps equal inner iterations per stage, starting at a point. Advance the first stage once. For each later stage visit parents in order. Within each parent output the center, then the positive axes in increasing coordinate order, then the negative axes in increasing coordinate order. affine_mixture(start,lag,steps,substeps,matrix,bias,noise_base,noise_slope) returns a list of [weight,mean,covariance] triples. The drift is matrix*x+bias, its Jacobian is matrix, and sigma[i][j]=noise_base[i][j]+x[i]*noise_slope[i][j]. affine_logpdf(start,end,lag,steps,substeps,matrix,bias,noise_base,noise_slope) returns the normalized log density of the vector end under the same mixture, as in step 4 of the Algorithm. benes_logpdf(start,end,lag,steps,substeps,weights) takes scalar observations and returns the normalized log density under the scalar model f(x)=a*tanh(x), sigma=exp(b), for weights [a,b]. training_loss_gradient(pairs,weights,steps,substeps) returns [mean negative log density,[d_loss/d_a,d_loss/d_b]] for that model over [start,end,lag] triples. Differentiate every kernel and cubature center, with endpoints, steps and substeps fixed. Export all four functions from port_adapter.py.",
   "cases": [
     {
       "name": "midpoint and transported correlated covariance",
@@ -205,6 +205,59 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "two-dimensional mixture log density with correlated covariance",
+      "operation": "affine_logpdf",
+      "inputs": {
+        "start": [
+          0.42,
+          -0.37
+        ],
+        "lag": 0.63,
+        "substeps": 2,
+        "matrix": [
+          [
+            -0.6,
+            0.7
+          ],
+          [
+            -0.25,
+            -0.8
+          ]
+        ],
+        "bias": [
+          0.2,
+          -0.15
+        ],
+        "noise_base": [
+          [
+            0.55,
+            0.0
+          ],
+          [
+            -0.22,
+            0.38
+          ]
+        ],
+        "noise_slope": [
+          [
+            0.09,
+            0.13
+          ],
+          [
+            0.17,
+            -0.08
+          ]
+        ],
+        "steps": 2,
+        "end": [
+          0.1,
+          -0.6
+        ]
+      },
+      "tol": 1e-12,
+      "expected": -0.3002418049555471
     },
     {
       "name": "weighted nonlinear mixture after three stages",

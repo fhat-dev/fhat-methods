@@ -22,6 +22,12 @@ def affine_mixture(start, lag, steps, substeps, matrix, bias, noise_base, noise_
     return transition(start, lag, steps, substeps, drift, lambda _: matrix, diffusion)
 
 
+def affine_logpdf(start, end, lag, steps, substeps, matrix, bias, noise_base, noise_slope):
+    """Normalized log density at a vector endpoint under the affine test model."""
+    components = affine_mixture(start, lag, steps, substeps, matrix, bias, noise_base, noise_slope)
+    return mixture_density(components)(end)
+
+
 def benes_model(weights):
     amplitude, log_sigma = weights
     noise = exp(log_sigma)

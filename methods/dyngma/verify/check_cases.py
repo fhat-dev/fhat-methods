@@ -93,6 +93,34 @@ def unscaled_density(components):
     return lambda end: log(sum(exp(term(end)) for term in terms))
 
 
+def transposed_solve(components):
+    """Solve T^T u = y - m instead of T u = y - m."""
+    terms = []
+    for weight, mean, covariance in components:
+        lower = dyngma.cholesky(covariance)
+        normalizer = log(weight)-len(mean)*log(2*pi)/2-sum(log(lower[i][i]) for i in range(len(mean)))
+        terms.append((mean, lower, normalizer))
+
+    def log_density(end):
+        values = []
+        for mean, lower, normalizer in terms:
+            n = len(mean)
+            white = [0.]*n
+            for i in reversed(range(n)):
+                tail = sum(lower[j][i]*white[j] for j in range(i+1, n))
+                white[i] = (end[i]-mean[i]-tail)/lower[i][i]
+            values.append(normalizer-sum(v*v for v in white)/2)
+        peak = max(values)
+        return peak+log(sum(exp(v-peak) for v in values))
+    return log_density
+
+
+def one_dimensional_normalizer(components):
+    """Use -log(2 pi)/2 for every component instead of -d log(2 pi)/2."""
+    density = mixture_density(components)
+    return lambda end: density(end)+(len(end)-1)*log(2*pi)/2
+
+
 def frozen_centers(pairs, weights, steps, substeps):
     value = scalar_loss(pairs, weights, steps, substeps).real
     return [value, scalar_gradient(pairs, weights, steps, substeps, freeze_at=weights)]
@@ -106,6 +134,8 @@ for label, module, attribute, mutant, operation in [
     ("rows of the Cholesky factor", dyngma, "cubature", row_axes, "affine_mixture"),
     ("uniform cubature weights", dyngma, "cubature", equal_weights, "affine_mixture"),
     ("loss evaluated in density space", reference, "mixture_density", unscaled_density, "benes_logpdf"),
+    ("transposed triangular solve", reference, "mixture_density", transposed_solve, "affine_logpdf"),
+    ("one-dimensional Gaussian normalizer", reference, "mixture_density", one_dimensional_normalizer, "affine_logpdf"),
     ("detached cubature centers", None, "", frozen_centers, "training_loss_gradient"),
 ]:
     relevant = [case for case in stored["cases"] if case["operation"] == operation]

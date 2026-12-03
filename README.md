@@ -20,6 +20,7 @@
   <a href="https://github.com/fhat-dev/fhat-methods/actions/workflows/check.yml"><img src="https://github.com/fhat-dev/fhat-methods/actions/workflows/check.yml/badge.svg" alt="checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-blue" alt="Code: MIT"></a>
   <a href="LICENSE-CONTENT"><img src="https://img.shields.io/badge/text-CC%20BY%204.0-blue" alt="Text: CC BY 4.0"></a>
+  <a href="https://glama.ai/mcp/connectors/dev.fhat/methods"><img src="https://glama.ai/mcp/connectors/dev.fhat/methods/badges/score.svg" alt="fhat methods MCP connector on Glama"></a>
 </p>
 
 Many good methods are ideas you apply inside your own solver or model, not libraries you call. Coding agents are now asked to do exactly that, but they tend to reach for whatever method they remember best, port it with subtle mistakes, and rarely check the result.

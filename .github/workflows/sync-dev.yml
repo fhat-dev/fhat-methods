@@ -1,0 +1,76 @@
+# Keep dev = main + the draft branches under review: after every push to main, merge main into
+# dev, run the same checks as check.yml on the result, and push dev. Can also be started by hand
+# (Actions → sync-dev → Run workflow).
+# - Nothing is pushed if the merge conflicts or a check fails; the run fails and GitHub notifies
+#   the person who pushed to main. Resolve it by hand: merge main into dev locally, fix, push.
+# - dev only receives merges (CONTRIBUTING.md, "Branches"); this workflow never changes main.
+# - It does not deploy dev.fhat.dev; deploy it from fhat-methods-site when needed.
+name: sync-dev
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One sync at a time; a later push to main waits and then merges everything.
+concurrency:
+  group: sync-dev
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+      - name: Merge main into dev
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin main
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "dev already contains main $(git rev-parse --short origin/main)"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git merge --no-ff --no-edit -m "Merge main into dev" origin/main; then
+            echo "::error::main does not merge cleanly into dev. Merge it by hand and resolve the conflicts in:"
+            git diff --name-only --diff-filter=U | sed 's/^/  /'
+            git merge --abort
+            exit 1
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.merge.outputs.changed == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        if: steps.merge.outputs.changed == 'true'
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+        if: steps.merge.outputs.changed == 'true'
+      - name: Check the merged dev
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          npm ci
+          npm run all
+      - name: Push dev
+        if: steps.merge.outputs.changed == 'true'
+        run: git push origin HEAD:dev
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### sync-dev"
+            echo
+            echo "main \`$(git rev-parse --short origin/main 2>/dev/null)\` → dev \`$(git rev-parse --short HEAD)\` (merged: ${{ steps.merge.outputs.changed || 'no' }})"
+          } >> "$GITHUB_STEP_SUMMARY"

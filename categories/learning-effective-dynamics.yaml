@@ -22,6 +22,9 @@ features:
       Compare the variance of repeated increments from the same state at several short
       time gaps. Variance that grows roughly in proportion to the gap suggests diffusion.
       Independent measurement noise with constant variance adds a lag-independent offset.
+      Coordinates that miss part of the state can produce a similar spread in deterministic
+      dynamics. Before choosing diffusion, check that the measured coordinates resolve the
+      motion, for example by adding a lagged state and seeing whether the spread shrinks.
     values:
       - { id: deterministic, label: Deterministic evolution, meaning: The state determines the rate. Measurement error can still be present. }
       - { id: diffusion, label: Process noise, meaning: Random increments at a fixed state are described by an Itô diffusion. }

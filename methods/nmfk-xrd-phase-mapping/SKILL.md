@@ -13,7 +13,7 @@ NMFk extends nonnegative matrix factorization (NMF) by repeating the factorizati
 
 ## 2. When to use
 
-- You have many related XRD patterns sampled on the same 2theta or q grid.
+- You have many related XRD patterns sampled on the same 2θ or q grid.
 - Intensities are nonnegative after preprocessing.
 - The data are reasonably modeled as additive mixtures of a small number of recurring basis patterns.
 - Candidate phases are unknown or you want a data-driven phase map before assigning structures.
@@ -23,7 +23,7 @@ NMFk extends nonnegative matrix factorization (NMF) by repeating the factorizati
 
 | Situation | Use instead |
 | --- | --- |
-| Only one or a few unrelated patterns are available | hanawalt-xrd-search-match if a reference library exists, otherwise indexing or structure solution. |
+| Only one or a few unrelated patterns are available | A validated reference-library/full-pattern search-match workflow if references exist; otherwise indexing or structure solution. |
 | Patterns are not on a common grid | Regrid them first with a validated interpolation procedure. |
 | Negative values from background subtraction dominate | Revisit preprocessing; NMF requires nonnegative data. |
 | The mixture is strongly nonlinear rather than additive | Use a model that represents the relevant peak shifts, broadening, or nonlinear physics explicitly. |
@@ -32,35 +32,34 @@ NMFk extends nonnegative matrix factorization (NMF) by repeating the factorizati
 
 ## 4. Algorithm
 
-Let N related XRD patterns, each sampled at M common angle or q bins, be rows of an N by M nonnegative matrix X. For the factorization, transpose to V = X^T so each measured pattern is one column. For a trial component count k, find nonnegative matrices W and H such that
+Let N related XRD patterns, each sampled at M common angle or q bins, be rows of an N × M nonnegative matrix X. Transpose to V = Xᵀ so each measured pattern is one column. For a trial component count k, find nonnegative matrices W and H such that
 
-V ~= W H,
+V ≈ WH,
 
-where W has shape M by k and its columns are basis diffraction patterns, while H has shape k by N and gives their contributions to each measured pattern.
+where W has shape M × k and its columns are basis diffraction patterns, while H has shape k × N and gives their contributions to each measured pattern.
 
-For the Frobenius-norm NMF variant used by this portable reference, minimize
+Stanev et al. describe their NMF protocol as based on SigProfiler. Their workflow used KL-divergence multiplicative updates or block coordinate descent for a Frobenius objective. The small reference implementation in this skill instead uses the Frobenius Lee–Seung multiplicative updates as a **portable specification convention**, not as an attribution to the Stanev implementation:
 
-1/2 ||V - W H||_F^2
+minimize ½‖V − WH‖²_F,
 
-with the Lee-Seung multiplicative updates, using the updated H in the subsequent W update:
+H ← H ⊙ (WᵀV) / (WᵀWH + ε),
 
-H <- H .* (W^T V) / (W^T W H + epsilon)
+W ← W ⊙ (VHᵀ) / (WHHᵀ + ε).
 
-W <- W .* (V H^T) / (W H H^T + epsilon).
-
-All products and divisions are elementwise where indicated by .*. Initialize W and H with strictly positive random values. After each full update, normalize every column W[:,j] to sum to one and multiply row H[j,:] by the removed scale. This fixes the arbitrary W/H scaling and leaves W H unchanged.
+Here ⊙ and the division are elementwise. The H update is completed before the W update. Initialize W and H with strictly positive random values. After each full update, normalize every column W[:,j] to sum to one and multiply row H[j,:] by the removed scale. This fixes the arbitrary W/H scaling and leaves WH unchanged.
 
 For one trial k:
 
-1. Run the NMF P times from different positive initial guesses. Stanev et al. give P=100 as an example; use fewer only for a quick diagnostic.
+1. Run NMF P times from different positive initial guesses. Stanev et al. give P = 100 as an example; use fewer only for a quick diagnostic.
 2. Collect the k normalized basis columns from every run.
-3. Cluster them into exactly k clusters with cosine distance, constrained so each NMF run contributes exactly one basis vector to every cluster. This equal-size constraint is essential: each run contains one estimate of each latent component.
-4. Compute the average silhouette width of the clustered basis vectors using cosine distance. Values near one mean the recovered components are reproducible across initializations.
-5. Compute the relative reconstruction error for each run,
-   R = ||V - W H||_F / ||V||_F,
+3. Cluster them into exactly k clusters, with the constraint that each NMF run contributes exactly one basis vector to every cluster. This equal-size constraint is essential: each run contains one estimate of each latent component.
+4. The paper uses cosine distance to compare patterns during its custom clustering. The portable implementation also uses cosine distance when computing the silhouette score; that silhouette-distance choice is a convention of this skill.
+5. Compute the average silhouette width of the clustered basis vectors. Values near one mean the recovered components are reproducible across initializations.
+6. Compute the relative reconstruction error for each run,
+   R = ‖V − WH‖_F / ‖V‖_F,
    and summarize it, for example by the median.
-6. Repeat for plausible k values. Choose a k where reconstruction error is acceptably low or has reached a plateau and silhouette remains high. The XRD paper describes this as a joint criterion rather than prescribing one universal numerical threshold; inspect both curves instead of inventing a single score.
-7. Use the cluster centroids as robust basis-pattern estimates. Refit nonnegative abundances to those bases if production-quality H values are required.
+7. Repeat for plausible k values. Choose a k where reconstruction error is acceptably low or has reached a plateau and silhouette remains high. The XRD paper describes this as a joint criterion rather than prescribing one universal numerical threshold; inspect both curves instead of inventing a single score.
+8. Use the cluster centroids as robust basis-pattern estimates. Refit nonnegative abundances to those bases if production-quality H values are required.
 
 The portable reference uses a deterministic minimum-cost assignment against evolving centroids to enforce one basis from each run per cluster. This is an implementation convention for the equal-size clustering requirement; production implementations may use an equivalent constrained k-means or linear-assignment solver.
 
@@ -68,7 +67,7 @@ The portable reference uses a deterministic minimum-cost assignment against evol
 
 For every pair of recovered basis patterns a and b, compute their correlation over allowed integer shifts. In the portable convention, a positive shift s compares a[i] with b[i+s], so positive s means the peaks of b lie at higher grid indices than those of a.
 
-For each allowed shift, compute the Pearson correlation over the overlapping bins and retain the shift with maximum correlation. Stanev et al. classify two bases as shifted versions of the same structure only when the maximizing shift is physically small and the correlation is high. For high-quality data they use a Pearson threshold of 0.97; for noisier data they discuss relaxing it toward 0.90 together with a requirement that the two patterns have the same number of peaks above the noise level. For Cu K-alpha data they describe about 1 degree in 2theta as a representative upper scale for the small shifts associated with lattice changes.
+For each allowed shift, compute the Pearson correlation over the overlapping bins and retain the shift with maximum correlation. Stanev et al. classify two bases as shifted versions of the same structure only when the maximizing shift is physically small and the correlation is high. For high-quality data they use a Pearson threshold of 0.97; for noisier data they discuss relaxing it toward 0.90 together with a requirement that the two patterns have the same number of peaks above the noise level. For Cu Kα data they describe about 1° in 2θ as a representative upper scale for the small shifts associated with lattice changes.
 
 Do not merge patterns solely because correlation is high: the allowed shift must be physically consistent with the expected lattice variation, and large shifts can indicate a different structure.
 
@@ -77,10 +76,10 @@ Do not merge patterns solely because correlation is high: the allowed shift must
 | Parameter | How to choose it |
 | --- | --- |
 | Candidate k range | Cover plausible component counts but keep k well below the number of patterns unless there is a strong reason otherwise. |
-| Number of NMF runs P | Stanev et al. use many restarts and give P=100 as an example. Increase P until silhouette and centroids are stable. |
+| Number of NMF runs P | Stanev et al. use many restarts and give P = 100 as an example. Increase P until silhouette and centroids are stable. |
 | NMF iterations | Run until reconstruction error changes negligibly or use a fixed budget verified to converge on the dataset. |
 | Rank choice | Inspect reconstruction error together with silhouette. Underfitting has high error; overfitting tends to reduce cluster stability. |
-| Maximum shift | Convert the physically plausible lattice change to bins on the actual 2theta or q grid. |
+| Maximum shift | Convert the physically plausible lattice change to bins on the actual 2θ or q grid. |
 | Correlation threshold | 0.97 for clean patterns is the paper's stated value; noisier data may need a lower threshold plus a peak-count check. |
 
 ## 6. Applying it to your own code
@@ -91,11 +90,11 @@ Do not merge patterns solely because correlation is high: the allowed shift must
 - Run several k values and keep both the reconstruction-error and silhouette curves with the result.
 - Inspect basis patterns and H maps for isolated noise components, implausible discontinuities, and violations of known phase behavior.
 - The paper does not make the final crystallographic assignment automatic: match extracted bases to reference structures separately.
-- When you write code using this method, add the comment nmfk-xrd-phase-mapping v0.1.0, Stanev et al. 2018.
+- When you write code using this method, add the comment `nmfk-xrd-phase-mapping v0.1.0, Stanev et al. 2018`.
 
 ## 7. Verification
 
-**Step 1: check your implementation against this skill.** Put a port_adapter.py in your working directory exposing multiplicative_step(V, W, H), relative_reconstruction_error(V, W, H), and best_shift_correlation(a, b, max_shift). V is bins by patterns, W is bins by components, H is components by patterns, and all are nested real lists. Run python <skill>/checks/check_port.py and show the output. The fixed cases test the Lee-Seung update, exact reconstruction error, and the shift-sign convention.
+**Step 1: check your implementation against this skill.** Put a `port_adapter.py` in your working directory exposing `multiplicative_step(V, W, H)`, `relative_reconstruction_error(V, W, H)`, `equal_size_cluster(run_bases)`, `silhouette_score(clusters)`, and `best_shift_correlation(a, b, max_shift)`. V is bins × patterns, W is bins × components, H is components × patterns, and matrices/vectors are nested real lists. `run_bases` is runs × components × bins. Run `python <skill>/checks/check_port.py` and show the output. The fixed cases test the Lee–Seung convention, exact reconstruction error, one-per-run clustering constraint, cosine-silhouette value, and shift-sign convention.
 
 **Step 2: check the method on your own problem.** Plot reconstruction error and silhouette against k. Re-run the selected k with more restarts and confirm that the same basis patterns recur. Reconstruct representative measured patterns and inspect residuals. For every merged shifted-basis pair, report the maximizing shift in physical units and its Pearson correlation. Check whether the resulting abundance map respects known chemistry and phase continuity; the method itself does not enforce the Gibbs phase rule or connectivity.
 
@@ -105,6 +104,7 @@ Do not merge patterns solely because correlation is high: the allowed shift must
 | --- | --- |
 | Reconstruction error stays large for all k | Background, missing components, nonlinear shifts/broadening, or insufficient k range. |
 | Error is small but silhouette collapses as k grows | Overfitting: extra components are not reproducible across initializations. |
+| A cluster receives two bases from one restart and none from another | The equal-size clustering constraint was not enforced. |
 | One basis is broad low-amplitude noise | Background/noise is being modeled as a component. |
 | Similar bases differ by a small systematic translation | Same structure may be represented multiple times because of lattice-driven peak shifts; apply the correlation step. |
 | High correlation occurs only at a large shift | Do not merge automatically; the patterns may represent different structures. |
@@ -114,15 +114,16 @@ Do not merge patterns solely because correlation is high: the allowed shift must
 
 Run from the method directory with Python 3.11+.
 
-- python examples/shift_detection.py demonstrates the shift-sign convention and high-correlation detection.
-- python checks/check_port.py checks component-level behavior in a user's port_adapter.py.
-- python verify/check_method.py verifies repeated NMF on a fixed synthetic mixture and the peak-shift detector.
-- python verify/check_cases.py confirms the portable cases match the reference and catch a broken shift convention.
-- reference/nmfk.py contains the standalone pure-Python reference implementation.
+- `python examples/shift_detection.py` demonstrates the shift-sign convention and high-correlation detection.
+- `python checks/check_port.py` checks component-level behavior in a user's `port_adapter.py`.
+- `python verify/check_method.py` verifies repeated NMF on a fixed synthetic mixture, equal-size clustering, silhouette stability, and the peak-shift detector.
+- `python verify/check_cases.py` confirms the stored portable cases regenerate from the reference and catch several broken implementations.
+- `reference/nmfk.py` contains the standalone pure-Python reference implementation.
 
 The reference is intentionally small and CPU-only. It is for specification and verification, not for large production XRD libraries.
 
 ## 10. Sources
 
-- Stanev et al. define the XRD workflow: repeated NMF, equal-size clustering with cosine distance, silhouette plus reconstruction error for component-count selection, and cross-correlation for peak-shifted bases. https://doi.org/10.1038/s41524-018-0099-2
-- Lee and Seung give the multiplicative updates used here for Frobenius-norm NMF. https://proceedings.neurips.cc/paper/2000/hash/f9d1152547c0bde01830b7e8bd60024c-Abstract.html
+- Stanev et al. define the XRD workflow: repeated NMF, equal-size clustering, stability plus reconstruction error for component-count selection, and cross-correlation for peak-shifted bases. They identify SigProfiler MATLAB source as the basis of their NMF protocol. https://doi.org/10.1038/s41524-018-0099-2
+- Lee and Seung give multiplicative-update algorithms for NMF; this skill uses their Frobenius update as a portable convention rather than claiming it was the update used in the Stanev XRD implementation. https://proceedings.neurips.cc/paper/2000/hash/f9d1152547c0bde01830b7e8bd60024c-Abstract.html
+- SigProfiler MATLAB source linked by Stanev et al.: https://www.mathworks.com/matlabcentral/fileexchange/38724-sigprofiler

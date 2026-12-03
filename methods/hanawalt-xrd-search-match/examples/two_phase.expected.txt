@@ -1,2 +1,0 @@
-phase-A: 4000
-phase-B: 4000

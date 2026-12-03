@@ -4,16 +4,15 @@
 # ///
 """Demonstrate the NMFk peak-shift sign convention."""
 
-import importlib.util
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-SPEC = importlib.util.spec_from_file_location("nmfk", ROOT / "reference" / "nmfk.py")
-N = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(N)
+sys.path.insert(0, str(ROOT / "reference"))
+import nmfk
 
 a = [0.0, 1.0, 2.0, 1.0, 0.0]
 b = [0.0, 0.0, 1.0, 2.0, 1.0]
-shift, corr = N.best_shift_correlation(a, b, 2)
+shift, corr = nmfk.best_shift_correlation(a, b, 2)
 print(f"shift={shift}")
 print(f"correlation={corr:.3f}")

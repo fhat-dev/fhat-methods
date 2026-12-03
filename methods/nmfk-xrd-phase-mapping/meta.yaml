@@ -21,8 +21,6 @@ applicability:
     requires:
       goal: [discover-recurring-patterns]
       dataset: [related-collection]
-    excludes:
-      dataset: [one-or-few]
     good_for:
       references: [unavailable]
       multiphase: ["yes"]
@@ -38,7 +36,7 @@ examples:
       peak_shift: "yes"
     fits: true
   - category: xrd-pattern-analysis
-    problem: "I have one powder XRD pattern from an unknown sample and want to identify its phase."
+    problem: "I have one powder XRD pattern from an unknown sample and want to discover recurring components."
     features:
       goal: discover-recurring-patterns
       dataset: one-or-few
@@ -59,14 +57,20 @@ sources:
     year: 2001
     citation: "D. D. Lee and H. S. Seung. Algorithms for Non-negative Matrix Factorization. Advances in Neural Information Processing Systems 13 (2001) 556-562."
     url: https://proceedings.neurips.cc/paper/2000/hash/f9d1152547c0bde01830b7e8bd60024c-Abstract.html
+  - type: software
+    role: reference
+    short: SigProfiler (MATLAB)
+    year: 2018
+    citation: "SigProfiler MATLAB source identified by Stanev et al. as the basis of their NMF protocol."
+    url: https://www.mathworks.com/matlabcentral/fileexchange/38724-sigprofiler
 evidence:
   - script: verify/check_method.py
-    checks: Repeated NMF gives a low-error stable two-component decomposition on a fixed synthetic mixture, while rank one underfits, and cross-correlation detects a one-bin shifted basis.
+    checks: Repeated NMF gives a low-error stable two-component decomposition on a fixed synthetic mixture, rank one underfits, equal-size assignments are enforced, and cross-correlation detects a one-bin shifted basis.
   - script: verify/check_cases.py
-    checks: Portable component cases agree with the reference implementation and reject a broken shift-correlation convention.
+    checks: Portable cases regenerate exactly from the reference, agree with the stored cases, and reject broken clustering, silhouette, and shift-correlation implementations.
 maintainers:
   - name: hessian222
-related: [hanawalt-xrd-search-match]
+related: []
 supersedes: null
 runtime:
   language: Python 3.11+

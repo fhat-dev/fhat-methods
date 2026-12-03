@@ -56,7 +56,7 @@ def multiplicative_step(V, W, H, epsilon=1e-15):
     W = _matrix(W, "W")
     H = _matrix(H, "H")
     if len(V) != len(W) or len(W[0]) != len(H) or len(V[0]) != len(H[0]):
-        raise ValueError("V, W, H shapes must satisfy V ~= W H")
+        raise ValueError("V, W, H shapes must satisfy V ≈ WH")
 
     wt = _transpose(W)
     num_h = _matmul(wt, V)
@@ -82,7 +82,7 @@ def relative_reconstruction_error(V, W, H):
     H = _matrix(H, "H")
     approx = _matmul(W, H)
     if len(approx) != len(V) or len(approx[0]) != len(V[0]):
-        raise ValueError("V, W, H shapes must satisfy V ~= W H")
+        raise ValueError("V, W, H shapes must satisfy V ≈ WH")
     denom = _frobenius(V)
     if denom == 0:
         raise ValueError("V must contain nonzero intensity")
@@ -91,7 +91,7 @@ def relative_reconstruction_error(V, W, H):
 
 
 def factorize_nmf(patterns, k, *, steps=400, seed=0):
-    """Factor patterns (samples x bins) into normalized bases and abundances."""
+    """Factor patterns (samples × bins) into normalized bases and abundances."""
     X = _matrix(patterns, "patterns")
     n, m = len(X), len(X[0])
     if not 1 <= k <= min(n, m):
@@ -121,7 +121,7 @@ def _mean(vectors):
 
 
 def _assignment(centroids, bases):
-    """Minimum cosine-distance one-to-one assignment, cluster index -> basis index."""
+    """Minimum cosine-distance one-to-one assignment, cluster index → basis index."""
     k = len(centroids)
     costs = [[_cosine_distance(centroids[i], bases[j]) for j in range(k)] for i in range(k)]
 
@@ -142,7 +142,43 @@ def _assignment(centroids, bases):
     return solve(0, 0)[1]
 
 
-def _silhouette(clusters):
+def equal_size_cluster(run_bases):
+    """Cluster repeated NMF bases so every run contributes exactly one basis per cluster."""
+    if len(run_bases) < 2:
+        raise ValueError("need at least two runs")
+    k = len(run_bases[0])
+    if k < 1:
+        raise ValueError("each run must contain at least one basis")
+    width = len(run_bases[0][0])
+    cleaned = []
+    for run in run_bases:
+        if len(run) != k:
+            raise ValueError("every run must contain the same number of bases")
+        current = []
+        for basis in run:
+            if len(basis) != width:
+                raise ValueError("all bases must have the same length")
+            vals = [float(x) for x in basis]
+            if any(not math.isfinite(x) for x in vals):
+                raise ValueError("basis values must be finite")
+            current.append(vals)
+        cleaned.append(current)
+
+    clusters = [[basis] for basis in cleaned[0]]
+    assignments = [list(range(k))]
+    for bases in cleaned[1:]:
+        centroids = [_mean(cluster) for cluster in clusters]
+        order = list(_assignment(centroids, bases))
+        assignments.append(order)
+        for cluster_index, basis_index in enumerate(order):
+            clusters[cluster_index].append(bases[basis_index])
+    return [clusters, assignments]
+
+
+def silhouette_score(clusters):
+    """Average cosine-distance silhouette for explicit clusters."""
+    if not clusters or any(not cluster for cluster in clusters):
+        raise ValueError("clusters must be nonempty")
     if len(clusters) == 1:
         return 1.0
     values = []
@@ -165,25 +201,20 @@ def nmfk_metrics(patterns, k, *, runs=8, steps=400):
     if runs < 2:
         raise ValueError("runs must be at least 2")
     solutions = [factorize_nmf(patterns, k, steps=steps, seed=s) for s in range(runs)]
-    clusters = [[basis] for basis in solutions[0][0]]
-    for bases, _, _ in solutions[1:]:
-        centroids = [_mean(cluster) for cluster in clusters]
-        order = _assignment(centroids, bases)
-        for ci, bj in enumerate(order):
-            clusters[ci].append(bases[bj])
+    clusters, _ = equal_size_cluster([solution[0] for solution in solutions])
     centroids = [_mean(cluster) for cluster in clusters]
-    for c in centroids:
-        total = math.fsum(c)
+    for centroid in centroids:
+        total = math.fsum(centroid)
         if total > 0:
-            for i in range(len(c)):
-                c[i] /= total
-    errors = sorted(sol[2] for sol in solutions)
+            for i in range(len(centroid)):
+                centroid[i] /= total
+    errors = sorted(solution[2] for solution in solutions)
     mid = len(errors) // 2
     median_error = errors[mid] if len(errors) % 2 else 0.5 * (errors[mid - 1] + errors[mid])
     return {
         "k": int(k),
         "reconstruction_error": median_error,
-        "silhouette": _silhouette(clusters),
+        "silhouette": silhouette_score(clusters),
         "basis": centroids,
     }
 
@@ -206,7 +237,7 @@ def best_shift_correlation(a, b, max_shift):
     a = [float(x) for x in a]
     b = [float(x) for x in b]
     if len(a) != len(b) or len(a) < 3:
-        raise ValueError("a and b must have the same length >= 3")
+        raise ValueError("a and b must have the same length ≥ 3")
     if max_shift < 0 or max_shift >= len(a) - 1:
         raise ValueError("max_shift must be between 0 and len(a)-2")
     best = None

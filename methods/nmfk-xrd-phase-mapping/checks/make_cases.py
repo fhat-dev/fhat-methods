@@ -4,17 +4,23 @@
 # ///
 """Regenerate portable NMFk component cases from the reference."""
 
-import importlib.util
+import copy
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-SPEC = importlib.util.spec_from_file_location("nmfk", ROOT / "reference" / "nmfk.py")
-MOD = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(MOD)
+sys.path.insert(0, str(ROOT / "reference"))
+import nmfk
 
-path = Path(__file__).with_name("cases.json")
-data = json.loads(path.read_text())
-for case in data["cases"]:
-    case["expected"] = getattr(MOD, case["operation"])(*case["args"])
-print(json.dumps(data, indent=2))
+
+def regenerate(data):
+    regenerated = copy.deepcopy(data)
+    for case in regenerated["cases"]:
+        case["expected"] = getattr(nmfk, case["operation"])(*case["args"])
+    return regenerated
+
+
+if __name__ == "__main__":
+    path = Path(__file__).with_name("cases.json")
+    print(json.dumps(regenerate(json.loads(path.read_text())), indent=2))

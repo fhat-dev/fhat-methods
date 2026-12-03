@@ -2,33 +2,67 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Verify NMFk portable cases and a representative broken shift convention."""
+"""Verify NMFk portable cases, regeneration, and representative broken ports."""
 
-import importlib.util
+import copy
+import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT / "reference"))
+sys.path.insert(0, str(ROOT / "checks"))
+import nmfk
+import check_port
+import make_cases
 
-spec = importlib.util.spec_from_file_location("nmfk", ROOT / "reference" / "nmfk.py")
-reference = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(reference)
-
-check_spec = importlib.util.spec_from_file_location("check_port", ROOT / "checks" / "check_port.py")
-check_port = importlib.util.module_from_spec(check_spec)
-check_spec.loader.exec_module(check_port)
-
-assert check_port.run_checks(reference, out=lambda *_: None) == 0
+stored = json.loads((ROOT / "checks" / "cases.json").read_text())
+assert make_cases.regenerate(copy.deepcopy(stored)) == stored
+assert check_port.run_checks(nmfk, out=lambda *_: None) == 0
 
 
-class Broken:
-    multiplicative_step = staticmethod(reference.multiplicative_step)
-    relative_reconstruction_error = staticmethod(reference.relative_reconstruction_error)
+class BrokenShift:
+    multiplicative_step = staticmethod(nmfk.multiplicative_step)
+    relative_reconstruction_error = staticmethod(nmfk.relative_reconstruction_error)
+    equal_size_cluster = staticmethod(nmfk.equal_size_cluster)
+    silhouette_score = staticmethod(nmfk.silhouette_score)
 
     @staticmethod
     def best_shift_correlation(a, b, max_shift):
-        shift, corr = reference.best_shift_correlation(a, b, max_shift)
+        shift, corr = nmfk.best_shift_correlation(a, b, max_shift)
         return [-shift, corr]
 
 
-assert check_port.run_checks(Broken, out=lambda *_: None) > 0
-print("PASS cases reproduce the reference and reject a reversed shift-sign convention")
+class BrokenClustering:
+    multiplicative_step = staticmethod(nmfk.multiplicative_step)
+    relative_reconstruction_error = staticmethod(nmfk.relative_reconstruction_error)
+    silhouette_score = staticmethod(nmfk.silhouette_score)
+    best_shift_correlation = staticmethod(nmfk.best_shift_correlation)
+
+    @staticmethod
+    def equal_size_cluster(run_bases):
+        clusters = [[basis] for basis in run_bases[0]]
+        assignments = [list(range(len(clusters)))]
+        for run in run_bases[1:]:
+            assignments.append(list(range(len(clusters))))
+            for i, basis in enumerate(run):
+                clusters[i].append(basis)
+        return [clusters, assignments]
+
+
+class BrokenSilhouette:
+    multiplicative_step = staticmethod(nmfk.multiplicative_step)
+    relative_reconstruction_error = staticmethod(nmfk.relative_reconstruction_error)
+    equal_size_cluster = staticmethod(nmfk.equal_size_cluster)
+    best_shift_correlation = staticmethod(nmfk.best_shift_correlation)
+
+    @staticmethod
+    def silhouette_score(clusters):
+        return 0.0
+
+
+assert check_port.run_checks(BrokenShift, out=lambda *_: None) > 0
+assert check_port.run_checks(BrokenClustering, out=lambda *_: None) > 0
+assert check_port.run_checks(BrokenSilhouette, out=lambda *_: None) > 0
+print("PASS stored cases regenerate exactly and the reference passes all portable checks")
+print("PASS cases reject reversed shift, unconstrained cluster assignment, and broken silhouette ports")

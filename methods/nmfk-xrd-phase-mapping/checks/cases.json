@@ -2,8 +2,8 @@
   "format": 1,
   "method": "nmfk-xrd-phase-mapping",
   "version": "0.1.0",
-  "interface": "multiplicative_step(V, W, H) -> [W_new, H_new]; relative_reconstruction_error(V, W, H) -> float; best_shift_correlation(a, b, max_shift) -> [shift, Pearson correlation]. V is bins x patterns, W is bins x components, H is components x patterns. Inputs are finite nonnegative nested lists for matrix operations. Positive shift means b is displaced to higher indices relative to a.",
-  "comparison": "Compare all numeric outputs recursively at absolute tolerance tol.",
+  "interface": "multiplicative_step(V, W, H) -> [W_new, H_new]; relative_reconstruction_error(V, W, H) -> float; equal_size_cluster(run_bases) -> [clusters, assignments]; silhouette_score(clusters) -> float; best_shift_correlation(a, b, max_shift) -> [shift, Pearson correlation]. V is bins × patterns, W is bins × components, H is components × patterns. run_bases is runs × components × bins; each cluster must receive exactly one basis from each run. Positive shift means b is displaced to higher indices relative to a.",
+  "comparison": "Compare all numeric outputs recursively at absolute tolerance tol; integer assignment indices must match exactly.",
   "cases": [
     {
       "name": "exact identity reconstruction",
@@ -28,6 +28,36 @@
         [[1.0, 0.0], [0.0, 1.0]],
         [[2.0, 0.0], [0.0, 1.0]]
       ],
+      "tol": 1e-12
+    },
+    {
+      "name": "equal-size clustering swaps second run",
+      "operation": "equal_size_cluster",
+      "args": [
+        [
+          [[1.0, 0.0], [0.0, 1.0]],
+          [[0.0, 1.0], [1.0, 0.0]]
+        ]
+      ],
+      "expected": [
+        [
+          [[1.0, 0.0], [1.0, 0.0]],
+          [[0.0, 1.0], [0.0, 1.0]]
+        ],
+        [[0, 1], [1, 0]]
+      ],
+      "tol": 1e-12
+    },
+    {
+      "name": "perfect separated clusters have unit silhouette",
+      "operation": "silhouette_score",
+      "args": [
+        [
+          [[1.0, 0.0], [1.0, 0.0]],
+          [[0.0, 1.0], [0.0, 1.0]]
+        ]
+      ],
+      "expected": 1.0,
       "tol": 1e-12
     },
     {

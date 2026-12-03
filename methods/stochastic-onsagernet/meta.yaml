@@ -1,0 +1,36 @@
+schema_version: 3
+id: stochastic-onsagernet
+version: 0.1.0
+status: published
+level: full
+title: Learn hidden coordinates and predict their stochastic evolution
+summary: Keep a chosen observable, learn closure coordinates from microscopic trajectories and predict conditional means and uncertainty.
+categories: [learning-effective-dynamics]
+aliases: [Stochastic OnsagerNet, S-OnsagerNet]
+tags: [dynamics-learning, stochastic-closure, diffusion]
+attributes:
+  learning-effective-dynamics: {model: ito-diffusion, outputs: [closure, drift, diffusion, potential]}
+applicability:
+  learning-effective-dynamics:
+    requires: {observations: [pairs], state: [vector], fluctuations: [diffusion]}
+    excludes: {goal: [stationary-physics]}
+    good_for: {goal: [closure, prediction]}
+examples:
+  - category: learning-effective-dynamics
+    problem: Keep my measured extension and infer extra coordinates from bead configurations so I can predict the spread in relaxation times.
+    features: {observations: pairs, state: vector, fluctuations: diffusion, goal: closure}
+    fits: true
+  - category: learning-effective-dynamics
+    problem: I only have unordered configurations and want to recover the speed and noise of relaxation.
+    features: {observations: snapshots, state: vector, fluctuations: diffusion, goal: closure}
+    fits: false
+sources:
+  - {type: paper, role: origin, short: Chen et al., year: 2024, citation: "Chen et al. Constructing custom thermodynamics using deep learning. Nature Computational Science 4, 66–85 (2024).", doi: 10.1038/s43588-023-00581-5}
+  - {type: software, role: reference, short: Chen et al., year: 2024, citation: "DeepLearningCustomThermodynamics, prediction notebook for the fast group.", url: https://github.com/MLDS-NUS/DeepLearningCustomThermodynamics}
+evidence:
+  - {script: verify/check_cases.py, checks: "Regenerates the fixtures, checks a numerical loss gradient and rejects broken lag, covariance and coordinate conventions."}
+  - {script: verify/check_pca.py, checks: "Checks unit covariance of PCA coordinates, reconstruction and rejection of zero-variance directions."}
+  - {script: verify/check_closure.py, checks: "Fits closure, potential curvature and noise on short pairs, tests unseen starts and checks the finite-step quadratic Itô balance."}
+  - {script: verify/check_figure2.py, checks: "Recomputes the fast mean extension error of 0.388% in Supplementary Table 2 using Figure 2 source data."}
+maintainers: [{name: hessian222, github: hessian222}]
+runtime: {language: Python 3.11+, dependencies: []}

@@ -12,28 +12,27 @@ attributes:
   learning-effective-dynamics: {model: ode, outputs: [drift, potential]}
 applicability:
   learning-effective-dynamics:
-    requires: {observations: [pairs], state: [vector], fluctuations: [deterministic]}
-    excludes: {goal: [closure, stationary-physics]}
-    good_for: {goal: [prediction]}
+    requires: {observations: [pairs], fluctuations: [deterministic]}
+    good_for: {fluctuations: [deterministic]}
 examples:
   - category: learning-effective-dynamics
     problem: Repeated displacement and velocity measurements of a relaxing cantilever agree across trials. Learn its vector field and check the energy flow.
-    features: {observations: pairs, state: vector, fluctuations: deterministic, goal: prediction}
+    features: {observations: pairs, fluctuations: deterministic}
     fits: true
   - category: learning-effective-dynamics
     problem: Repeated trials at the same state show Brownian increments and we need the conditional spread.
-    features: {observations: pairs, state: vector, fluctuations: diffusion, goal: prediction}
+    features: {observations: pairs, fluctuations: diffusion}
     fits: false
   - category: learning-effective-dynamics
-    problem: A single deterministic observable has history-dependent rates. I need to discover additional coordinates while preserving that observable.
-    features: {observations: pairs, state: vector, fluctuations: deterministic, goal: closure}
+    problem: I know the spring is deterministic, but my recordings have lost their timestamps and ordering. Infer its velocity field.
+    features: {observations: snapshots, fluctuations: deterministic}
     fits: false
 sources:
   - {type: paper, role: origin, short: Yu et al., year: 2021, citation: "H. Yu, X. Tian, W. E and Q. Li. OnsagerNet: Learning stable and interpretable dynamics using a generalized Onsager principle. Phys. Rev. Fluids 6, 114402 (2021).", doi: 10.1103/PhysRevFluids.6.114402, arxiv: 2009.02327v3}
-  - {type: software, role: reference, short: Yu et al., year: 2021, citation: "OnsagerNet authors’ PyTorch implementation.", url: https://github.com/yuhj1998/OnsagerNet}
+  - {type: software, role: reference, short: Yu et al., year: 2021, citation: "OnsagerNet authors’ PyTorch implementation.", url: https://github.com/yuhj1998/OnsagerNet/tree/32cbb31116cf4244b340497d739a86eb7de9e7a2}
 evidence:
   - {script: verify/check_architecture.py, checks: "Reproduces the 120- and 356-parameter benchmark architectures and checks transfer of weights between the code and paper energy conventions."}
-  - {script: verify/check_spring.py, checks: "Recovers the spring coefficients from short pairs, measures blind energy and rollout errors, and reverses a skew sign to isolate the acceleration failure."}
-  - {script: verify/check_cases.py, checks: "Regenerates the portable fixtures, checks the power identity and detects separate skew, forcing and potential-floor errors."}
+  - {script: verify/check_spring.py, checks: "Recovers spring coefficients on a constrained model, measures held-out errors and demonstrates energy growth under a large Heun step."}
+  - {script: verify/check_cases.py, checks: "Checks the fixed training loss and its three weight derivatives against an independent complex-step calculation, regenerates the port cases and detects sign, forcing and gradient errors."}
 maintainers: [{name: hessian222, github: hessian222}]
 runtime: {language: Python 3.11+, dependencies: []}

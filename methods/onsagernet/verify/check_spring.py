@@ -36,3 +36,14 @@ print(f"held-out t=1 state error {math.dist(state, endpoint):.3e}")
 g = [4., 0.]
 from onsager import drift
 assert drift(g, [[0., 0.], [0., 3**0.5]], [[0., 1.], [0., 0.]], [0., 0.])[1] == 4
+
+# With V=x²/2 and unit mobility, dV/dt=-x². Heun's amplification is 1-h+h²/2.
+def relax(x):
+    return drift(x, [[1.]], [[0.]], [0.])
+
+
+initial = [1.]
+large = heun(relax, initial, 3.)[0]
+small = heun(relax, initial, 0.5)[0]
+assert 0.5*small**2 < 0.5 < 0.5*large**2 == 3.125
+print(f"unforced relaxation, Heun h=3: energy 0.5 to {0.5*large**2}")

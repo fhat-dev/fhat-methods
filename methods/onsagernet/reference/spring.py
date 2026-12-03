@@ -6,8 +6,8 @@
 from math import cos, exp, sin, sqrt
 from random import Random
 
-from fit import minimize
-from onsager import neural_field, pair_loss
+from fit import gradient, minimize
+from onsager import model_loss
 
 
 def exact(x, v, t, stiffness=4.0, friction=3.0):
@@ -38,6 +38,13 @@ def spring_model(weights):
 
 def train_spring(training):
     def objective(weights):
-        model = spring_model(weights)
-        return pair_loss(lambda x: neural_field(model, x)[2], training)
+        return model_loss(spring_model(weights), training)
     return minimize(objective, [1.45, 0.25, 1.2], tol=2e-9)
+
+
+def spring_loss_gradient(weights, pairs, substeps=1):
+    """Return the trajectory loss and its derivatives in spring_model weight order."""
+    def objective(w):
+        return model_loss(spring_model(w), pairs, substeps)
+
+    return [objective(weights), gradient(objective, list(weights))]

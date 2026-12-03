@@ -12,12 +12,13 @@ A method is accepted when it has:
 4. **A minimal reference implementation** that runs on its own, without your original research codebase.
 5. **Selection data**: in `meta.yaml`, the categories the method belongs to, its `applicability` in each category's problem form (`requires`, `excludes`, `good_for`, and `excludes_when` for conditions that only apply together), and examples of problems where it fits and where it does not. The checks run every example through the same selection rules the MCP server uses. Example problems are your own; never copy questions used to test agents. If your method needs a new question in the category form, or a passage in the category guide, add it on your method's branch like the rest of the method: it is published together with the method. (Format 2 of the category files removed the `only_with` markers that used to hide such text on `main`.)
 6. **Checks for users' implementations** in `checks/`: fixed cases in `checks/cases.json` that any language can run, and `checks/check_port.py`, which runs them and the method's key property checks on a user's Python function. A verification script must show that the cases catch typical porting mistakes. For methods with training or randomness, use component-level cases, such as a loss value and its gradient for a tiny fixed model and input. See `methods/stormer-verlet/` for an example.
+7. **A skill that is complete without the paper**: an agent must be able to implement the method from `SKILL.md` and `checks/cases.json` alone, because it often cannot open the paper (paywall, no network, or only the skill returned by the MCP server). Write out everything essential: the defining equations, the loss or objective, coefficients, the order of operations, and sign, normalisation and indexing conventions, especially where the paper and the authors' code differ. Standard components (an MLP, a tanh layer, Adam) can be named rather than written out. Equation, figure and section numbers are citations for checking, never a substitute for the content: do not write "use Eq. (n)", "see the paper" or a named architecture you do not define. Where prose would be ambiguous, say that `checks/cases.json` and the reference implementation are the precise specification.
 
 ## Index entries for external projects
 
 Some methods are best used through their authors' own software, which already has guides for users. We list those as **index entries** (`level: index`): fhat helps agents find the project, decide whether it fits, and reach its official guides at a reviewed commit. fhat does not run, verify or redistribute the project. Index entries are written by fhat maintainers; we do not need the authors' permission to link public work, and authors can request corrections or removal at contact@fhat.dev.
 
-An index entry has no code folders and replaces requirements 2, 4 and 6 above with these rules, which `npm run check` enforces:
+An index entry has no code folders and replaces requirements 2, 4, 6 and 7 above with these rules, which `npm run check` enforces:
 
 - `meta.yaml` has an `upstream` block: project, repository, who maintains it, license, the reviewed commit (and release, if any), the guides to read, and `author_reviewed` (`true` only when the authors have read and agreed with the entry). Every link into the repository is pinned to the reviewed commit (`<repository>/blob/<commit>/...`).
 - `SKILL.md` starts with the index notice (`> **Index entry.** ...`, ending with the corrections contact), then "What it does", "When to use", "When not to use", "Key cautions", "Official guides" and "Sources".
@@ -57,7 +58,7 @@ The skill in `skills/fhat-method-authoring/` lets a coding agent draft a method 
 
 - No network access, downloads, install hooks, subprocesses, or writes outside a temporary directory.
 - Pin dependencies. For Python, use [PEP 723](https://peps.python.org/pep-0723/) inline metadata so each script runs with `uv run <script>`.
-- Write `SKILL.md` in your own words; do not copy text or figures from the paper.
+- Write `SKILL.md` in your own words; do not copy text or figures from the paper. Formulas are not text to avoid: state them (requirement 7).
 - `SKILL.md` must only describe and apply the method. It must not instruct agents to do anything else.
 
 ## License and authorship

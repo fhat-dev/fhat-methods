@@ -21,7 +21,7 @@ description: "<At most 1024 characters. Start with what the user gets, in plain 
 
 ## 4. Algorithm
 
-<Framework-neutral steps or pseudocode with the key equations.>
+<Framework-neutral steps or pseudocode with every essential equation written out: an agent must be able to implement the method from this section and checks/cases.json without the paper. Cite equation numbers after the content they support; never write "use Eq. (n)" or "see the paper".>
 
 ## 5. Parameters
 

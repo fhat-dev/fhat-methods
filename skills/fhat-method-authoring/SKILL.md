@@ -25,6 +25,7 @@ Work on a new branch named after the method, for example `draft/<method-id>`, cr
 - **Public sources only.** Cite only published papers, preprints, books and software. Unpublished derivations, internal notes and lab code paths never appear in the method folder.
 - **Write the reference fresh.** If you have the authors' research code, read it only to check details and compare numbers. Do not copy experiment scaffolding, paths, plotting or unrelated code, and never modify that repository.
 - **Your own words.** Do not copy paper text or figures; cite them.
+- **Complete without the paper.** The agent that applies the skill often cannot open the paper. Everything essential must be in `SKILL.md`: defining equations, loss, coefficients, order of operations, and sign, normalisation and indexing conventions (say which convention the checks use when the paper and the authors' code differ). Standard components can be named. Equation numbers are citations, never instructions: no "use Eq. (n)", "see the paper" or undefined named architectures. Before finishing, reread §4 as if the paper did not exist.
 - **Small and safe code.** Standard-library Python where possible (pin any dependency with PEP 723 metadata so `uv run` works offline), no network access, no downloads, runs in seconds on a CPU.
 - **Never weaken a test to make it pass.** If something cannot be reproduced, record the discrepancy.
 - **Drafts live on the branch.** There is no draft status: write `status: published`. The method is published only when the maintainers merge its branch into `main` after review; until then it exists only on its branch (and on `dev`, where maintainers preview it). Category questions or guide text that only make sense with this method go on the same branch, as ordinary content.
@@ -40,7 +41,7 @@ Sections, as in the template:
 1. **What this solves**: the first paragraph for someone who has never heard of the method; terminology afterwards.
 2. **When to use**: assumptions, required inputs, scale and accuracy regime.
 3. **When not to use, and what to use instead**: violated assumptions, common misuse, and the alternative for each case (use existing method ids where they apply).
-4. **Algorithm**: exact formulas, coefficients and the order of operations; cite equation, table and theorem numbers of the **published** version.
+4. **Algorithm**: exact formulas, coefficients and the order of operations, written out so the section is complete without the paper; cite equation, table and theorem numbers of the **published** version after the content they support, as citations for checking.
 5. **Parameters**: meaning, how to choose them, sensitivity.
 6. **Applying it to your own code**: what is essential and what is incidental; conventions that are easy to get wrong (signs, units, momenta versus velocities). If `meta.yaml` lists `implementations`, say: if one of these libraries is already in the project, call it instead of porting, and run the checks on that call.
 7. **Verification**: step 1, run `checks/check_port.py` on your implementation and show the output to the user; step 2, what to check on your own problem.

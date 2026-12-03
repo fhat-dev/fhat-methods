@@ -33,7 +33,7 @@ Use Eqs. (3), (9)–(12) and Architecture 1. A shared feature map provides heads
 3. For each pair (x,y,τ), integrate f with n Heun substeps h = τ/n. At each substep compute a = f(x), b = f(x+h a), then update x by h(a+b)/2. Reevaluate all heads at both stages.
 4. Minimize the mean over pairs of ||prediction − y||²/τ². Backpropagate through the state gradient and both stages of every step. The paper uses gradient-based training. The small CPU fit uses centered parameter differences and BFGS.
 
-The continuous-time identity is ∇Vᵀf = −||Lᵀ∇V||² − α||∇V||² + ∇VᵀF. With the drive set to zero it guarantees dissipation only along the continuous-time solution. A numerical rollout can increase energy. For example, for x′ = −x, V = x²/2 and x(0) = 1, a single Heun step of size 3 raises V from 0.5 to 3.125. Use the [time-integration category](../../categories/time-integration.yaml) to choose the rollout method and check energy changes as the step is reduced.
+The continuous-time identity is ∇Vᵀf = −||Lᵀ∇V||² − α||∇V||² + ∇VᵀF. With the drive set to zero it guarantees dissipation only along the continuous-time solution. A numerical rollout can increase energy. For example, for x′ = −x, V = x²/2 and x(0) = 1, a single Heun step of size 3 raises V from 0.5 to 3.125. Choose a rollout method and check energy changes as the step is reduced. [Time integration](https://fhat.dev/categories/time-integration/)
 
 ## 5. Parameters
 

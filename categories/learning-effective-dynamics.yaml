@@ -7,14 +7,21 @@ attributes:
   - { id: model, label: Learned equation, type: enum, values: [ode] }
   - { id: outputs, label: Outputs, type: list, values: [drift, potential] }
 
+default_order: [onsagernet]
+
 features:
   - id: observations
     question: What time information do the observations contain?
+    help: Use time-resolved data if you know the elapsed time within each pair. The gaps can vary.
     values:
       - { id: pairs, label: Time-resolved data, meaning: Time-ordered states or short pairs with known elapsed times. }
       - { id: snapshots, label: Unpaired snapshots, meaning: Static samples without transition or derivative information. }
   - id: fluctuations
     question: Do random increments belong to the evolution law?
+    help: >-
+      Compare the variance of repeated increments from the same state at several short
+      time gaps. Variance that grows roughly in proportion to the gap suggests diffusion.
+      Independent measurement noise with constant variance adds a lag-independent offset.
     values:
       - { id: deterministic, label: Deterministic evolution, meaning: The state determines the rate. Measurement error can still be present. }
       - { id: diffusion, label: Process noise, meaning: Random increments at a fixed state are described by an Itô diffusion. }

@@ -91,7 +91,7 @@ def build():
     return {
         "format": 1,
         "method": "learned-rk",
-        "version": "0.1.0",
+        "version": "0.1.1",
         "interface": (
             "Export step, objective, rk_derivatives, flow_derivatives, train and order_conditions "
             "from port_adapter.py in the working directory.\n\n"
@@ -124,8 +124,9 @@ def build():
             "A train case may also give keep_order=q: hold the classical order conditions of orders "
             "2..q exactly (to rounding) for the whole fit, for example by constrained Gauss-Newton or "
             "by optimising in coordinates of the constraint set. Such a case has compare = "
-            "'loss and order conditions': the optimum is not unique, so the check compares only the "
-            "mean objective and verifies the conditions of the returned tableau.\n\n"
+            "'loss and order conditions': verify the order conditions, then recompute the mean "
+            "objective of the returned tableau on the original samples. The reported and recomputed "
+            "losses must agree with each other and with the expected loss within tol.\n\n"
             "order_conditions(a, b, order) returns the residuals of the classical order conditions of "
             "orders 2 through order (at most 4), with c = A 1, in this sequence: b.c - 1/2; "
             "b.c^2 - 1/3, b.(Ac) - 1/6; b.c^3 - 1/4, b.(c*Ac) - 1/8, b.(A c^2) - 1/12, b.(A A c) - 1/24.\n\n"

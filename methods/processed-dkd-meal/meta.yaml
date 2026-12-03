@@ -1,10 +1,10 @@
 schema_version: 3
 id: processed-dkd-meal
-version: 0.1.0
+version: 0.1.1
 status: published
 level: full
 title: "Larger accurate time steps for molecular dynamics with a potential trained for the step"
-summary: "Train a potential on force labels for one step size; processed leapfrog then simulates it to fourth order at one force per step."
+summary: "Train a potential for a fixed step. With the exact target, processed leapfrog follows the original trajectory to fourth order. Fitting error can limit accuracy."
 tags: [ ode, hamiltonian, molecular-dynamics, machine-learned-potential, symplectic, leapfrog, modified-equation, backward-error-analysis ]
 aliases: [ MEAL, Modified-Equation-Aware Learning, processed leapfrog, processed drift-kick-drift, processed DKD, processed position Verlet ]
 attributes:
@@ -18,7 +18,7 @@ attributes:
     adaptive_step: false
     dense_output: false
     evals_per_step: 1
-    evals_note: "One force evaluation per core step, plus four at the start (preprocessing) and four for each physical output (postprocessing): N + 4 + 4 ceil(N/k) for N steps with output every k steps. Order 4 holds for the potential trained for this step size; the paper's trained models measured about 3.6."
+    evals_note: "One force evaluation per core step, four at the start and four per physical output give N + 4 + 4 ceil(N/k) calls for N steps with output every k steps. With the exact step-specific target, the processed trajectory is fourth-order accurate for the original dynamics over a fixed time interval. Fitting error can dominate. The paper measured order 3.6 in its teacher–student experiment."
 applicability:
   time-integration:
     requires:
@@ -162,7 +162,7 @@ sources:
     citation: "S. A. Chin. Quantum statistical calculations and symplectic corrector algorithms. Physical Review E 69 (2004) 046118."
 evidence:
   - script: verify/check_method.py
-    checks: Processed leapfrog with the step-specific potential converges at order 4 while classical leapfrog, a checkpoint trained for 2h and unpostprocessed output stay at order 2; the step is symplectic and symmetric; processors invert each other; output stride does not change the trajectory; gradient-evaluation count and loss sign.
+    checks: Against the original dynamics, processed leapfrog with the exact step-specific target converges at order 4. Classical leapfrog, a checkpoint trained for 2h and unpostprocessed output stay at order 2. Also verifies symplecticity, symmetry, processor inversion, output-stride independence, gradient-evaluation count and loss sign.
   - script: verify/check_paper.py
     checks: Reproduces the paper's Table 7 (all 16 errors to three significant digits and the order-4 slopes), the h^2 coefficients of Lemmas 4.1 and 4.3 and Remark A.4, the force counts of Section 4.5, Figure 5 and Table 4, and the h^4 velocity term that rules out sixth order (Appendix A.5).
   - script: verify/check_cases.py
@@ -170,7 +170,7 @@ evidence:
 maintainers:
   - name: Haotian Jiang
     affiliation: National University of Singapore
-related: [ stormer-verlet, yoshida4 ]
+related: [ stormer-verlet, yoshida4, rattle ]
 supersedes: null
 runtime:
   language: Python 3.11+

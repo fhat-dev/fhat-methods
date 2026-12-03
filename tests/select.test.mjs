@@ -19,6 +19,24 @@ test('a conservative long run puts a symplectic method first', () => {
   assert.ok(r.excluded.some((e) => e.id === 'backward-euler'));
 });
 
+test('Euler and explicit midpoint exclude long runs of either Hamiltonian structure', () => {
+  const stubs = ['explicit-euler', 'explicit-midpoint'];
+  const base = { stiff: 'no', step_control: 'fixed', output: 'fixed-grid', constraints: 'no' };
+  for (const structure of ['separable-hamiltonian', 'nonseparable-hamiltonian']) {
+    const result = selectMethods(ti, methods, { ...base, structure, long_time: 'yes' });
+    for (const id of stubs) {
+      const entry = result.excluded.find((m) => m.id === id);
+      assert.ok(entry?.because.some((r) => r.rule === 'excludes_when'
+        && r.features.structure === structure && r.features.long_time === 'yes'), id);
+    }
+  }
+  for (const changes of [{ structure: 'general', long_time: 'yes' },
+    { structure: 'separable-hamiltonian', long_time: 'no' }, { structure: 'nonseparable-hamiltonian' }]) {
+    const result = selectMethods(ti, methods, { ...base, ...changes });
+    for (const id of stubs) assert.ok([...result.candidates, ...result.others].some((m) => m.id === id), id);
+  }
+});
+
 test('RATTLE covers compatible holonomic constraints on the fixed grid', () => {
   const form = { constraints: 'yes', structure: 'separable-hamiltonian', step_control: 'fixed', stiff: 'no' };
   const covered = selectMethods(ti, methods, form);
@@ -205,7 +223,9 @@ test('not_covered is returned in full only when nothing fits and nothing matched
 
 test('arbitrary output times rule out methods without dense output', () => {
   const r = selectMethods(ti, methods, { output: 'arbitrary-times' });
-  for (const id of ['implicit-midpoint', 'rk4', 'stormer-verlet']) assert.ok(r.excluded.some((e) => e.id === id), id);
+  for (const id of ['explicit-euler', 'explicit-midpoint', 'implicit-midpoint', 'rk4', 'stormer-verlet']) {
+    assert.ok(r.excluded.some((e) => e.id === id), id);
+  }
   assert.equal(r.candidates[0].id, 'dormand-prince-rk45');
 });
 
@@ -214,9 +234,11 @@ test('a malformed excludes_when is rejected', () => {
   assert.throws(() => selectMethods(ti, bad, {}), /unknown value "forever"/);
 });
 
-test('fixed-step symplectic methods are excluded when adaptive steps are wanted', () => {
+test('fixed-step methods are excluded when adaptive steps are wanted', () => {
   const r = selectMethods(ti, methods, { step_control: 'tolerance' });
-  for (const id of ['implicit-midpoint', 'symplectic-euler', 'stormer-verlet', 'yoshida4']) assert.ok(r.excluded.some((e) => e.id === id), id);
+  for (const id of ['explicit-euler', 'explicit-midpoint', 'implicit-midpoint', 'symplectic-euler', 'stormer-verlet', 'yoshida4']) {
+    assert.ok(r.excluded.some((e) => e.id === id), id);
+  }
 });
 
 test('not stiff: implicit methods no longer tie with explicit ones', () => {
@@ -315,6 +337,10 @@ test('SSP requirements constrain eligibility even with competing cost or reuse s
   assert.ok(adaptive.outside_library.some((n) => /forward Euler bound/.test(n.instead)));
   assert.equal(adaptive.relaxations[0].top, 'ssprk33');
   assert.equal(adaptive.relaxations[0].feature, 'step_control');
+
+  const offGrid = selectMethods(ti, methods, { ...form, output: 'arbitrary-times', ssp_property: 'required' });
+  assert.equal(offGrid.none_fit, true);
+  assert.ok(offGrid.outside_library.some((n) => /forward Euler bound/.test(n.instead)));
 
   const unneeded = selectMethods(ti, methods, { ...form, ssp_property: 'unneeded' });
   assert.ok(unneeded.excluded.some((m) => m.id === 'ssprk33'));

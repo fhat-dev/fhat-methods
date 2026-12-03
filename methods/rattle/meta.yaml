@@ -1,6 +1,6 @@
 schema_version: 3
 id: rattle
-version: 0.1.0
+version: 0.1.1
 status: published
 level: full
 title: Keep fixed lengths and other constraints in conservative mechanics

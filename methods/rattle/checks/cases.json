@@ -1,7 +1,7 @@
 {
   "format": 1,
   "method": "rattle",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "interface": "step(q, v, h, mass, force, constraints, gradients) returns [q_next, v_next]. Use velocities v, positive diagonal masses and signed h. Each test repeats the step the indicated number of times. Compare components in absolute tolerance.",
   "constraint_formulas": {
     "sphere": "g(q) = [sum(q_i^2)-1], with row [2*q_i].",

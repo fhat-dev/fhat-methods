@@ -173,7 +173,9 @@ guide: |
   forward Euler stability property?** Use SSPRK(3,3) within the verified forward
   Euler step bound for TVD, positivity or a global maximum principle.
   Forward Euler also preserves the property within that bound when first-order
-  accuracy is sufficient.
+  accuracy is sufficient. Both methods here use a fixed grid. If the property must
+  also hold with adaptive steps or at off-grid outputs, choose a solver whose guarantee
+  covers those steps and outputs.
 
   1. **Is there a conservation law to respect?** For conservative mechanics with
      position-dependent forces (separable Hamiltonian), use a symplectic method:
@@ -181,10 +183,10 @@ guide: |
      smooth. They keep energy errors bounded over very long runs, which no general-purpose
      solver does. If you train the potential yourself (for example a machine-learned
      potential fitted to DFT forces), forces are expensive and frames are saved every few
-     steps, processed-leapfrog MEAL trains it for the step size so that each step still costs
-     one force but the simulation is fourth order; it needs a fixed step and output on a
-     regular grid. For a conservative system that is not separable, use the implicit midpoint
-     rule. For higher fixed-step accuracy in a
+     steps, processed-leapfrog MEAL uses one force evaluation per core step on a fixed grid.
+     Its exact step-specific target gives fourth-order accuracy for the original trajectory.
+     A learned potential adds fitting error. For a conservative system that is not separable,
+     use the implicit midpoint rule. For higher fixed-step accuracy in a
      canonical nonseparable system, use fourth-order Gauss–Legendre.
      For general damping or forcing, choose a solver for that ODE. When a long
      weakly damped Hamiltonian run must retain its geometry, use a conformal
@@ -196,7 +198,7 @@ guide: |
      implicit midpoint rule is A-stable and still symplectic. Explicit methods will be
      forced to tiny steps.
   3. **Do you need error control or output at arbitrary times?** Use Dormand–Prince RK45
-     for nonstiff problems. Use Radau IIA for stiff
+     for nonstiff problems without an SSP requirement. Use Radau IIA for stiff
      problems that need adaptive steps, dense output or higher endpoint accuracy.
      Do not change the step of a symplectic method from step to step: that destroys its
      long-time behaviour.

@@ -1,0 +1,73 @@
+schema_version: 3
+id: nmfk-xrd-phase-mapping
+version: 0.1.0
+status: published
+level: full
+title: Extract recurring phases from related XRD patterns
+summary: Use repeated nonnegative matrix factorization, stability clustering, and shift correlation to map recurring phase patterns across an XRD dataset.
+categories: [xrd-pattern-analysis]
+tags: [xrd, powder-diffraction, phase-mapping, nonnegative-matrix-factorization, unsupervised-learning]
+aliases: [NMFk XRD phase mapping, NMFk]
+attributes:
+  xrd-pattern-analysis:
+    approach: matrix-factorization
+    input_scope: pattern-collection
+    reference_library: not-required
+    multiphase: true
+    peak_shift_handling: cross-correlation
+    supervision: unsupervised
+applicability:
+  xrd-pattern-analysis:
+    requires:
+      goal: [discover-recurring-patterns]
+      dataset: [related-collection]
+    excludes:
+      dataset: [one-or-few]
+    good_for:
+      references: [unavailable]
+      multiphase: ["yes"]
+      peak_shift: ["yes"]
+examples:
+  - category: xrd-pattern-analysis
+    problem: "I have hundreds of XRD patterns across a composition spread and want recurring basis patterns and their abundances without specifying candidate phases."
+    features:
+      goal: discover-recurring-patterns
+      dataset: related-collection
+      references: unavailable
+      multiphase: "yes"
+      peak_shift: "yes"
+    fits: true
+  - category: xrd-pattern-analysis
+    problem: "I have one powder XRD pattern from an unknown sample and want to identify its phase."
+    features:
+      goal: discover-recurring-patterns
+      dataset: one-or-few
+      references: unavailable
+      multiphase: unknown
+      peak_shift: unknown
+    fits: false
+sources:
+  - type: paper
+    role: origin
+    short: Stanev et al.
+    year: 2018
+    citation: "V. Stanev, V. V. Vesselinov, A. G. Kusne, G. Antoszewski, I. Takeuchi, and B. S. Alexandrov. Unsupervised phase mapping of X-ray diffraction data by nonnegative matrix factorization integrated with custom clustering. npj Computational Materials 4, 43 (2018)."
+    doi: 10.1038/s41524-018-0099-2
+  - type: paper
+    role: reference
+    short: Lee & Seung
+    year: 2001
+    citation: "D. D. Lee and H. S. Seung. Algorithms for Non-negative Matrix Factorization. Advances in Neural Information Processing Systems 13 (2001) 556-562."
+    url: https://proceedings.neurips.cc/paper/2000/hash/f9d1152547c0bde01830b7e8bd60024c-Abstract.html
+evidence:
+  - script: verify/check_method.py
+    checks: Repeated NMF gives a low-error stable two-component decomposition on a fixed synthetic mixture, while rank one underfits, and cross-correlation detects a one-bin shifted basis.
+  - script: verify/check_cases.py
+    checks: Portable component cases agree with the reference implementation and reject a broken shift-correlation convention.
+maintainers:
+  - name: hessian222
+related: [hanawalt-xrd-search-match]
+supersedes: null
+runtime:
+  language: Python 3.11+
+  dependencies: []

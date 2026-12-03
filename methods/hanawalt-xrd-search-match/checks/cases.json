@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "method": "hanawalt-xrd-search-match",
+  "version": "0.1.0",
+  "interface": "goodness_of_match(observed, reference, window, search_lines=3, confirm_lines=8) -> nonnegative float; rank_candidates(observed, library, window, search_lines=3, confirm_lines=8) -> [[name, score], ...] sorted by decreasing score then name. Peaks are [d, intensity] with d > 0 and intensity >= 0. window is a positive absolute d-spacing tolerance. Invalid inputs raise ValueError.",
+  "comparison": "Compare scores at absolute tolerance tol. Candidate names and ordering must match exactly.",
+  "cases": [
+    {
+      "name": "perfect five-line match",
+      "operation": "goodness_of_match",
+      "args": [
+        [[3.0, 100], [2.0, 80], [1.5, 60], [1.2, 40], [1.0, 20]],
+        [[3.0, 100], [2.0, 80], [1.5, 60], [1.2, 40], [1.0, 20]],
+        0.02,
+        3,
+        5
+      ],
+      "expected": 5000.0,
+      "tol": 1e-10
+    },
+    {
+      "name": "half-window offsets",
+      "operation": "goodness_of_match",
+      "args": [
+        [[3.01, 100], [2.01, 80], [1.51, 60], [1.21, 40]],
+        [[3.0, 100], [2.0, 80], [1.5, 60], [1.2, 40]],
+        0.02,
+        3,
+        4
+      ],
+      "expected": 1000.0,
+      "tol": 1e-8
+    },
+    {
+      "name": "search gate rejects missing strong line",
+      "operation": "goodness_of_match",
+      "args": [
+        [[3.0, 100], [2.0, 80], [1.2, 40], [1.0, 20]],
+        [[3.0, 100], [2.0, 80], [1.5, 60], [1.2, 40], [1.0, 20]],
+        0.02,
+        3,
+        5
+      ],
+      "expected": 0.0,
+      "tol": 1e-10
+    },
+    {
+      "name": "rank correct reference first",
+      "operation": "rank_candidates",
+      "args": [
+        [[3.0, 100], [2.0, 80], [1.5, 60], [1.2, 40]],
+        {
+          "alpha": [[3.0, 100], [2.0, 80], [1.5, 60], [1.2, 40]],
+          "beta": [[2.8, 100], [1.9, 80], [1.4, 60], [1.1, 40]]
+        },
+        0.02,
+        3,
+        4
+      ],
+      "expected": [["alpha", 4000.0], ["beta", 0.0]],
+      "tol": 1e-10
+    }
+  ]
+}

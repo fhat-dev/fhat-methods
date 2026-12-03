@@ -1,0 +1,81 @@
+format: 2
+id: xrd-pattern-analysis
+label: XRD pattern analysis
+description: "Identifying known crystalline phases and extracting recurring phase patterns from powder X-ray diffraction data."
+
+attributes:
+  - { id: approach, label: Approach, type: enum, values: [search-match, matrix-factorization], fact: "{}" }
+  - { id: input_scope, label: Input, type: enum, values: [single-pattern, pattern-collection], fact: "{}" }
+  - { id: reference_library, label: Reference phases, type: enum, values: [required, not-required], fact: "Reference library {}" }
+  - { id: multiphase, label: Multi-phase, type: boolean, fact_true: Multi-phase }
+  - { id: peak_shift_handling, label: Peak shifts, type: enum, values: [windowed-match, cross-correlation, limited], fact: "Peak shifts: {}" }
+  - { id: supervision, label: Supervision, type: enum, values: [reference-guided, unsupervised], fact: "{}" }
+
+features:
+  - id: goal
+    question: "What do you want to obtain from the XRD data?"
+    values:
+      - id: identify-known-phases
+        label: "Identify known candidate phases"
+        meaning: "Match an experimental powder pattern to phases represented in a reference library."
+      - id: discover-recurring-patterns
+        label: "Discover recurring phase patterns"
+        meaning: "Extract shared basis patterns and their prevalence from a related collection of measurements."
+
+  - id: dataset
+    question: "How many related XRD patterns do you have?"
+    values:
+      - id: one-or-few
+        label: "One or a few independent patterns"
+        meaning: "Each pattern is interpreted largely on its own."
+      - id: related-collection
+        label: "A related collection"
+        meaning: "Many patterns form a composition, spatial, temperature, time, or process series."
+
+  - id: references
+    question: "Do you have a reference library that should contain the phase or phases?"
+    values:
+      - id: available
+        label: "Yes"
+        meaning: "Candidate phases are represented by measured or simulated reference peak lists."
+      - id: unavailable
+        label: "No"
+        meaning: "Recurring phase patterns must first be inferred from the measurements."
+
+  - id: multiphase
+    question: "Can an individual pattern contain more than one crystalline phase?"
+    values:
+      - { id: "yes", label: "Yes", meaning: "Several phases may contribute diffraction peaks." }
+      - { id: "no", label: "No", meaning: "Each pattern is expected to represent one phase." }
+
+  - id: peak_shift
+    question: "Are systematic peak shifts expected to be important?"
+    values:
+      - { id: "yes", label: "Yes", meaning: "Composition, strain, calibration, or lattice changes may move corresponding peaks." }
+      - { id: "no", label: "No or small", meaning: "Peak positions are approximately aligned within the measurement tolerance." }
+
+guide: |
+  Use Hanawalt XRD search-match when a reference library should contain the answer and
+  the measured pattern has been reduced to reliable d-spacing/intensity peaks. It is a
+  transparent reference-guided identification method and can be repeated phase by phase
+  for mixtures, but preferred orientation, severe overlap, poor calibration, or missing
+  database phases can make the strongest-line search unreliable.
+
+  Use NMFk XRD phase mapping when many related nonnegative patterns are available and
+  recurring basis patterns should be extracted without first enumerating candidate phases.
+  Repeated NMF and equal-size clustering estimate robust end members; cross-correlation
+  then recognizes small peak-shifted copies caused by lattice changes.
+
+  Neither method solves an arbitrary unknown crystal structure. Identification of an
+  NMFk basis with a named crystal structure is a separate database-search or refinement step.
+
+default_order: [hanawalt-xrd-search-match, nmfk-xrd-phase-mapping]
+
+not_covered:
+  - problem: Solve an unknown crystal structure from peak positions and intensities
+    instead: Use powder indexing, structure solution, and crystallographic refinement
+  - problem: Quantitative Rietveld refinement once the phases are known
+    instead: Use a validated whole-pattern refinement method
+  - problem: Identify one unknown pattern without a reference library
+    instead: Use indexing or structure-solution methods; NMFk requires a related pattern collection
+    when: [ { dataset: [one-or-few], references: [unavailable] } ]

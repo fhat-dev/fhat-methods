@@ -1,0 +1,56 @@
+{
+  "format": 1,
+  "method": "nmfk-xrd-phase-mapping",
+  "version": "0.1.0",
+  "interface": "multiplicative_step(V, W, H) -> [W_new, H_new]; relative_reconstruction_error(V, W, H) -> float; best_shift_correlation(a, b, max_shift) -> [shift, Pearson correlation]. V is bins x patterns, W is bins x components, H is components x patterns. Inputs are finite nonnegative nested lists for matrix operations. Positive shift means b is displaced to higher indices relative to a.",
+  "comparison": "Compare all numeric outputs recursively at absolute tolerance tol.",
+  "cases": [
+    {
+      "name": "exact identity reconstruction",
+      "operation": "relative_reconstruction_error",
+      "args": [
+        [[1.0, 0.0], [0.0, 1.0]],
+        [[1.0, 0.0], [0.0, 1.0]],
+        [[1.0, 0.0], [0.0, 1.0]]
+      ],
+      "expected": 0.0,
+      "tol": 1e-12
+    },
+    {
+      "name": "one multiplicative update on diagonal data",
+      "operation": "multiplicative_step",
+      "args": [
+        [[2.0, 0.0], [0.0, 1.0]],
+        [[1.0, 0.0], [0.0, 1.0]],
+        [[1.0, 0.0], [0.0, 1.0]]
+      ],
+      "expected": [
+        [[1.0, 0.0], [0.0, 1.0]],
+        [[2.0, 0.0], [0.0, 1.0]]
+      ],
+      "tol": 1e-12
+    },
+    {
+      "name": "positive one-bin shift",
+      "operation": "best_shift_correlation",
+      "args": [
+        [0.0, 1.0, 2.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0, 2.0, 1.0],
+        2
+      ],
+      "expected": [1, 1.0],
+      "tol": 1e-12
+    },
+    {
+      "name": "negative one-bin shift",
+      "operation": "best_shift_correlation",
+      "args": [
+        [0.0, 0.0, 1.0, 2.0, 1.0],
+        [0.0, 1.0, 2.0, 1.0, 0.0],
+        2
+      ],
+      "expected": [-1, 1.0],
+      "tol": 1e-12
+    }
+  ]
+}

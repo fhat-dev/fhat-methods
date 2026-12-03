@@ -5,6 +5,7 @@
 """Check fixture regeneration, the actual reference and realistic porting mistakes."""
 import json
 import sys
+from math import log
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -49,8 +50,20 @@ def no_residual(x,observed,projection,residual):
     return reference.coordinates(x,observed,projection,[0.]*len(residual))
 
 
-mutants = [("unit lag", "transition",wrong_lag),("dropped correlations","transition",diagonal_only),
-           ("lost encoder residual","coordinates",no_residual)]
+def transposed_skew(grad_v, lower, skew, alpha):
+    return reference.drift(grad_v, lower, list(map(list, zip(*skew))), alpha)
+
+
+def missing_relu(x, decoded, pca_decoded, penalty, floor=1e-15):
+    error = sum((a-b)**2 for a, b in zip(x, decoded))
+    baseline = sum((a-b)**2 for a, b in zip(x, pca_decoded))
+    return error+penalty*(log(max(error, floor))-log(max(baseline, floor)))
+
+
+def reversed_pca_scaling(samples, count):
+    projection, inverse = reference.whitening(samples, count)
+    return [list(map(list, zip(*inverse))), list(map(list, zip(*projection)))]
+
 
 def detached_endpoint(pairs, weights, weight, penalty):
     loss, grad = reference.closure_loss_gradient(pairs, weights, weight, penalty)
@@ -62,7 +75,15 @@ def detached_endpoint(pairs, weights, weight, penalty):
     return [loss, [grad[0]-omitted, *grad[1:]]]
 
 
-mutants.append(("detached encoded destination", "closure_loss_gradient", detached_endpoint))
+mutants = [
+    ("unit lag", "transition", wrong_lag),
+    ("dropped correlations", "transition", diagonal_only),
+    ("lost encoder residual", "coordinates", no_residual),
+    ("transposed skew in drift", "drift", transposed_skew),
+    ("missing reconstruction hinge", "rec_loss", missing_relu),
+    ("PCA multiplied by sqrt eigenvalues", "whitening", reversed_pca_scaling),
+    ("detached encoded destination", "closure_loss_gradient", detached_endpoint),
+]
 for label, operation, mutant in mutants:
     port = SimpleNamespace(**{**vars(reference), operation: mutant})
     caught = check_port.failed_cases(port, stored["cases"])

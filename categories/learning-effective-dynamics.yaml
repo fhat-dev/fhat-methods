@@ -82,6 +82,10 @@ not_covered:
     instead: Estimate transient drifts or finite-time distributions. Stationary currents and steady-state entropy production need a normalizable invariant law.
     when: [{ fluctuations: [diffusion], goal: [stationary-physics], invariant_density: [absent] }]
     exclusive: true
+  - problem: The stationary density and entropy production methods in this category require a stochastic evolution law.
+    instead: For deterministic dynamics, fit a deterministic model and analyze its invariant sets or long-time behavior with tools for deterministic systems.
+    when: [{ fluctuations: [deterministic], goal: [stationary-physics] }]
+    exclusive: true
   - problem: Spatial transport needs walls, irregular geometry or a general spatially varying operator.
     instead: Use a boundary-aware model or construct an appropriate spatial operator for the domain.
     when: [{ state: [other-field] }]

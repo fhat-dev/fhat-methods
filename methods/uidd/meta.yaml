@@ -28,8 +28,8 @@ sources:
   - {type: paper, role: origin, short: Zhu et al., year: 2026, citation: "A. Zhu, B. W. Soh, G. A. Pavliotis and Q. Li. Identifiable learning of dissipative dynamics. Nature Communications 17, 9460 (2026).", doi: 10.1038/s41467-026-76255-3, arxiv: 2510.24160v2}
   - {type: software, role: reference, short: Zhu et al., year: 2026, citation: "UIDD-jax, linear benchmark and drift implementation.", url: https://github.com/MLDS-NUS/UIDD-jax/tree/dc50d42987a2164359ada6b155c6b99932504331}
 evidence:
-  - {script: verify/check_cases.py, checks: "Checks both training derivatives against centered differences, catches a detached mobility divergence, and verifies time reversal and noise-basis invariance."}
-  - {script: verify/check_stationary.py, checks: "Fits precision, mobility and circulation from pairs and checks stationary covariance, global EPR and the current with variable mobility."}
-  - {script: verify/check_figure2.py, checks: "Integrates the local EPR for the paper’s five linear benchmark settings and matches the reported exact values within 0.00001."}
+  - {script: verify/check_cases.py, checks: "Checks spatial drift against analytic row divergences, catches a column-divergence port, and checks both training derivatives against centered differences."}
+  - {script: verify/check_stationary.py, checks: "Uses symmetric Euler–Maruyama innovations to verify synthetic coefficient recovery and EPR, and checks the linear covariance identity and variable-mobility drift."}
+  - {script: verify/check_figure2.py, checks: "Verifies Eq. (7) and EPR normalization by integrating local EPR on the true matrices for all five linear benchmark settings to within 0.00001 of the exact values."}
 maintainers: [{name: hessian222, github: hessian222}]
 runtime: {language: Python 3.11+, dependencies: []}

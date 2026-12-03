@@ -48,6 +48,24 @@ def evaluate(x, potential, diffusion, band_values, step=1e-5):
     return decompose(gradient,sigma,band_values(x),div_m,div_w), sigma
 
 
+def variable_drift(state):
+    """Evaluate the fixed two-dimensional spatial-derivative port case."""
+    def potential(x):
+        q, p = x
+        return (1.2*q*q + .7*p*p)/2 + .25*q*p
+
+    def diffusion(x):
+        q, p = x
+        return [[1+.2*q, 0.], [.3+.1*p, .8+.15*q]]
+
+    def bands(x):
+        q, p = x
+        return [.4+.2*q-.3*p]
+
+    parts, _ = evaluate(state, potential, diffusion, bands)
+    return parts
+
+
 def whiten(matrix, vector):
     """Solve the lower Cholesky system and return the whitened vector and log determinant."""
     n = len(vector)

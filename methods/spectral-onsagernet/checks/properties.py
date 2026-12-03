@@ -16,7 +16,7 @@ def check_properties(port):
     _,mu = port.energy_force(u,*args)
     if abs((plus-minus)/(2*h)-args[0]*sum(a*b for a,b in zip(v,mu))/len(u)) > 5e-8:
         return ["variational derivative in the physical L2 metric"]
-    wave = [cos(2*pi*j/6) for j in range(6)]
+    wave = [.25+cos(2*pi*j/6)+.35*(-1)**j for j in range(6)]
     drift = port.transport(wave,[0.]*4,[.8,.75,0.,.4])
     if max(abs(a-.75*sin(2*pi*j/6)) for j,a in enumerate(drift)) > 1e-10:
         return ["positive-frequency phase or self-conjugate mode"]

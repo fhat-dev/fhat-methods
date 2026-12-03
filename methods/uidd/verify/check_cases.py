@@ -36,6 +36,26 @@ for j, expected in enumerate(fixture["expected"][1]):
     assert abs((forward-backward)/(2*epsilon)-expected) < 2e-8
 print("PASS weight derivatives against centered differences of the training loss")
 
+def analytic_variable_drift(state, divergence_sign=1.):
+    q, p = state
+    a, b, c = 1+.2*q, .3+.1*p, .8+.15*q
+    v_q, v_p = 1.2*q+.25*p, .7*p+.25*q
+    w = .4+.2*q-.3*p
+    rev = [.25*a-(a*a*v_q+a*b*v_p)/2, .2*b-(a*b*v_q+(b*b+c*c)*v_p)/2]
+    irr = [-.3*divergence_sign-w*v_p, -.2*divergence_sign+w*v_q]
+    return [rev, irr, [v+h for v, h in zip(rev, irr)]]
+
+
+fixture = next(case for case in stored["cases"] if case["operation"] == "variable_drift")
+assert check_port.close(analytic_variable_drift(**fixture["inputs"]), fixture["expected"], fixture["tol"])
+print("PASS spatial drift against analytic row divergences")
+
+
+def column_divergence(state):
+    # Transposition preserves M and reverses the divergence of the skew field.
+    return analytic_variable_drift(state, divergence_sign=-1.)
+
+
 def wrong_div(grad_v,sigma,bands,div_m,div_w):
     return reference.decompose(grad_v,sigma,bands,[-a for a in div_m],[-a for a in div_w])
 
@@ -49,7 +69,8 @@ def double_mobility(irreversible,sigma):
 
 
 mutants = [("subtracted divergences","decompose",wrong_div),("transposed skew","decompose",wrong_band),
-           ("missing one half in mobility","local_epr",double_mobility)]
+           ("missing one half in mobility","local_epr",double_mobility),
+           ("column divergence of the skew field", "variable_drift", column_divergence)]
 
 def detached_divergence(pairs, weights):
     from math import tanh

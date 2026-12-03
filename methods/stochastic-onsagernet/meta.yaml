@@ -30,11 +30,11 @@ examples:
     fits: false
 sources:
   - {type: paper, role: origin, short: Chen et al., year: 2024, citation: "Chen et al. Constructing custom thermodynamics using deep learning. Nature Computational Science 4, 66–85 (2024).", doi: 10.1038/s43588-023-00581-5}
-  - {type: software, role: reference, short: Chen et al., year: 2024, citation: "DeepLearningCustomThermodynamics, prediction notebook for the fast group.", url: https://github.com/MLDS-NUS/DeepLearningCustomThermodynamics/tree/c068669704d37b22202f9318755a2de383342f63}
+  - {type: software, role: reference, short: Chen et al., year: 2024, citation: "DeepLearningCustomThermodynamics, preprocessing, training and fast-group prediction notebooks.", url: https://github.com/MLDS-NUS/DeepLearningCustomThermodynamics/tree/c068669704d37b22202f9318755a2de383342f63}
 evidence:
-  - {script: verify/check_cases.py, checks: "Checks all three joint loss derivatives against centered differences and catches a detached endpoint along with lag, covariance and coordinate errors."}
+  - {script: verify/check_cases.py, checks: "Tests both reconstruction penalty branches, PCA whitening and signed drift, and checks three joint loss derivatives against centered differences."}
   - {script: verify/check_pca.py, checks: "Checks unit covariance of PCA coordinates, reconstruction and rejection of zero-variance directions."}
-  - {script: verify/check_closure.py, checks: "Fits closure, potential curvature and noise on short pairs, tests unseen starts and checks the finite-step quadratic Itô balance."}
-  - {script: verify/check_figure2.py, checks: "Recomputes the fast mean extension error of 0.388% in Supplementary Table 2 using Figure 2 source data."}
+  - {script: verify/check_closure.py, checks: "Fits a synthetic diffusion with balanced innovations and checks coefficient recovery and observable increment means and spreads at unseen starts."}
+  - {script: verify/check_figure2.py, checks: "Recomputes the 0.388% error in Supplementary Table 2 directly from published Figure 2 ensemble means without running a model."}
 maintainers: [{name: hessian222, github: hessian222}]
 runtime: {language: Python 3.11+, dependencies: []}

@@ -5,6 +5,7 @@
 """Check fixture regeneration, the actual reference and realistic porting mistakes."""
 import json
 import sys
+from math import cos, pi, tanh
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -49,8 +50,25 @@ def last_window(states,horizon,**kwargs):
     return reference.rollout_loss(states[-horizon-1:],horizon,**kwargs)
 
 
-mutants = [("reversed wave", "transport",skew_sign),("grid gradient as force","energy_force",grid_gradient),
-           ("only last training window","rollout_loss",last_window)]
+def unnormalized_fft(mu, real_head, imag_head):
+    # Omit 1/n from the forward transform while keeping the unscaled inverse.
+    return [len(mu)*v for v in reference.transport(mu, real_head, imag_head)]
+
+
+def integer_wavenumber(u, length, alpha, beta, local, spectral):
+    return reference.energy_force(u, length, alpha, beta*(length/(2*pi))**2, local, spectral)
+
+
+def undoubled_rfft_energy(u, length, alpha, beta, local, spectral):
+    _, mu = reference.energy_force(u, length, alpha, beta, local, spectral)
+    half_spectrum = reference.forward(u)[:len(u)//2+1]
+    # One real FFT coefficient represents each interior pair of full-spectrum modes.
+    quadratic = sum((alpha+beta*(2*pi*k/length)**2)*abs(c)**2
+                    for k, c in enumerate(half_spectrum))
+    power = sum((k*k/(1+k*k))*abs(c)**2 for k, c in enumerate(half_spectrum))/2
+    pointwise = sum(local*(1-cos(v)) for v in u)/len(u)
+    return [length*(quadratic/2+pointwise+spectral*tanh(power)), mu]
+
 
 def detached_first_step(amplitudes, horizon, **kwargs):
     assert horizon == 2
@@ -59,7 +77,15 @@ def detached_first_step(amplitudes, horizon, **kwargs):
     return [loss, [(all_steps+first)/2 for all_steps, first in zip(grad, one_step)]]
 
 
-mutants.append(("detached earlier rollout state", "wave_loss_gradient", detached_first_step))
+mutants = [
+    ("reversed wave", "transport", skew_sign),
+    ("grid gradient as force", "energy_force", grid_gradient),
+    ("only last training window", "rollout_loss", last_window),
+    ("unnormalized forward FFT", "transport", unnormalized_fft),
+    ("integer instead of physical wavenumber", "energy_force", integer_wavenumber),
+    ("undoubled paired modes in rFFT energy", "energy_force", undoubled_rfft_energy),
+    ("detached step violates the full-gradient fixture", "wave_loss_gradient", detached_first_step),
+]
 for label, operation, mutant in mutants:
     port = SimpleNamespace(**{**vars(reference), operation: mutant})
     caught = check_port.failed_cases(port, stored["cases"])

@@ -10,6 +10,12 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"reference"))
 from spectral import energy_force, forward, modes, symbols, transport
 from waves import predictor, series, train
 
+# Check the complex symbols before any real-valued inverse transform can discard leakage.
+even = symbols(6, [0.]*4, [.8,.75,0.,.4])
+odd = symbols(7, [0.]*4, [.8,.75,0.,.4])
+assert even[0].imag == even[3].imag == 0.
+assert odd[3].imag == -odd[4].imag == .4
+
 u = [.2,-.5,.3,.8,-.4,.2,.1]
 length = 3.5
 energy,mu = energy_force(u,length,.15,.03,.2,.6)

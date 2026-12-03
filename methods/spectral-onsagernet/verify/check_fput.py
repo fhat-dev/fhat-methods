@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Measure the long-wave dispersion coefficient in the paper's FPUT chain and check its sign."""
+"""Check the analytic long-wave FPUT dispersion coefficient and its moving-frame sign."""
 from math import cos, pi, sin, sqrt
 from pathlib import Path
 import sys
@@ -18,6 +18,7 @@ def measured_coefficient(n):
     tension = [a+a*a for a in r]
     acc = [tension[(j+1)%n]-2*tension[j]+tension[j-1] for j in range(n)]
     omega = sqrt(-sum(a*c for a,c in zip(acc,basis))/sum(a*c for a,c in zip(r,basis)))
+    assert abs(omega-2*sin(eps/2)) < 1e-12
     return (eps-omega)/eps**3
 
 values = [measured_coefficient(n) for n in (24,48,96)]

@@ -39,6 +39,12 @@ def whitening(samples, count):
     if any(cov[i][i] <= 1e-12*scale for i in order):
         raise ValueError("requested a null or numerically singular PCA direction")
     roots = [sqrt(cov[i][i]) for i in order]
-    projection = [[row[i]/r for row in vec] for i,r in zip(order,roots)]
-    inverse = [[row[i]*r for i,r in zip(order,roots)] for row in vec]
+    # Orient each retained eigenvector by its largest-magnitude component.
+    directions = []
+    for i in order:
+        axis = [row[i] for row in vec]
+        pivot = max(axis, key=abs)
+        directions.append([-v for v in axis] if pivot < 0 else axis)
+    projection = [[v/r for v in axis] for axis, r in zip(directions, roots)]
+    inverse = [[v*r for v, r in zip(row, roots)] for row in zip(*directions)]
     return projection, inverse

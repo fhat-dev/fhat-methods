@@ -1,0 +1,48 @@
+format: 2
+id: learning-effective-dynamics
+label: Learning effective dynamics from data
+description: Infer an evolution law, its physical structure and, when needed, additional state coordinates from time-resolved measurements.
+
+attributes:
+  - { id: model, label: Learned equation, type: enum, values: [ode] }
+  - { id: outputs, label: Outputs, type: list, values: [drift, potential] }
+
+default_order: [onsagernet]
+
+features:
+  - id: observations
+    question: What time information do the observations contain?
+    help: Use time-resolved data if you know the elapsed time within each pair. The gaps can vary.
+    values:
+      - { id: pairs, label: Time-resolved data, meaning: Time-ordered states or short pairs with known elapsed times. }
+      - { id: snapshots, label: Unpaired snapshots, meaning: Static samples without transition or derivative information. }
+  - id: fluctuations
+    question: Do random increments belong to the evolution law?
+    help: >-
+      Compare the variance of repeated increments from the same state at several short
+      time gaps. Variance that grows roughly in proportion to the gap suggests diffusion.
+      Independent measurement noise with constant variance adds a lag-independent offset.
+      Coordinates that miss part of the state can produce a similar spread in deterministic
+      dynamics. Before choosing diffusion, check that the measured coordinates resolve the
+      motion, for example by adding a lagged state and seeing whether the spread shrinks.
+    values:
+      - { id: deterministic, label: Deterministic evolution, meaning: The state determines the rate. Measurement error can still be present. }
+      - { id: diffusion, label: Process noise, meaning: Random increments at a fixed state are described by an Itô diffusion. }
+
+guide: |
+  If the governing equation is already available and you want a numerical trajectory, see
+  the time-integration category. To learn a deterministic vector field, check that the
+  measured coordinates resolve the motion and that repeated observations are consistent
+  with a single rate after accounting for measurement error. Hold out entire trajectories.
+  Check energy dissipation for the continuous field and energy changes under the chosen
+  numerical integrator separately.
+
+not_covered:
+  - problem: Only static samples are available to infer time evolution.
+    instead: Obtain time-ordered observations with known elapsed times to determine rates of change.
+    when: [{ observations: [snapshots] }]
+    exclusive: true
+  - problem: Repeated increments show intrinsic process noise.
+    instead: Fit a stochastic evolution law and check the conditional spread on held-out trajectories.
+    when: [{ fluctuations: [diffusion] }]
+    exclusive: true

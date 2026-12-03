@@ -1,0 +1,38 @@
+schema_version: 3
+id: onsagernet
+version: 0.1.0
+status: published
+level: full
+title: Learn a deterministic evolution law with an energy balance
+summary: Fit a structured vector field to state pairs and verify its forcing, conservative motion and dissipation independently.
+categories: [learning-effective-dynamics]
+aliases: [OnsagerNet, deterministic OnsagerNet]
+tags: [dynamics-learning, ode, dissipation]
+attributes:
+  learning-effective-dynamics: {model: ode, outputs: [drift, potential]}
+applicability:
+  learning-effective-dynamics:
+    requires: {observations: [pairs], fluctuations: [deterministic]}
+    good_for: {fluctuations: [deterministic]}
+examples:
+  - category: learning-effective-dynamics
+    problem: Repeated displacement and velocity measurements of a relaxing cantilever agree across trials. Learn its vector field and check the energy flow.
+    features: {observations: pairs, fluctuations: deterministic}
+    fits: true
+  - category: learning-effective-dynamics
+    problem: Repeated trials at the same state show Brownian increments and we need the conditional spread.
+    features: {observations: pairs, fluctuations: diffusion}
+    fits: false
+  - category: learning-effective-dynamics
+    problem: I know the spring is deterministic, but my recordings have lost their timestamps and ordering. Infer its velocity field.
+    features: {observations: snapshots, fluctuations: deterministic}
+    fits: false
+sources:
+  - {type: paper, role: origin, short: Yu et al., year: 2021, citation: "H. Yu, X. Tian, W. E and Q. Li. OnsagerNet: Learning stable and interpretable dynamics using a generalized Onsager principle. Phys. Rev. Fluids 6, 114402 (2021).", doi: 10.1103/PhysRevFluids.6.114402, arxiv: 2009.02327v3}
+  - {type: software, role: reference, short: Yu et al., year: 2021, citation: "OnsagerNet authors’ PyTorch implementation.", url: https://github.com/yuhj1998/OnsagerNet/tree/32cbb31116cf4244b340497d739a86eb7de9e7a2}
+evidence:
+  - {script: verify/check_architecture.py, checks: "Reproduces the published parameter counts of 120 and 356 and checks the weight conversion against an offline reimplementation of the authors' forward pass."}
+  - {script: verify/check_spring.py, checks: "Recovers spring coefficients on a constrained model, measures held-out errors and demonstrates energy growth under a large Heun step."}
+  - {script: verify/check_cases.py, checks: "Checks the fixed training loss and its three weight derivatives against an independent complex-step calculation, regenerates the port cases and detects sign, forcing and gradient errors."}
+maintainers: [{name: hessian222, github: hessian222}]
+runtime: {language: Python 3.11+, dependencies: []}

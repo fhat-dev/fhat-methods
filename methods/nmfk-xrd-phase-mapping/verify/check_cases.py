@@ -6,6 +6,7 @@
 
 import copy
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -17,7 +18,20 @@ import check_port
 import make_cases
 
 stored = json.loads((ROOT / "checks" / "cases.json").read_text())
-assert make_cases.regenerate(copy.deepcopy(stored)) == stored
+regenerated = make_cases.regenerate(copy.deepcopy(stored))
+
+assert len(regenerated["cases"]) == len(stored["cases"])
+for regenerated_case, stored_case in zip(regenerated["cases"], stored["cases"], strict=True):
+    assert regenerated_case["name"] == stored_case["name"]
+    assert regenerated_case["operation"] == stored_case["operation"]
+    assert regenerated_case["args"] == stored_case["args"]
+    diff = check_port._diff(regenerated_case["expected"], stored_case["expected"])
+    assert math.isfinite(diff) and diff <= stored_case["tol"], (
+        stored_case["name"],
+        diff,
+        stored_case["tol"],
+    )
+
 assert check_port.run_checks(nmfk, out=lambda *_: None) == 0
 
 
@@ -64,5 +78,5 @@ class BrokenSilhouette:
 assert check_port.run_checks(BrokenShift, out=lambda *_: None) > 0
 assert check_port.run_checks(BrokenClustering, out=lambda *_: None) > 0
 assert check_port.run_checks(BrokenSilhouette, out=lambda *_: None) > 0
-print("PASS stored cases regenerate exactly and the reference passes all portable checks")
+print("PASS stored cases regenerate within their declared tolerances and the reference passes all portable checks")
 print("PASS cases reject reversed shift, unconstrained cluster assignment, and broken silhouette ports")

@@ -1,0 +1,5 @@
+stationary precision 1.5000 2.5000
+upper skew band 0.4000
+irreversible drift at (1,-0.5) 0.5000 0.6000
+local total EPR 1.3143
+stationary mean EPR on 4096 samples 1.5685

@@ -1,0 +1,34 @@
+schema_version: 3
+id: spectral-onsagernet
+version: 0.1.0
+status: published
+level: full
+title: Learn dissipative and conservative evolution of a periodic field
+summary: Infer a field energy and Fourier transport multipliers from time-ordered periodic data and check both dissipation and signed wave propagation.
+categories: [learning-effective-dynamics]
+aliases: [Spectral OnsagerNet, SpecOnsNet]
+tags: [dynamics-learning, spectral-methods, periodic-fields]
+attributes:
+  learning-effective-dynamics: {model: field-equation, outputs: [drift, potential, transport-operator]}
+applicability:
+  learning-effective-dynamics:
+    requires: {observations: [pairs], state: [periodic-field], fluctuations: [deterministic]}
+    good_for: {state: [periodic-field], goal: [prediction]}
+examples:
+  - category: learning-effective-dynamics
+    problem: I recorded a relaxing scalar field on a periodic ring. Learn its energy and the direction in which each wave travels.
+    features: {observations: pairs, state: periodic-field, fluctuations: deterministic, goal: prediction}
+    fits: true
+  - category: learning-effective-dynamics
+    problem: Wall effects control the transport in my irregularly shaped sample. Learn the spatial dynamics from snapshots over time.
+    features: {observations: pairs, state: other-field, fluctuations: deterministic, goal: prediction}
+    fits: false
+sources:
+  - {type: preprint, role: origin, short: "Li, Zhu and Li", year: 2026, citation: "Z. Li, A. Zhu and Q. Li. Hypothesis-driven construction of mesoscopic dynamics (2026).", arxiv: "2605.16211v1"}
+  - {type: software, role: reference, short: "Li, Zhu and Li", year: 2026, citation: "Meso-SpecOnsNet, authors’ experiment code and evaluation tables.", url: https://github.com/MLDS-NUS/Meso-SpecOnsNet/tree/7f1d6adba67c1ef6957e3ed7767e2657810e4c02}
+evidence:
+  - {script: verify/check_cases.py, checks: "Checks three derivatives of the full-backpropagation fixture, and catches signed-wave, Fourier normalization, wavenumber and half-spectrum energy errors."}
+  - {script: verify/check_fields.py, checks: "Checks self-conjugate Fourier symbols, continuous dissipation, the conservative Euler counterexample and 15-step predictions on unseen waves."}
+  - {script: verify/check_fput.py, checks: "Checks the analytic FPUT target coefficient of 1/24 from linear lattice dispersion and verifies the signed spectral multiplier in the moving frame."}
+maintainers: [{name: hessian222, github: hessian222}]
+runtime: {language: Python 3.11+, dependencies: []}

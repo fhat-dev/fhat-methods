@@ -13,6 +13,20 @@ const methods = methodDirs().map(({ id, dir }) => ({ ...readYaml(join(dir, 'meta
 const ti = categories['time-integration'];
 const ids = (r) => r.candidates.map((c) => c.id);
 
+test('stationary diffusion inference explains why a deterministic trajectory is outside scope', () => {
+  const category = categories['learning-effective-dynamics'];
+  const form = { observations: 'pairs', state: 'vector', goal: 'stationary-physics' };
+  const out = selectMethods(category, methods, { ...form, fluctuations: 'deterministic' });
+  assert.equal(out.none_fit, true);
+  assert.ok(out.outside_library.some((entry) => /require a stochastic evolution law/i.test(entry.problem)));
+
+  const covered = selectMethods(category, methods, {
+    ...form, fluctuations: 'diffusion', invariant_density: 'supported',
+  });
+  assert.deepEqual(ids(covered), ['uidd']);
+  assert.deepEqual(covered.outside_library, []);
+});
+
 test('a conservative long run puts a symplectic method first', () => {
   const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes' });
   assert.ok(['stormer-verlet', 'yoshida4', 'symplectic-euler'].includes(ids(r)[0]), ids(r).join());

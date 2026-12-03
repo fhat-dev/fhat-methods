@@ -1,0 +1,2 @@
+mobility 0.4495, gradient stiffness 0.1193, skew amplitude 0.6957
+held-out 15-step relative field error 0.000114

@@ -338,6 +338,10 @@ test('SSP requirements constrain eligibility even with competing cost or reuse s
   assert.equal(adaptive.relaxations[0].top, 'ssprk33');
   assert.equal(adaptive.relaxations[0].feature, 'step_control');
 
+  const offGrid = selectMethods(ti, methods, { ...form, output: 'arbitrary-times', ssp_property: 'required' });
+  assert.equal(offGrid.none_fit, true);
+  assert.ok(offGrid.outside_library.some((n) => /forward Euler bound/.test(n.instead)));
+
   const unneeded = selectMethods(ti, methods, { ...form, ssp_property: 'unneeded' });
   assert.ok(unneeded.excluded.some((m) => m.id === 'ssprk33'));
   assert.equal(unneeded.none_fit, false);

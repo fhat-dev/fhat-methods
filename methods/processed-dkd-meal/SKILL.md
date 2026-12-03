@@ -34,7 +34,7 @@ What the paper reports (Jiang, Guo, Zhu & Li, 2026, Section 5), on all ten molec
 | One model for several step sizes, or a step that changes during the run | Classical force matching with a standard integrator. A MEAL checkpoint is specific to its $h$: in the paper, using a checkpoint at another step raised the error by a factor of 2.0 to 451 |
 | Adaptive steps or output at arbitrary times | `dormand-prince-rk45` over short runs; otherwise a fixed step with the output times on the step grid |
 | Friction, thermostats, Langevin or other stochastic dynamics | A splitting designed for those equations (not in this library). The derivation does not cover them; any new splitting must be analysed and tested separately |
-| Holonomic constraints (rigid water, fixed bond lengths) | Use [RATTLE](../rattle/) for fixed, independent constraints and conservative position-dependent forces. External alternatives include SHAKE for position constraints and SETTLE for rigid water. |
+| Holonomic constraints (rigid water, fixed bond lengths) | Use RATTLE for fixed, independent constraints and conservative position-dependent forces. External alternatives include SHAKE for position constraints and SETTLE for rigid water. [RATTLE method guide](https://fhat.dev/methods/rattle/) |
 | Non-separable Hamiltonian or position-dependent mass | `implicit-midpoint` |
 | Non-diagonal constant mass matrix | Not covered by the paper or the reference; the paper assumes $M = \operatorname{diag}(m_i)$ |
 | Your model predicts forces directly, without an energy (a non-conservative force head) | Not applicable: the correction acts on a scalar potential. Train an energy model whose forces are its gradient first, or run your model with `stormer-verlet` |

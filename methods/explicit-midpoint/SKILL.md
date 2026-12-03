@@ -21,9 +21,12 @@ Takes a half step with Euler to estimate the midpoint, then uses the slope there
 | --- | --- |
 | Long conservative run with a separable Hamiltonian | `stormer-verlet` (second order, one force evaluation per step, bounded energy error) |
 | Long conservative run with a nonseparable canonical Hamiltonian | `implicit-midpoint` |
-| Tolerance-driven steps or output between steps on a smooth nonstiff problem | `dormand-prince-rk45` |
-| Higher accuracy | `rk4`, or `dormand-prince-rk45` with error control |
+| Positivity, a total variation bound, or a global range must hold on a fixed grid | `ssprk33` (third order) or `explicit-euler` (first order), within the verified forward Euler step bound |
+| Tolerance-driven steps or output between steps on a smooth nonstiff problem, without an SSP requirement | `dormand-prince-rk45` |
+| Higher accuracy at a fixed step, without an SSP requirement | `rk4` |
 | Stiff problem | `backward-euler` or `implicit-midpoint` |
+
+If adaptive steps or off-grid output must preserve a forward Euler stability property, use a solver with a strong stability preserving (SSP) guarantee for the requested steps and outputs. The library's SSP methods cover fixed-grid output.
 
 ## Key facts
 

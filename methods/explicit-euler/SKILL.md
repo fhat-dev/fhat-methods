@@ -1,6 +1,6 @@
 ---
 name: explicit-euler
-description: "The simplest way to advance an ordinary differential equation y' = f(t, y) by one time step. Use for teaching, quick prototypes or a first sanity check of a model on a smooth, non-stiff problem. First order, explicit, one evaluation of f per step. Also called forward Euler. Not suitable for long runs, conservative mechanical systems or stiff problems."
+description: "The simplest way to advance an ordinary differential equation y' = f(t, y) by one time step. Use for teaching, quick prototypes or a first sanity check of a model on a smooth, non-stiff problem. First order, explicit, one evaluation of f per step. Also called forward Euler. Use a structure-preserving method for long conservative trajectories and a stiff solver for stiff problems."
 ---
 
 # Explicit Euler
@@ -21,13 +21,15 @@ Takes the slope at the start of the step and follows it: $y_{n+1} = y_n + h\, f(
 
 | Situation | Use instead |
 | --- | --- |
-| A little more accuracy for one extra evaluation per step | `explicit-midpoint` (second order) |
-| Third-order time accuracy with a verified forward Euler stability bound | `ssprk33` retains the same bound. |
-| You need accuracy at reasonable cost | `rk4` (fixed step) or `dormand-prince-rk45` (error control) |
+| A little more accuracy for one extra evaluation per step, without an SSP requirement | `explicit-midpoint` (second order) |
+| Third-order accuracy on a fixed grid with a verified forward Euler stability bound | `ssprk33` retains the same bound. |
+| Higher accuracy at a fixed step, without an SSP requirement | `rk4` |
 | Long conservative run with a separable Hamiltonian | `stormer-verlet` or `symplectic-euler` |
 | Long conservative run with a nonseparable canonical Hamiltonian | `implicit-midpoint` |
-| Tolerance-driven steps or output between steps on a smooth nonstiff problem | `dormand-prince-rk45` |
+| Tolerance-driven steps or output between steps on a smooth nonstiff problem, without an SSP requirement | `dormand-prince-rk45` |
 | Stiff problem: the step must be tiny to stay stable | `backward-euler` or `implicit-midpoint` |
+
+An SSP (strong stability preserving) requirement can be positivity, a total variation bound, or a global range inherited from forward Euler. If adaptive steps or off-grid output must preserve that property, use a solver whose guarantee covers the requested steps and outputs. The library's SSP methods cover fixed-grid output within a verified forward Euler step bound.
 
 ## Key facts
 

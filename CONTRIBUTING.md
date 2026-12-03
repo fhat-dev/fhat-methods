@@ -31,7 +31,7 @@ See `methods/wyckoff-transformer/` and the templates in `templates/index/` (copy
 
 - `main` holds published methods only. The site and MCP server at fhat.dev are built from a reviewed commit of `main`.
 - A new or changed method is written on its own branch, for example `draft/<method-id>`, with `status: published` in `meta.yaml`: there is no draft status (it was removed in `schema_version` 3). The method is published when its branch is merged into `main`.
-- `dev` is the integration branch for previews: `dev` = `main` + the draft branches under review. The development site is built from the latest `dev`. Merge a draft branch into `dev` to preview it; never merge `dev` into `main`, and do not commit on `dev` except merges.
+- `dev` is the integration branch for previews: `dev` = `main` + the draft branches under review. The development site is built from the latest `dev`. Merge a draft branch into `dev` to preview it; never merge `dev` into `main`, and do not commit on `dev` except merges. After every push to `main`, the `sync-dev` workflow merges `main` into `dev`, runs the checks and pushes `dev`; if the merge conflicts or a check fails it pushes nothing and fails, and a maintainer merges by hand.
 - Files in the old formats (`schema_version` 2, category `format` 1) are converted with `npm run migrate`. It refuses `status: draft` and `only_with` instead of converting them: move such methods and text to their own branch, or publish them.
 
 ## Process

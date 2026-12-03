@@ -70,11 +70,26 @@ def undoubled_rfft_energy(u, length, alpha, beta, local, spectral):
     return [length*(quadratic/2+pointwise+spectral*tanh(power)), mu]
 
 
-def detached_first_step(amplitudes, horizon, **kwargs):
-    assert horizon == 2
-    loss, grad = reference.wave_loss_gradient(amplitudes, horizon, **kwargs)
-    _, one_step = reference.wave_loss_gradient(amplitudes[:-1], 1, **kwargs)
-    return [loss, [(all_steps+first)/2 for all_steps, first in zip(grad, one_step)]]
+def detached_steps(amplitudes, horizon, dt, length, weights):
+    # The authors' training: each step's input is detached, so the prediction at offset n
+    # contributes s'(theta) * s**(n-1) * mode instead of the full n * s**(n-1) * s'(theta) * mode.
+    loss, _ = reference.wave_loss_gradient(amplitudes, horizon, dt, length, weights)
+    beta, mobility_head, skew = weights
+    wavenumber_squared = (2*pi/length)**2
+    energy_symbol = 1+beta*wavenumber_squared
+    transport_symbol = complex(mobility_head**2, skew)
+    step_factor = 1-dt*energy_symbol*transport_symbol
+    factor_derivatives = [-dt*transport_symbol*wavenumber_squared,
+                          -dt*energy_symbol*2*mobility_head, -dt*energy_symbol*1j]
+    mode = [complex(a, -b) for a, b in amplitudes]
+    gradient = [0., 0., 0.]
+    for i in range(len(mode)-horizon):
+        for offset in range(1, horizon+1):
+            residual = step_factor**offset*mode[i]-mode[i+offset]
+            scale = 4*residual.conjugate()*step_factor**(offset-1)*mode[i]
+            for j, derivative in enumerate(factor_derivatives):
+                gradient[j] += (scale*derivative).real
+    return [loss, gradient]
 
 
 mutants = [
@@ -84,7 +99,7 @@ mutants = [
     ("unnormalized forward FFT", "transport", unnormalized_fft),
     ("integer instead of physical wavenumber", "energy_force", integer_wavenumber),
     ("undoubled paired modes in rFFT energy", "energy_force", undoubled_rfft_energy),
-    ("detached step violates the full-gradient fixture", "wave_loss_gradient", detached_first_step),
+    ("detached step violates the full-gradient fixture", "wave_loss_gradient", detached_steps),
 ]
 for label, operation, mutant in mutants:
     port = SimpleNamespace(**{**vars(reference), operation: mutant})

@@ -12,8 +12,8 @@ attributes:
   learning-effective-dynamics: {model: field-equation, outputs: [drift, potential, transport-operator]}
 applicability:
   learning-effective-dynamics:
-    requires: {observations: [pairs], state: [periodic-field], fluctuations: [deterministic], goal: [prediction]}
-    good_for: {state: [periodic-field]}
+    requires: {observations: [pairs], state: [periodic-field], fluctuations: [deterministic]}
+    good_for: {state: [periodic-field], goal: [prediction]}
 examples:
   - category: learning-effective-dynamics
     problem: I recorded a relaxing scalar field on a periodic ring. Learn its energy and the direction in which each wave travels.

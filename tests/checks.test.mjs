@@ -67,6 +67,30 @@ test('scan flags network, processes, writes, binaries and override phrases', () 
   assert.equal(errors.filter((e) => /open\(\) for writing/.test(e)).length, 1);
 });
 
+test('scan allows only exactly pinned, allowlisted dependencies outside reproduce/', () => {
+  const { errors } = scanMethods(BAD);
+  const deps = errors.filter((e) => e.startsWith('leaky-method/verify/deps.py: '));
+  for (const re of [
+    /dependency "scipy==1\.16\.3" is not allowed outside reproduce\/; allowed: numpy/,
+    /dependency "numpy>=2" is not pinned exactly/,
+    /dependency "numpy\[dev\]==2\.3\.5": extras and markers are only allowed in reproduce\//,
+    /PEP 723 key "tool\.uv\.index-url" is only allowed in reproduce\//,
+  ]) assert.ok(has(deps, re), `expected an error matching ${re}\n${errors.join('\n')}`);
+  assert.equal(deps.length, 4, deps.join('\n'));
+});
+
+test('scan applies the code rules to reproduce/ and allows lockfiles only there', () => {
+  const { errors } = scanMethods(BAD);
+  for (const re of [
+    /leaky-method\/reproduce\/train\.py: network module/,
+    /leaky-method\/reproduce\/train\.py: dependency "scipy>=1\.10" is not pinned exactly/,
+    /leaky-method\/reference\/uv\.lock: lockfiles are only allowed as reproduce\/<name>\.py\.lock/,
+    /leaky-method\/reproduce\/other\.lock: lockfiles are only allowed as reproduce\/<name>\.py\.lock/,
+  ]) assert.ok(has(errors, re), `expected an error matching ${re}\n${errors.join('\n')}`);
+  assert.ok(!has(errors, /torch/), 'pinned packages off the allowlist are fine in reproduce/');
+  assert.ok(!has(errors, /reproduce\/train\.py\.lock/), 'a script\'s lockfile is allowed in reproduce/');
+});
+
 test('check catches an example that contradicts the method\'s applicability', async () => {
   const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
@@ -299,4 +323,261 @@ test('category coverage reports an unexplained empty result and a question witho
   category.not_covered.push({ problem: 'a=y', instead: 'elsewhere', when: [{ a: ['y'] }] });
   category.features[1].help = 'Decide from the data.';
   assert.deepEqual(categoryCoverage(category, [method]).errors, []);
+});
+
+// A copy of the repository with a reproduction record on rk4, for the reproduction tests.
+async function withReproduction(fn) {
+  const { mkdtempSync, cpSync, readFileSync, writeFileSync, mkdirSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const YAML = (await import('yaml')).default;
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const tmp = mkdtempSync(join(tmpdir(), 'fhat-repro-'));
+  try {
+    cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
+    cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
+    const dir = join(tmp, 'methods/rk4');
+    mkdirSync(join(dir, 'reproduce'));
+    writeFileSync(join(dir, 'reproduce/order.py'), '# /// script\n# requires-python = ">=3.11"\n# dependencies = ["torch==2.5.1"]\n# ///\nprint(4.0)\n');
+    writeFileSync(join(dir, 'reproduce/order.py.lock'), 'version = 1\nrequires-python = ">=3.11"\n');
+    writeFileSync(join(tmp, 'MAINTAINERS.yaml'), 'maintainers:\n  - github: maintainer\n');
+    const metaPath = join(dir, 'meta.yaml');
+    const base = YAML.parse(readFileSync(metaPath, 'utf8'));
+    const write = (reproductions) => writeFileSync(metaPath, YAML.stringify({ ...base, reproductions }));
+    // SKILL.md with or without the sentence that the result has not yet been reproduced.
+    const skillPath = join(dir, 'SKILL.md');
+    const skill = readFileSync(skillPath, 'utf8');
+    const say = (sentence) => writeFileSync(skillPath, sentence ? `${skill}\n${sentence}\n` : skill);
+    say(NOT_REPRODUCED);
+    await fn({ tmp, dir, write, say, readFileSync, writeFileSync, join });
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+const NOT_REPRODUCED = 'The published convergence order of 4 has not yet been reproduced here.';
+
+const RECORD = {
+  id: 'order-four',
+  claim: 'Observed convergence order on the test problem of the paper.',
+  cites: 'Kutta 1901, Section 2',
+  published: 4.0,
+  accept: [3.9, 4.1],
+  script: 'reproduce/order.py',
+  data: 'generated in script',
+};
+const RUN = {
+  by: 'someone',
+  role: 'contributor',
+  date: '2026-12-01',
+  commit: 'a'.repeat(40),
+  code_hash: '0'.repeat(64),
+  seeds: [0, 1, 2],
+  observed: [4.0, 4.02, 3.99],
+  hardware: { cpu: 'Test CPU, 8 cores', ram_gb: 16, gpu: 'none' },
+  minutes: 1,
+  peak_memory_gb: { ram: 0.5, gpu: 0 },
+};
+
+test('code_hash is deterministic and covers reference/, the script and its lockfile', async () => {
+  const { codeHash, codeHashFiles } = await import('../scripts/code-hash.mjs');
+  const { createHash } = await import('node:crypto');
+  await withReproduction(async ({ dir, readFileSync, writeFileSync, join }) => {
+    const h = codeHash(dir, RECORD.script);
+    assert.match(h, /^[0-9a-f]{64}$/);
+    assert.equal(codeHash(dir, RECORD.script), h);
+    // Independent computation from the definition.
+    const files = codeHashFiles(dir, RECORD.script);
+    assert.ok(files.includes('reference/rk4.py'), files.join(', '));
+    assert.deepEqual(files.slice(-2), ['reproduce/order.py', 'reproduce/order.py.lock']);
+    assert.ok(!files.some((f) => /^(verify|examples|checks)\//.test(f)));
+    const sha = (b) => createHash('sha256').update(b).digest('hex');
+    assert.equal(h, sha(files.map((f) => `${f}\0${sha(readFileSync(join(dir, f)))}\n`).join('')));
+    // verify/ and checks/ are not part of it; reference/ and the lockfile are.
+    const touch = (rel) => writeFileSync(join(dir, rel), `${readFileSync(join(dir, rel), 'utf8')}\n`);
+    touch('verify/check_method.py');
+    touch('checks/cases.json');
+    assert.equal(codeHash(dir, RECORD.script), h);
+    touch('reference/rk4.py');
+    const h2 = codeHash(dir, RECORD.script);
+    assert.notEqual(h2, h);
+    touch('reproduce/order.py.lock');
+    assert.notEqual(codeHash(dir, RECORD.script), h2);
+  });
+});
+
+test('check derives the status of a reproduction: planned, reported, verified, stale', async () => {
+  const { codeHash } = await import('../scripts/code-hash.mjs');
+  await withReproduction(async ({ tmp, dir, write, readFileSync, writeFileSync, join }) => {
+    const status = () => {
+      const r = checkMethods(tmp, { coverage: false });
+      assert.deepEqual(r.errors, []);
+      return { status: r.reproductions.find((x) => x.method === 'rk4' && x.id === 'order-four')?.status, warnings: r.warnings };
+    };
+    write([RECORD]);
+    assert.equal(status().status, 'planned');
+    const hash = codeHash(dir, RECORD.script);
+    const contributor = { ...RUN, code_hash: hash };
+    write([{ ...RECORD, runs: [contributor] }]);
+    assert.equal(status().status, 'reported');
+    write([{ ...RECORD, runs: [contributor, { ...contributor, by: 'maintainer', role: 'maintainer', observed: [3.95, 4.05, 4.0] }] }]);
+    assert.equal(status().status, 'verified');
+    // A maintainer's run on older code does not verify the current code.
+    write([{ ...RECORD, runs: [contributor, { ...contributor, by: 'maintainer', role: 'maintainer', code_hash: 'f'.repeat(64) }] }]);
+    assert.equal(status().status, 'reported');
+    // Changing the reference implementation makes every run stale: a warning, not an error.
+    const ref = join(dir, 'reference/rk4.py');
+    writeFileSync(ref, `${readFileSync(ref, 'utf8')}# changed\n`);
+    const s = status();
+    assert.equal(s.status, 'stale');
+    assert.ok(has(s.warnings, /rk4: reproductions\[0\] "order-four" is stale: no run matches the current code_hash [0-9a-f]{64}/), s.warnings.join('\n'));
+  });
+});
+
+test('a maintainer\'s run must be by someone listed in MAINTAINERS.yaml', async () => {
+  const { codeHash } = await import('../scripts/code-hash.mjs');
+  await withReproduction(async ({ tmp, dir, write, writeFileSync, join }) => {
+    const run = { ...RUN, code_hash: codeHash(dir, RECORD.script), role: 'maintainer' };
+    // The login matches without regard to case.
+    write([{ ...RECORD, runs: [{ ...run, by: 'Maintainer' }] }]);
+    let r = checkMethods(tmp, { coverage: false });
+    assert.deepEqual(r.errors, []);
+    assert.equal(r.reproductions.find((x) => x.id === 'order-four').status, 'verified');
+    write([{ ...RECORD, runs: [{ ...run, by: 'someone' }, { ...run, by: 'someone', role: 'contributor' }] }]);
+    ({ errors: r } = checkMethods(tmp, { coverage: false }));
+    assert.deepEqual(r, ['rk4: reproductions[0] "order-four": runs[0] has role: maintainer, but "someone" is not listed in MAINTAINERS.yaml; use role: contributor']);
+    // The file's shape is checked too.
+    const file = join(tmp, 'MAINTAINERS.yaml');
+    writeFileSync(file, 'maintainers:\n  - github: maintainer\n  - github: MAINTAINER\n  - github: "-bad"\n  - {github: x, name: X}\nowners: []\n');
+    ({ errors: r } = checkMethods(tmp, { coverage: false }));
+    for (const re of [
+      /^MAINTAINERS\.yaml: unknown key "owners"/,
+      /^MAINTAINERS\.yaml: maintainers\[1\]: "MAINTAINER" is listed twice/,
+      /^MAINTAINERS\.yaml: maintainers\[2\]: github "-bad" is not a GitHub login/,
+      /^MAINTAINERS\.yaml: maintainers\[3\]: unknown key "name"/,
+    ]) assert.ok(has(r, re), `expected an error matching ${re}\n${r.join('\n')}`);
+    writeFileSync(file, 'maintainers: []\n');
+    assert.ok(has(checkMethods(tmp, { coverage: false }).errors, /MAINTAINERS\.yaml: "maintainers" must be a non-empty list/));
+  });
+});
+
+test('SKILL.md must say when a reproduction is planned or reported, and drop it once verified', async () => {
+  const { codeHash } = await import('../scripts/code-hash.mjs');
+  await withReproduction(async ({ tmp, dir, write, say, readFileSync, writeFileSync, join }) => {
+    const run = { ...RUN, code_hash: codeHash(dir, RECORD.script) };
+    const check = () => checkMethods(tmp, { coverage: false });
+    const outdated = /rk4: SKILL\.md says a result has "not yet been reproduced", but every reproduction is verified; remove the outdated sentence/;
+    // Planned or reported without the sentence: an error naming the reproduction and what to write.
+    say(null);
+    for (const [status, runs] of [['planned', undefined], ['reported', [run]]]) {
+      write([{ ...RECORD, runs }]);
+      assert.deepEqual(check().errors, [`rk4: reproductions[0] "order-four" is ${status}: SKILL.md must say that its result has "not yet been reproduced" here, for example: "The published value of 4 (Kutta 1901, Section 2) has not yet been reproduced here."`]);
+    }
+    // The phrase matches without regard to case or line breaks.
+    say('The order NOT YET\nbeen reproduced, says this test.');
+    assert.deepEqual(check().errors, []);
+    // Stale: a warning that also asks for the sentence.
+    write([{ ...RECORD, runs: [{ ...run, code_hash: 'f'.repeat(64) }] }]);
+    let r = check();
+    assert.deepEqual(r.errors, []);
+    assert.ok(has(r.warnings, /"order-four" is stale: .*; run it again, and until then say in SKILL\.md that the result has not yet been reproduced for the current code/), r.warnings.join('\n'));
+    // Verified: the sentence is outdated, a warning.
+    write([{ ...RECORD, runs: [{ ...run, by: 'maintainer', role: 'maintainer' }] }]);
+    r = check();
+    assert.deepEqual(r.errors, []);
+    assert.ok(has(r.warnings, outdated), r.warnings.join('\n'));
+    say(null);
+    assert.ok(!has(check().warnings, outdated));
+    // One verified and one planned: the sentence is still needed.
+    write([{ ...RECORD, runs: [{ ...run, by: 'maintainer', role: 'maintainer' }] }, { ...RECORD, id: 'order-again' }]);
+    assert.ok(has(check().errors, /"order-again" is planned: SKILL\.md must say/));
+  });
+});
+
+test('check rejects a run outside accept, too few seeds and observed values that do not match the seeds', async () => {
+  await withReproduction(async ({ tmp, write }) => {
+    write([{ ...RECORD, runs: [
+      { ...RUN, observed: [3.5, 3.6, 3.7] },
+      { ...RUN, seeds: [0, 1], observed: [4.0, 4.0] },
+      { ...RUN, observed: [4.0, 4.0] },
+    ] }]);
+    let { errors } = checkMethods(tmp, { coverage: false });
+    for (const re of [
+      /rk4: reproductions\[0\] "order-four": runs\[0\] mean 3\.6 over 3 seed\(s\) is outside accept \[3\.9, 4\.1\]/,
+      /rk4: reproductions\[0\] "order-four": runs\[1\] has 2 seed\(s\); at least 3/,
+      /rk4: reproductions\[0\] "order-four": runs\[2\] has 2 observed value\(s\) for 3 seed\(s\)/,
+    ]) assert.ok(has(errors, re), `expected an error matching ${re}\n${errors.join('\n')}`);
+    assert.equal(errors.length, 3, errors.join('\n'));
+    // More seeds can be required; the range must be ordered; a script needs its lockfile; no stray files.
+    write([{ ...RECORD, seeds: 5, accept: [4.1, 3.9], runs: [RUN] }, { ...RECORD, id: 'no-lock', script: 'reproduce/missing.py' }]);
+    ({ errors } = checkMethods(tmp, { coverage: false }));
+    for (const re of [
+      /"order-four": accept \[4\.1, 3\.9\] must have low <= high/,
+      /"order-four": runs\[0\] has 3 seed\(s\); at least 5/,
+      /"no-lock": reproduce\/missing\.py does not exist/,
+    ]) assert.ok(has(errors, re), `expected an error matching ${re}\n${errors.join('\n')}`);
+    write([]);
+    ({ errors } = checkMethods(tmp, { coverage: false }));
+    assert.ok(has(errors, /rk4: reproduce\/order\.py does not belong to a script listed under reproductions/), errors.join('\n'));
+    assert.ok(has(errors, /rk4: reproduce\/order\.py\.lock does not belong/), errors.join('\n'));
+    // The schema checks the record's fields.
+    write([{ ...RECORD, data: { url: 'http://example.org/x', sha256: 'abc', license: 'CC-BY-4.0' }, runs: [{ ...RUN, role: 'reviewer' }] }]);
+    ({ errors } = checkMethods(tmp, { coverage: false }));
+    assert.ok(has(errors, /rk4: meta\.yaml \/reproductions\/0\/data/), errors.join('\n'));
+    assert.ok(has(errors, /rk4: meta\.yaml \/reproductions\/0\/runs\/0\/role/), errors.join('\n'));
+  });
+});
+
+test('reproduction status rules', async () => {
+  const { reproductionStatus, reproductionErrors, runMean } = await import('../lib/reproductions.mjs');
+  const h = 'c'.repeat(64);
+  const run = { ...RUN, code_hash: h };
+  assert.equal(runMean(run), (4.0 + 4.02 + 3.99) / 3);
+  assert.equal(reproductionStatus(RECORD, h), 'planned');
+  assert.equal(reproductionStatus({ ...RECORD, runs: [] }, h), 'planned');
+  assert.equal(reproductionStatus({ ...RECORD, runs: [run] }, h), 'reported');
+  assert.equal(reproductionStatus({ ...RECORD, runs: [run, { ...run, role: 'maintainer' }] }, h), 'verified');
+  assert.equal(reproductionStatus({ ...RECORD, runs: [{ ...run, role: 'maintainer' }] }, 'd'.repeat(64)), 'stale');
+  // A run that does not count never sets the status.
+  assert.equal(reproductionStatus({ ...RECORD, runs: [run, { ...run, role: 'maintainer', observed: [5, 5, 5] }] }, h), 'reported');
+  assert.deepEqual(reproductionErrors({ ...RECORD, runs: [run] }), []);
+  // The bounds are inclusive.
+  assert.deepEqual(reproductionErrors({ ...RECORD, runs: [{ ...run, observed: [3.9, 3.9, 3.9] }] }), []);
+});
+
+test('the commented reproductions example in templates/meta.yaml has the schema\'s fields', async () => {
+  const { readFileSync } = await import('node:fs');
+  const YAML = (await import('yaml')).default;
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const text = readFileSync(join(ROOT, 'templates/meta.yaml'), 'utf8');
+  const block = text.slice(text.indexOf('# reproductions:'), text.indexOf('\nmaintainers:'));
+  const [rep] = YAML.parse(block.split('\n').map((l) => l.replace(/^# ?/, '')).join('\n')).reproductions;
+  const item = JSON.parse(readFileSync(join(ROOT, 'schema/meta.schema.json'), 'utf8')).properties.reproductions.items;
+  const keys = (obj, schema) => {
+    assert.deepEqual(Object.keys(obj).filter((k) => !(k in schema.properties)), []);
+    for (const k of schema.required) assert.ok(k in obj, `missing ${k}`);
+  };
+  keys(rep, item);
+  const run = item.properties.runs.items;
+  keys(rep.runs[0], run);
+  keys(rep.runs[0].hardware, run.properties.hardware);
+  keys(rep.runs[0].peak_memory_gb, run.properties.peak_memory_gb);
+});
+
+test('prefetch collects tier-1 dependencies and skips reproduce/ and rejected scripts', async () => {
+  const { prefetchList } = await import('../scripts/prefetch.mjs');
+  await withReproduction(async ({ tmp, dir, readFileSync, writeFileSync, join }) => {
+    assert.deepEqual(prefetchList(tmp), { scripts: [], errors: [] });
+    const pin = (rel, dep) => {
+      const p = join(dir, rel);
+      writeFileSync(p, readFileSync(p, 'utf8').replace('# dependencies = []', `# dependencies = ["${dep}"]`));
+    };
+    pin('verify/check_method.py', 'numpy==2.3.5');
+    pin('verify/check_negative.py', 'numpy==2.3.5');
+    pin('verify/check_cases.py', 'scipy==1.16.3');
+    const { scripts, errors } = prefetchList(tmp);
+    assert.deepEqual(scripts.map((s) => `${s.id}/${s.script}`), ['rk4/verify/check_method.py']);
+    assert.deepEqual(scripts[0].dependencies, ['numpy==2.3.5']);
+    assert.ok(has(errors, /rk4\/verify\/check_cases\.py: dependency "scipy==1\.16\.3" is not allowed outside reproduce\/.*; not fetched/), errors.join('\n'));
+  });
 });

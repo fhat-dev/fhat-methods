@@ -57,6 +57,28 @@ sources:                      # at least one public source
 evidence:                     # required for level: full; one entry per verify/*.py
   - script: verify/check_<what>.py
     checks: <what the script checks, in one sentence>
+# reproductions:              # optional, full skills only: only when the maintainers agree in the
+#                             # issue that the key claim needs a full-scale run. See "Reproductions"
+#                             # in CONTRIBUTING.md. Never record a run that was not actually made.
+#   - id: <reproduction-id>   # lowercase-hyphen
+#     claim: <the quantity, problem and setting>
+#     cites: <Author et al. yyyy, Table n>
+#     published: <the published value>
+#     seeds: 3                # optional; at least 3
+#     accept: [<low>, <high>] # for the mean over seeds; agreed in the issue before any run
+#     script: reproduce/<name>.py   # exact pins; lockfile reproduce/<name>.py.lock from uv lock --script
+#     data: generated in script     # or {url: https://..., sha256: <hex>, license: <licence>}
+#     runs:                   # leave out until someone has run it
+#       - by: <github login>
+#         role: contributor   # or maintainer, if listed in MAINTAINERS.yaml
+#         date: <yyyy-mm-dd>
+#         commit: <full commit sha>
+#         code_hash: <npm run repro-hash -- <id> <reproduction-id>>
+#         seeds: [0, 1, 2]
+#         observed: [<one value per seed>]
+#         hardware: {cpu: "<model, cores>", ram_gb: <n>, gpu: "<count x model memory, or none>"}
+#         minutes: <wall-clock minutes for all seeds>
+#         peak_memory_gb: {ram: <n>, gpu: <n>}   # gpu: 0 without a GPU
 maintainers:                  # no email addresses
   - name: <name>
 related: []

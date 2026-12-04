@@ -23,7 +23,7 @@ description: "Estimate mass fractions of known crystalline phases from a powder 
 
 ## Key cautions
 
-- Interpret the standard mass-fraction calculation on the basis of the modeled crystalline phases. Absolute amorphous content requires an independent reference, such as a known amount of an internal standard. [Bish and Howard](https://doi.org/10.1107/S0021889887009415)
+- Interpret ordinary Rietveld mass fractions relative to the modeled crystalline phases. Bish and Howard describe using an internal standard to estimate the total amorphous content. [Bish and Howard](https://doi.org/10.1107/S0021889887009415)
 - Investigate refinement constraint errors before quoting standard uncertainties. The mass-fraction routine explicitly warns that such errors can invalidate those uncertainties. [Constraint check](https://github.com/AdvancedPhotonSource/GSAS-II/blob/24d8cd299ac8bcee6d6125473688db6ceceaa2fe/GSASII/GSASIIscriptable.py#L4647-L4650)
 
 ## Official guides

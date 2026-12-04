@@ -17,15 +17,15 @@ applicability:
   powder-xrd-phase-analysis:
     requires:
       goal: [quantify-known-phases]
-      references: [structural-models]
+      structural_models: ["yes"]
 examples:
   - category: powder-xrd-phase-analysis
     problem: I have a laboratory powder scan and CIFs for both identified oxide phases. I need their mass fractions.
-    features: {goal: quantify-known-phases, dataset: one-or-few, references: structural-models}
+    features: {goal: quantify-known-phases, dataset: one-or-few, structural_models: "yes"}
     fits: true
   - category: powder-xrd-phase-analysis
     problem: I have reference peak lists and a diffraction scan but no crystal structures. I need mass fractions.
-    features: {goal: quantify-known-phases, dataset: one-or-few, references: reference-patterns}
+    features: {goal: quantify-known-phases, dataset: one-or-few, references: "yes", structural_models: "no"}
     fits: false
 sources:
   - type: paper

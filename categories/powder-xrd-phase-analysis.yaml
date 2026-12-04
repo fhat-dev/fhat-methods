@@ -82,9 +82,6 @@ not_covered:
   - problem: Discover recurring phase patterns from one or a few independent measurements
     instead: Collect a series of related powder XRD patterns with recurring components. For an isolated pattern, use reference-library search if the goal is phase identification.
     when: [ { goal: [discover-recurring-patterns], dataset: [one-or-few] } ]
-  - problem: Quantify phases using calibrated reference intensity ratios
-    instead: Use a validated reference-intensity-ratio workflow with compatible calibration and separate peak areas.
-    when: [ { goal: [quantify-known-phases], references: [reference-patterns-with-rir] } ]
   - problem: Quantify phases without suitable structural models or reference intensity ratios
     instead: Obtain suitable structural models for whole-pattern refinement or calibrated reference intensity ratios for the identified phases.
     when: [ { goal: [quantify-known-phases], references: [reference-patterns, none] } ]

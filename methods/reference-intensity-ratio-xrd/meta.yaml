@@ -1,0 +1,65 @@
+schema_version: 3
+id: reference-intensity-ratio-xrd
+version: 0.1.0
+status: published
+level: full
+title: Estimate crystalline mass fractions from calibrated XRD peak areas
+summary: Correct isolated powder diffraction peak areas with reference intensity ratios and estimate mass fractions with or without a weighed internal standard.
+categories: [powder-xrd-phase-analysis]
+tags: [xrd, powder-diffraction, rir, phase-quantification]
+aliases: [Reference intensity ratio, RIR, Chung matrix flushing]
+attributes:
+  powder-xrd-phase-analysis:
+    approach: reference-intensity-ratio
+    input_scope: single-pattern
+    multiphase: true
+applicability:
+  powder-xrd-phase-analysis:
+    requires:
+      goal: [quantify-known-phases]
+      references: [reference-patterns-with-rir]
+examples:
+  - category: powder-xrd-phase-analysis
+    problem: I know the three crystalline phases in my ceramic and have calibrated RIRs and isolated integrated peaks. I need their mass fractions.
+    features: {goal: quantify-known-phases, dataset: one-or-few, references: reference-patterns-with-rir}
+    fits: true
+  - category: powder-xrd-phase-analysis
+    problem: I have only a set of reference peak positions and normalized intensities. I need absolute phase fractions from my soil pattern.
+    features: {goal: quantify-known-phases, dataset: one-or-few, references: reference-patterns}
+    fits: false
+sources:
+  - type: paper
+    role: origin
+    year: 1974
+    short: Chung
+    citation: "F. H. Chung. Quantitative interpretation of X-ray diffraction patterns of mixtures. I. Matrix-flushing method for quantitative multicomponent analysis. J. Appl. Cryst. 7 (1974), 519–525."
+    doi: 10.1107/S0021889874010375
+  - type: paper
+    role: reference
+    year: 1974
+    short: Chung
+    citation: "F. H. Chung. Quantitative interpretation of X-ray diffraction patterns of mixtures. II. Adiabatic principle of X-ray diffraction analysis of mixtures. J. Appl. Cryst. 7 (1974), 526–531."
+    doi: 10.1107/S0021889874010387
+  - type: paper
+    role: reference
+    year: 1988
+    short: Hubbard & Snyder
+    citation: "C. R. Hubbard and R. L. Snyder. RIR – Measurement and Use in Quantitative XRD. Powder Diffraction 3 (1988), 74–77."
+    doi: 10.1017/S0885715600013257
+  - type: paper
+    role: reference
+    year: 1992
+    short: Davis
+    citation: "B. L. Davis. Quantitative Phase Analysis with Reference Intensity Ratios. NIST Special Publication 846 (1992), Table 2."
+    url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication846.pdf#page=19
+evidence:
+  - script: verify/check_method.py
+    checks: Reproduces Davis Table 2 to the reported rounding and verifies scale invariance and the failure of closure for an incomplete phase list.
+  - script: verify/check_cases.py
+    checks: Regenerates fixed cases and tests that representative calibration and normalization mistakes are rejected.
+runtime:
+  language: Python 3.11+
+  dependencies: []
+maintainers:
+  - name: hessian222
+related: []

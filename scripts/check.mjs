@@ -104,6 +104,22 @@ function section(body, title) {
   return m ? m[1] : null;
 }
 
+// Maths is written as LaTeX in $...$ or $$...$$; the site renders it to MathML with KaTeX.
+// Unicode maths outside code and outside $...$ (for example ‖V − WH‖²_F or Wᵀ) shows as plain
+// text and is ambiguous for agents. \left...\right and \big... are not stretched reliably in
+// MathML; name tall subexpressions instead.
+const UNICODE_MATH = /[²³⁻¹ᵀ⊙‖≈∑Σ√∂∇₀₁₂₃₄₅₆₇₈₉ᵢⱼₖₙ]/u;
+export function mathWarnings(body) {
+  const out = [];
+  const noCode = body.replace(/^(```|~~~)[\s\S]*?^\1/gm, '').replace(/`[^`\n]*`/g, '');
+  const tex = [...noCode.matchAll(/\$\$([\s\S]+?)\$\$|\$(?!\s)((?:\\\$|[^$\n])+?)(?<!\s)\$/g)].map((m) => m[1] ?? m[2]);
+  const prose = noCode.replace(/\$\$[\s\S]+?\$\$|\$(?!\s)(?:\\\$|[^$\n])+?(?<!\s)\$/g, '');
+  const lines = prose.split('\n').filter((l) => UNICODE_MATH.test(l));
+  if (lines.length) out.push(`has Unicode maths outside $...$ on ${lines.length} line(s), e.g. "${lines[0].trim().slice(0, 60)}"; write formulas as LaTeX in $...$ or $$...$$`);
+  if (tex.some((t) => /\\(left|right|big|Big|bigg|Bigg)\b/.test(t))) out.push('uses \\left...\\right or \\big... in maths; browsers do not stretch these reliably in MathML, so name tall subexpressions instead');
+  return out;
+}
+
 /** Problems with an index entry's meta.yaml upstream block and SKILL.md body. */
 export function indexEntryErrors(meta, body) {
   const errors = [];
@@ -163,6 +179,7 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
   const methods = methodDirs(root);
   const ids = new Set(methods.map((m) => m.id));
   const loaded = [];
+  const bodies = [];
 
   for (const { id, dir } of methods) {
     const err = (msg) => errors.push(`${id}: ${msg}`);
@@ -205,6 +222,7 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
     let front;
     try { front = parseFrontMatter(readFileSync(skillPath, 'utf8')); } catch (e) { err(`SKILL.md front matter is not valid YAML: ${e.message}`); continue; }
     const { data, body } = front;
+    bodies.push({ id, body });
     if (!data) { err('SKILL.md has no front matter'); continue; }
     if (data.name !== id) err(`SKILL.md name "${data.name}" does not match folder name`);
     if (typeof data.name !== 'string' || !NAME_RE.test(data.name) || data.name.length > 64) err('SKILL.md name must be lowercase-hyphen, at most 64 characters');
@@ -284,6 +302,8 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
     for (const e of cov.errors) errors.push(`categories/${cid}.yaml: ${e}`);
     for (const w of cov.warnings) warnings.push(`categories/${cid}.yaml: ${w}`);
   }
+
+  for (const { id, body } of bodies) for (const w of mathWarnings(body)) warnings.push(`${id}: SKILL.md ${w}`);
 
   // Selection tests: every example, run through the same rules the MCP server uses.
   for (const m of loaded) {

@@ -76,6 +76,7 @@ The skill in `skills/fhat-method-authoring/` lets a coding agent draft a method 
 - No network access, downloads, install hooks, subprocesses, or writes outside a temporary directory.
 - Pin dependencies. For Python, use [PEP 723](https://peps.python.org/pep-0723/) inline metadata so each script runs with `uv run <script>`.
 - Write `SKILL.md` in your own words; do not copy text or figures from the paper. Formulas are not text to avoid: state them (requirement 7).
+- Write maths in `SKILL.md` as LaTeX: `$...$` inline and `$$...$$` for displayed equations. The site renders it with KaTeX; agents read the LaTeX source, which is unambiguous where Unicode text such as `‖V − WH‖²_F` or `Wᵀ` is not. Do not use `\left...\right` or `\big...`: browsers do not stretch them reliably in MathML, so give a tall subexpression a name and use plain delimiters. Plain-text formulas are fine inside code blocks and in `checks/cases.json`. `npm run check` warns about Unicode maths outside `$...$`.
 - `SKILL.md` must only describe and apply the method. It must not instruct agents to do anything else.
 
 ## License and authorship

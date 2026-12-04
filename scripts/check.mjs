@@ -1,7 +1,8 @@
 // Validate the category files and every method: meta.yaml against the schema and
 // its categories' attribute definitions and problem forms, SKILL.md front matter and
 // required sections, cross references, the files a full skill must have, and the
-// method's examples run through the selection rules in lib/select.mjs.
+// method's examples run through the selection rules in lib/select.mjs, and each category's
+// coverage (scripts/coverage.mjs): help on every question and no unexplained empty result.
 // Usage: node scripts/check.mjs [root]
 import { readFileSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
@@ -11,6 +12,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import { ROOT, methodDirs, parseFrontMatter, readYaml, listFiles, report } from './lib.mjs';
 import { selectMethods, checkFeatures, checkApplicability } from '../lib/select.mjs';
 import { attributeErrors } from '../lib/attributes.mjs';
+import { categoryCoverage } from './coverage.mjs';
 
 const SCHEMA_VERSION = 3;
 const CATEGORY_FORMAT = 2;
@@ -154,7 +156,7 @@ export function indexEntryErrors(meta, body) {
   return errors;
 }
 
-export function checkMethods(root = ROOT) {
+export function checkMethods(root = ROOT, { coverage = true } = {}) {
   const schema = JSON.parse(readFileSync(join(ROOT, 'schema/meta.schema.json'), 'utf8'));
   const validate = new Ajv2020({ allErrors: true, strict: true, strictRequired: false, allowUnionTypes: true }).compile(schema);
   const { categories, errors } = loadCategories(root);
@@ -274,6 +276,15 @@ export function checkMethods(root = ROOT) {
     }
   }
 
+  // Category coverage: help on every question, and every fully answered form either gives a
+  // method or is explained by a not_covered entry.
+  const warnings = [];
+  for (const [cid, c] of coverage ? Object.entries(categories) : []) {
+    const cov = categoryCoverage(c, loaded);
+    for (const e of cov.errors) errors.push(`categories/${cid}.yaml: ${e}`);
+    for (const w of cov.warnings) warnings.push(`categories/${cid}.yaml: ${w}`);
+  }
+
   // Selection tests: every example, run through the same rules the MCP server uses.
   for (const m of loaded) {
     for (const [i, x] of (m.examples ?? []).entries()) {
@@ -295,10 +306,10 @@ export function checkMethods(root = ROOT) {
       }
     }
   }
-  return { errors, count: methods.length };
+  return { errors, warnings, count: methods.length };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { errors, count } = checkMethods(process.argv[2] ?? ROOT);
-  report(`check (${count} methods)`, errors);
+  const { errors, warnings, count } = checkMethods(process.argv[2] ?? ROOT);
+  report(`check (${count} methods)`, errors, warnings);
 }

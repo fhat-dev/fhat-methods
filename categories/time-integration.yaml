@@ -100,12 +100,14 @@ features:
 
   - id: output
     question: "When do you need results?"
+    help: "Answer arbitrary times if you need values between steps: at measurement times, at detected events, or on a grid that does not match the step. Results every few steps or only at the end count as a regular grid."
     values:
       - { id: fixed-grid, label: "On a regular time grid", meaning: "Every n steps, or only at the end." }
       - { id: arbitrary-times, label: "At arbitrary given times", meaning: "Irregular observation times, event detection, comparing with measured data." }
 
   - id: step_control
     question: "Do you want the solver to choose the step size to meet an error tolerance?"
+    help: "Answer tolerance if you cannot choose a step in advance or the dynamics change pace, for example close approaches or fast transients. Answer fixed if a constant step resolves the dynamics or you need a fixed step for structure preservation."
     values:
       - { id: fixed, label: "No, a fixed step is fine", meaning: "You know a suitable step, or the dynamics have a steady pace." }
       - { id: tolerance, label: "Yes, meet a tolerance", meaning: "You do not know a good step, or the dynamics speed up and slow down." }
@@ -142,6 +144,7 @@ features:
       - { id: trainable, label: "A model you train from force data", meaning: "You fit a scalar potential to positions and forces, and can train it for the step size you will use." }
   - id: ode_family_reuse
     question: "Will you solve many ODEs from the same family?"
+    help: "Answer yes only if you will solve many problems drawn from the same family, at the step sizes you intend to use, so that tuning a method to that family can pay off. A single run or a set of unrelated problems is no."
     values:
       - { id: "yes", label: "Yes, a reusable family", meaning: "Repeated solves from a shared distribution of right-hand sides and initial states at the intended step sizes." }
       - { id: "no", label: "No", meaning: "A one-off solve or a collection of unrelated problems." }
@@ -157,6 +160,7 @@ features:
       - { id: "unneeded", label: "No special requirement", meaning: "Total variation, positivity and global range preservation are outside the time-stepping requirements." }
   - id: purpose
     question: "What is the computation for?"
+    help: "Answer teaching or prototype when a short, transparent method matters more than efficiency or accuracy guarantees. Answer production for results that will be used, shared or published."
     values:
       - { id: production, label: "Research or production", meaning: "Results will be used or published." }
       - { id: teaching-or-prototype, label: "Teaching or a quick prototype", meaning: "Simplicity matters more than efficiency." }
@@ -212,6 +216,9 @@ guide: |
 
 
 not_covered:
+  - problem: Adaptive error control, or output at arbitrary times, for a conservative system whose fast oscillations you want to step over.
+    instead: "The library's methods for stepping over fast oscillations in conservative systems use a fixed step on a regular grid. Answer a fixed step and regular-grid output to get implicit midpoint, and also Gauss–Legendre 4 for non-separable systems. Choose the step from the slow time scale and interpolate stored states yourself if you need values between steps."
+    when: [{ structure: [separable-hamiltonian, nonseparable-hamiltonian], stiff: [oscillating], step_control: [tolerance] }, { structure: [separable-hamiltonian, nonseparable-hamiltonian], stiff: [oscillating], output: [arbitrary-times] }]
   - problem: A required forward Euler stability property with an unverified bound or incompatible stepping requirements
     instead: >-
       Verify the forward Euler bound for the spatial operator and choose a fixed step within it.

@@ -25,6 +25,12 @@ A category groups methods that solve the same kind of problem, and its questions
 
 The first pull request adds the category with only the questions and values its method uses; each later method adds the questions it needs on its own branch. The issue keeps a checklist of the candidates, ticked off as their methods are merged. `npm run check` enforces the parts that can be checked mechanically: every question has help text, and every fully answered form either gives a method or is explained by a `not_covered` entry. It also warns about questions that no method rule or `not_covered` entry uses.
 
+A category proposal is closed:
+
+- as **not planned** when it is declined, with the reason (for example, fewer than three candidates that the questions tell apart, or overlap with an existing category);
+- as **completed** once three of its candidates are published on `main`. Method pull requests refer to the issue with `Refs #<n>`, not `Closes #<n>`, so the first method does not close it. Candidates still missing then get their own method issues;
+- as **not planned** if fewer than three candidates are published after six months with no open pull request. The maintainers then record what was published and decide whether the category stays or its methods move to a neighbouring category.
+
 ## Index entries for external projects
 
 Some methods are best used through their authors' own software, which already has guides for users. We list those as **index entries** (`level: index`): fhat helps agents find the project, decide whether it fits, and reach its official guides at a reviewed commit. fhat does not run, verify or redistribute the project. Index entries are written by fhat maintainers; we do not need the authors' permission to link public work, and authors can request corrections or removal at contact@fhat.dev.
@@ -49,7 +55,7 @@ See `methods/wyckoff-transformer/` and the templates in `templates/index/` (copy
 ## Process
 
 1. Open an issue describing the method, its source, and what the verification will show.
-2. Once we agree, open a pull request from the method's branch into `main`, adding `methods/<id>/`.
+2. Once we agree, open a pull request from the method's branch into `main`, adding `methods/<id>/`. Write `Closes #<n>` for a method issue, so that merging closes it as completed; a declined method issue is closed as not planned. For a method from a category proposal, write `Refs #<n>` instead.
    Before opening it, run `npm run all` locally if you can (needs Node.js 20 or newer and [uv](https://docs.astral.sh/uv/)). If you cannot, open the pull request anyway: the same checks run on it automatically, and the results appear on the pull request.
 3. Automated checks will validate the format, run the examples and verification offline, and flag network access, subprocesses, file writes and large files. A maintainer reviews the code and, just as carefully, the text of `SKILL.md`, because other people's agents will read and follow it.
 4. To preview the method on the development site, a maintainer merges its branch into `dev`.

@@ -1,0 +1,76 @@
+format: 2
+id: powder-xrd-phase-analysis
+label: Phase analysis from powder XRD
+description: "Infer phase content from powder X-ray diffraction patterns: which phases are present, which phase patterns recur across related measurements, and how much of each phase there is."
+
+attributes:
+  - { id: approach, label: Approach, type: enum, values: [matrix-factorization], fact: "{}" }
+  - { id: input_scope, label: Input, type: enum, values: [pattern-collection], fact: "{}" }
+  - { id: reference_library, label: Reference library required, type: boolean, fact_false: "Reference library optional" }
+  - { id: multiphase, label: Multi-phase, type: boolean, fact_true: Multi-phase }
+  - { id: peak_shift_handling, label: Peak shifts, type: enum, values: [cross-correlation], fact: "Peak shifts: {}" }
+  - { id: supervision, label: Supervision, type: enum, values: [unsupervised], fact: "{}" }
+
+features:
+  - id: goal
+    question: "What do you want to obtain from the XRD data?"
+    help: "Choose phase identification when the main goal is to name known structures; choose recurring-pattern discovery when you want data-driven basis patterns shared across a related measurement series."
+    values:
+      - id: identify-known-phases
+        label: "Identify known candidate phases"
+        meaning: "Assign measured diffraction patterns to named phases represented by external crystallographic references."
+      - id: discover-recurring-patterns
+        label: "Discover recurring phase patterns"
+        meaning: "Extract shared basis patterns and their prevalence from a related collection of measurements."
+
+  - id: dataset
+    question: "How many related XRD patterns do you have?"
+    help: "Choose a related collection if the patterns come from a common spatial, composition, temperature, time, or process series and can share components. Choose independent patterns if each is measured and interpreted on its own."
+    values:
+      - id: one-or-few
+        label: "One or a few independent patterns"
+        meaning: "Each pattern is interpreted largely on its own."
+      - id: related-collection
+        label: "A related collection"
+        meaning: "Many patterns form a composition, spatial, temperature, time, or process series."
+
+  - id: references
+    question: "Do you have reference diffraction patterns for the candidate phases?"
+    help: "Choose yes if you have measured or simulated diffraction patterns for candidate phases. Choose no if you have only your measured samples and lack candidate-phase reference patterns."
+    values:
+      - id: reference-patterns
+        label: "Yes"
+        meaning: "Candidate phases are represented by measured or simulated reference patterns."
+      - id: none
+        label: "No"
+        meaning: "No reference diffraction patterns are available."
+
+guide: |
+  Use NMFk when many related nonnegative powder diffraction patterns on a common
+  grid share recurring additive components. You can extract the basis patterns
+  before choosing candidate phases and match them to reference patterns later.
+  Reconstruction error and cluster stability help choose the component count.
+
+  Systematic peak shifts can cause NMFk to recover several bases for one phase.
+  Cross-correlation can flag small shifts after factorization. Use a shift-aware
+  factorization when the decomposition itself needs to model the shifts.
+
+  Use reference-library search to assign phase names. For quantitative phase
+  fractions, consider Rietveld refinement when structural models are available,
+  or a reference-intensity-ratio workflow when suitable intensity ratios are
+  available for the phases.
+
+default_order: [nmfk-xrd-phase-mapping]
+
+not_covered:
+  - problem: Identify known phases when reference patterns are available
+    instead: Use validated reference-library or full-pattern search-match for each measured pattern.
+    when: [ { goal: [identify-known-phases], references: [reference-patterns] } ]
+  - problem: Identify known phases when reference patterns are unavailable
+    instead: Obtain measured or simulated reference patterns for search-match. Use powder indexing and structure solution if the structure itself is unknown.
+    when: [ { goal: [identify-known-phases], references: [none] } ]
+  - problem: Discover recurring phase patterns from one or a few independent measurements
+    instead: Collect a series of related powder XRD patterns with recurring components. For an isolated pattern, use reference-library search if the goal is phase identification.
+    when: [ { goal: [discover-recurring-patterns], dataset: [one-or-few] } ]
+  - problem: Solve an unknown crystal structure from peak positions and intensities
+    instead: Use powder indexing, structure solution, and crystallographic refinement.

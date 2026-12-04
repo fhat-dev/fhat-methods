@@ -69,6 +69,18 @@ def greedy_clustering(run_bases):
     return [clusters, assignments]
 
 
+def frozen_centroid_clustering(run_bases):
+    first_run = run_bases[0]
+    clusters = [[basis] for basis in first_run]
+    assignments = [list(range(len(first_run)))]
+    for run in run_bases[1:]:
+        row = list(nmfk._assignment(first_run, run))
+        assignments.append(row)
+        for cluster, index in zip(clusters, row, strict=True):
+            cluster.append(run[index])
+    return [clusters, assignments]
+
+
 def inverse_assignment_layout(run_bases):
     clusters, assignments = nmfk.equal_size_cluster(run_bases)
     return [clusters, [[row.index(i) for i in range(len(row))] for row in assignments]]
@@ -84,18 +96,20 @@ def last_assignment_tie(run_bases):
             [list(range(len(first))), list(assignment)]]
 
 
-def euclidean_silhouette(clusters):
+def alternate_silhouette(clusters, *, distance, pool_other_clusters=False):
     if len(clusters) == 1:
         return 1.0
     scores = []
     for cluster_index, cluster in enumerate(clusters):
+        other_clusters = [other for j, other in enumerate(clusters) if j != cluster_index]
+        if pool_other_clusters:
+            other_clusters = [[point for other in other_clusters for point in other]]
         for i, point in enumerate(cluster):
             others = [p for j, p in enumerate(cluster) if i != j]
-            a = math.fsum(math.dist(point, p) for p in others) / len(others) if others else 0.0
+            a = math.fsum(distance(point, p) for p in others) / len(others) if others else 0.0
             b = min(
-                math.fsum(math.dist(point, p) for p in other) / len(other)
-                for j, other in enumerate(clusters)
-                if j != cluster_index
+                math.fsum(distance(point, p) for p in other) / len(other)
+                for other in other_clusters
             )
             scores.append((b - a) / max(a, b) if max(a, b) else 0.0)
     return math.fsum(scores) / len(scores)
@@ -152,9 +166,13 @@ def verify_broken_ports(cases):
         ("unnormalized error", "nonzero relative reconstruction error",
          lambda v, w, h: nmfk.relative_reconstruction_error(v, w, h) * nmfk._frobenius(v)),
         ("greedy unconstrained clustering", "one-to-one assignment across three runs", greedy_clustering),
+        ("frozen first-run centroids", "fourth run uses updated centroids", frozen_centroid_clustering),
         ("inverted assignment layout", "one-to-one assignment across three runs", inverse_assignment_layout),
         ("last assignment on a tie", "lexicographic assignment tie", last_assignment_tie),
-        ("Euclidean silhouette", "cosine silhouette on imperfect clusters", euclidean_silhouette),
+        ("Euclidean silhouette", "cosine silhouette on imperfect clusters",
+         partial(alternate_silhouette, distance=math.dist)),
+        ("pooled distance to other clusters", "silhouette uses the nearest of three clusters",
+         partial(alternate_silhouette, distance=nmfk._cosine_distance, pool_other_clusters=True)),
         ("singleton silhouette forced to zero", "singleton uses zero within-cluster distance",
          lambda clusters: nmfk.silhouette_score(clusters) - sum(len(c) == 1 for c in clusters)
          / sum(map(len, clusters))),

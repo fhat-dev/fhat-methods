@@ -15,7 +15,8 @@ import nmfk
 
 def generate():
     identity = [[1, 0], [0, 1]]
-    first_run = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+    axis_bases = [[1, 0, 0], [0, 1, 0]]
+    first_run = [*axis_bases, [0, 0, 1]]
     positive_v = [[4, 1, 3, 2], [2, 5, 2, 4], [1, 3, 6, 1]]
     positive_w = [[0.6, 0.3], [0.3, 0.4], [0.1, 0.3]]
     positive_h = [[1, 2, 3, 4], [4, 1, 2, 2]]
@@ -33,12 +34,23 @@ def generate():
          [[identity, [[0, 1], [1, 0]]]]),
         ("one-to-one assignment across three runs", "equal_size_cluster",
          [[first_run, [[1, 0, 0], [1, 0.3, 0], [0, 0, 1]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]]]]),
+        ("fourth run uses updated centroids", "equal_size_cluster", [[
+            axis_bases,
+            [[0.5, 0, 0.5], [0, 1, 0]],
+            [[0.25, 0, 0.75], [0, 1, 0]],
+            [[0.2, 0.2, 0.6], [0.55, 0.45, 0]],
+        ]]),
         ("lexicographic assignment tie", "equal_size_cluster",
          [[[[1, 0], [1, 0]], [[1, 1], [0, 1]]]]),
         ("perfect separated clusters have unit silhouette", "silhouette_score",
          [[[[1, 0], [1, 0]], [[0, 1], [0, 1]]]]),
         ("cosine silhouette on imperfect clusters", "silhouette_score",
          [[[[1, 0.1], [0.9, 0.3]], [[0.2, 1], [0.5, 0.8]]]]),
+        ("silhouette uses the nearest of three clusters", "silhouette_score", [[
+            [[1, 0, 0], [0.9, 0.1, 0]],
+            [[0.8, 0.2, 0], [0.7, 0.3, 0]],
+            [[0, 0, 1], [0, 0.1, 0.9]],
+        ]]),
         ("singleton uses zero within-cluster distance", "silhouette_score",
          [[[[1, 0]], [[0, 1], [0, 1]]]]),
         ("rank-one silhouette placeholder", "silhouette_score", [[identity]]),

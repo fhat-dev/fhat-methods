@@ -6,8 +6,9 @@
 
 from math import floor, sqrt
 
-# The pinned LAMMPS inputs use a 2D square lattice at density 0.50,
-# with its origin at the lower corner of each reflecting box.
+# The pinned LAMMPS inputs set the square-lattice density parameter to 0.50.
+# The finite-box number density comes from the count divided by the box area.
+# The lattice origin is at the lower corner of each reflecting box.
 spacing = 1/sqrt(.50)
 for height, expected in ((32,529),(26,437)):
     columns = floor(32/spacing)+1

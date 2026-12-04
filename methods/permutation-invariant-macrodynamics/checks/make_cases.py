@@ -31,11 +31,20 @@ def build():
         dict(name="biased multiscale MMD with unequal ensemble sizes", operation="mmd_squared", tol=1e-12,
              inputs=dict(predicted=[[.1,.5],[.4,-.06]], observed=[[.24,.31],[.07,-.42],[.37,.02]],
                          sigmas=[.01,.05,.25,1.25])),
+        dict(name="deterministic squared endpoint error and drift derivatives",
+             operation="deterministic_endpoint_loss", tol=1e-12,
+             inputs=dict(start=[.6, -.5], end=[.55, -.3], lag=.23, drift=[.12, .35])),
+        dict(name="mean of per-trajectory squared relative errors", operation="mean_relative_error", tol=1e-12,
+             inputs=dict(predicted=[[[1.2], [.7]], [[3.6], [5.2]]],
+                         observed=[[[1.], [.5]], [[4.], [5.]]])),
+        dict(name="normalized interaction energy of a three-particle frame",
+             operation="normalized_interaction_energy", tol=1e-12,
+             inputs=dict(points=[[0., 0.], [.6, 0.], [0., .8]])),
     ]
     for case in cases:
         case["expected"] = getattr(reference,case["operation"])(**case["inputs"])
     return {
-        "format": 1, "method": "permutation-invariant-macrodynamics", "version": "0.1.0",
+        "format": 1, "method": "permutation-invariant-macrodynamics", "version": "0.2.0",
         "interface": (
             "Double precision, row-major matrices, absolute tolerances. "
             "encode(groups,point_weights,point_bias,set_weights,set_bias) separately maps each nonempty group "
@@ -52,7 +61,14 @@ def build():
             "mmd_squared(predicted,observed,sigmas) is the mean across sigmas of XX+YY-2*XY, where each term is "
             "the mean RBF kernel over all pairs between the indicated ensembles, including self terms within "
             "an ensemble. Kernel exp(-||x-y||^2/(2*sigma^2)). Return squared MMD with no square root. "
-            "Export all five functions from port_adapter.py."
+            "deterministic_endpoint_loss(start,end,lag,drift) returns [error, gradient with respect to drift], "
+            "where error is the sum of squared components of start + lag*drift - end for one pair. "
+            "mean_relative_error(predicted,observed) takes arrays in trajectory, forecast time, observable "
+            "coordinate order, with the initial frame omitted. For each trajectory divide the sum of squared "
+            "errors by the sum of squared observed values, then average the ratios. The denominators are nonzero. "
+            "normalized_interaction_energy(points) averages log(cosh(4*(1-r)))/4 + 0.1*(1-r) over pairs i<j, "
+            "where r is Euclidean separation. Use at least two particles. "
+            "Export all eight functions from port_adapter.py."
         ),
         "cases": cases,
     }

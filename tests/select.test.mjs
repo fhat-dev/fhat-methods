@@ -68,6 +68,20 @@ test('arbitrarily indexed particle frames select the permutation-invariant closu
   assert.deepEqual(ids(prediction), ['dyngma']);
 });
 
+test('deterministic closure selects the invariant particle route when required', () => {
+  const category = categories['learning-effective-dynamics'];
+  const form = { observations: 'pairs', state: 'vector', fluctuations: 'deterministic', goal: 'closure' };
+  const covered = selectMethods(category, methods, { ...form, particle_order: 'invariant' });
+  assert.deepEqual(ids(covered), ['permutation-invariant-macrodynamics']);
+  assert.deepEqual(covered.outside_library, []);
+
+  const unknown = selectMethods(category, methods, form);
+  assert.ok(unknown.decisive_unknowns.some(({ feature }) => feature === 'particle_order'));
+  const ordered = selectMethods(category, methods, { ...form, particle_order: 'no-requirement' });
+  assert.equal(ordered.none_fit, true);
+  assert.ok(ordered.outside_library.some(({ problem }) => /deterministic closure/.test(problem)));
+});
+
 test('a conservative long run puts a symplectic method first', () => {
   const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes' });
   assert.ok(['stormer-verlet', 'yoshida4', 'symplectic-euler'].includes(ids(r)[0]), ids(r).join());

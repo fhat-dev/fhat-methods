@@ -4,7 +4,8 @@
 # ///
 """Set encoding, smoothed density reconstruction and timed-pair likelihood."""
 
-from math import exp, fsum, isfinite, log, pi, sqrt, tanh
+from itertools import combinations
+from math import dist, exp, fsum, isfinite, log, log1p, pi, sqrt, tanh
 
 
 def dot(a, b):
@@ -87,6 +88,19 @@ def transpose_solve(lower, vector):
     return solved
 
 
+def euler_endpoint(start, lag, drift):
+    if lag <= 0 or not start:
+        raise ValueError("need a positive lag and an observed state")
+    return [x + lag*g for x, g in zip(start, drift, strict=True)]
+
+
+def deterministic_endpoint_loss(start, end, lag, drift):
+    """Return squared Euler endpoint error and its derivative with respect to drift."""
+    predicted = euler_endpoint(start, lag, drift)
+    residual = [p-y for p, y in zip(predicted, end, strict=True)]
+    return [dot(residual, residual), [2*lag*r for r in residual]]
+
+
 def transition_nll(start, end, lag, drift, lower):
     """Return normalized endpoint NLL and derivative with respect to the drift."""
     if lag <= 0 or not start:
@@ -96,6 +110,38 @@ def transition_nll(start, end, lag, drift, lower):
     nll = len(start)*log(2*pi*lag)/2+fsum(log(row[i]) for i, row in enumerate(lower))
     nll += dot(white, white)/(2*lag)
     return [nll, [-v for v in transpose_solve(lower, white)]]
+
+
+def mean_relative_error(predicted, observed):
+    """Average one squared relative trajectory error per initial condition."""
+    scores = []
+    for prediction, truth in zip(predicted, observed, strict=True):
+        squared_error = fsum(
+            fsum((p-y)**2 for p, y in zip(p_frame, y_frame, strict=True))
+            for p_frame, y_frame in zip(prediction, truth, strict=True)
+        )
+        squared_truth = fsum(dot(frame, frame) for frame in truth)
+        if squared_truth == 0:
+            raise ValueError("need nonzero observed trajectory norm")
+        scores.append(squared_error/squared_truth)
+    if not scores:
+        raise ValueError("need at least one paired trajectory")
+    return fsum(scores)/len(scores)
+
+
+def normalized_interaction_energy(points):
+    """Appendix A.3 observable with each unordered pair counted once."""
+    count = len(points)
+    if count < 2:
+        raise ValueError("need at least two particles")
+
+    def potential(i, j):
+        separation = 1 - dist(i, j)
+        magnitude = abs(4*separation)
+        log_cosh = magnitude + log1p(exp(-2*magnitude)) - log(2)
+        return log_cosh/4 + .1*separation
+
+    return fsum(potential(i, j) for i, j in combinations(points, 2)) / (count*(count-1)/2)
 
 
 def mmd_squared(predicted, observed, sigmas):

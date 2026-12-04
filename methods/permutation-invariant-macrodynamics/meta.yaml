@@ -1,18 +1,19 @@
 schema_version: 3
 id: permutation-invariant-macrodynamics
-version: 0.1.0
+version: 0.2.0
 status: published
 level: full
 title: Learn closure dynamics from unordered particle configurations
-summary: Learn stochastic closure for intensive observables from timed particle sets by reconstructing their smoothed densities.
+summary: Learn deterministic or stochastic closure for intensive observables from timed, unordered particle sets.
 categories: [learning-effective-dynamics]
 aliases: [Learning Permutation-invariant Macroscopic Dynamics, Permutation-invariant macroscopic closure]
-tags: [dynamics-learning, stochastic-closure, particle-sets]
+tags: [dynamics-learning, deterministic-closure, stochastic-closure, particle-sets]
 attributes:
-  learning-effective-dynamics: {model: ito-diffusion, outputs: [closure, drift, diffusion]}
+  learning-effective-dynamics: {model: ode-or-ito-diffusion, outputs: [closure, drift, diffusion]}
 applicability:
   learning-effective-dynamics:
-    requires: {observations: [pairs], state: [vector], fluctuations: [diffusion], goal: [closure]}
+    requires: {observations: [pairs], state: [vector], fluctuations: [deterministic, diffusion], goal: [closure]}
+    excludes_when: [{fluctuations: [deterministic], particle_order: [no-requirement]}]
     good_for: {particle_order: [invariant]}
 examples:
   - category: learning-effective-dynamics
@@ -30,6 +31,10 @@ examples:
   - category: learning-effective-dynamics
     problem: I have timed particle sets and want a deterministic closure for mean energy per particle.
     features: {observations: pairs, state: vector, fluctuations: deterministic, goal: closure, particle_order: invariant}
+    fits: true
+  - category: learning-effective-dynamics
+    problem: I have an ordered vector of sensor readings and need additional coordinates to close a deterministic observable.
+    features: {observations: pairs, state: vector, fluctuations: deterministic, goal: closure, particle_order: no-requirement}
     fits: false
 sources:
   - {type: paper, role: origin, short: Han et al., year: 2026, citation: "Z. Han, M. Chen and Q. Li. Learning Permutation-invariant Macroscopic Dynamics. ICML, PMLR 306, 39655–39671 (2026).", url: https://proceedings.mlr.press/v306/han26f.html, arxiv: 2605.30812v1}
@@ -37,6 +42,7 @@ sources:
 evidence:
   - {script: verify/check_cases.py, checks: "Verifies pooling, normalized density and transition conventions, including fixed reconstruction derivatives and broken-port controls."}
   - {script: verify/check_fit.py, checks: "Checks both fitting stages and forecasts for synthetic clouds constructed to preserve the relevant statistics across particle counts."}
+  - {script: verify/check_deterministic.py, checks: "Checks deterministic endpoint fitting at unequal lags, synthetic forecasts against an exact ODE, and the published mean pair-energy convention."}
   - {script: verify/check_mixing_setup.py, checks: "Recomputes the published 529- and 437-particle initial lattice counts from the pinned mixing configurations."}
 maintainers: [{name: hessian222, github: hessian222}]
 runtime: {language: Python 3.11+, dependencies: []}

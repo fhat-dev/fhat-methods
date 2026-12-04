@@ -4,7 +4,7 @@ label: Learning effective dynamics from data
 description: Infer an evolution law, its physical structure and, when needed, additional state coordinates from time-resolved measurements.
 
 attributes:
-  - { id: model, label: Learned equation, type: enum, values: [ode, ito-diffusion, field-equation] }
+  - { id: model, label: Learned equation, type: enum, values: [ode, ito-diffusion, ode-or-ito-diffusion, field-equation] }
   - { id: outputs, label: Outputs, type: list, values: [drift, potential, diffusion, closure, stationary-density, entropy-production, transport-operator] }
 
 default_order: [onsagernet, stochastic-onsagernet, permutation-invariant-macrodynamics, dyngma, uidd, spectral-onsagernet]
@@ -82,11 +82,11 @@ guide: |
   with a single rate after accounting for measurement error. Hold out entire trajectories.
   Check energy dissipation for the continuous field and energy changes under the chosen
   numerical integrator separately.
-  For stochastic closure, keep the chosen observable, learn any missing coordinates from
-  time-resolved microscopic measurements and check held-out conditional increments.
-  If particle order within each frame is arbitrary, use an invariant set encoder
-  and check that reindexing preserves predictions. Test transfer to other particle
-  counts on held-out trajectories.
+  For closure, keep the chosen observable and learn missing coordinates from time-resolved
+  microscopic measurements. Check held-out trajectory errors for deterministic dynamics
+  and conditional increments for stochastic dynamics. If particle order within each frame
+  is arbitrary, use an invariant set encoder and check that reindexing preserves predictions.
+  Test transfer to other particle counts on held-out trajectories.
   For prediction in resolved stochastic coordinates, use the recorded lag for each pair.
   DynGMA fits a finite-lag mixture likelihood when one Euler–Maruyama step has material
   errors. Check observation noise and unresolved memory before attributing errors to the
@@ -101,9 +101,11 @@ not_covered:
     instead: Obtain time-ordered observations with known elapsed times to determine rates of change.
     when: [{ observations: [snapshots] }]
     exclusive: true
-  - problem: A chosen deterministic observable needs additional coordinates to close its evolution.
-    instead: Construct and validate an observable-preserving state using additional measurements or time delays. Fit a resolved deterministic law once the state predicts its future.
-    when: [{ fluctuations: [deterministic], goal: [closure] }]
+  - problem: The requested deterministic closure is outside the library's invariant-particle route.
+    instead: If the inputs are unordered particle sets, choose invariance required. For other inputs, construct and validate an observable-preserving state with additional measurements or time delays, then fit its deterministic law.
+    when:
+      - { fluctuations: [deterministic], goal: [closure], state: [vector], particle_order: [no-requirement] }
+      - { fluctuations: [deterministic], goal: [closure], state: [periodic-field] }
     exclusive: true
   - problem: The requested stationary physics requires an invariant density that the diffusion lacks.
     instead: Estimate transient drifts or finite-time distributions. Stationary currents and steady-state entropy production need a normalizable invariant law.

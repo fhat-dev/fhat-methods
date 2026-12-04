@@ -90,6 +90,3 @@ not_covered:
     when: [ { goal: [quantify-known-phases], references: [reference-patterns, none] } ]
   - problem: Solve an unknown crystal structure from peak positions and intensities
     instead: Use powder indexing, structure solution, and crystallographic refinement.
-  - problem: Quantify phases using structural models
-    instead: Use a validated whole-pattern refinement package to estimate the mass fractions.
-    when: [ { goal: [quantify-known-phases], references: [structural-models] } ]

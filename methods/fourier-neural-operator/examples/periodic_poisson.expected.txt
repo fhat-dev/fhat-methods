@@ -1,2 +1,2 @@
-N=16: relative L2 0.0041, above-cutoff relative L2 0.0170
-N=32: relative L2 0.0041, above-cutoff relative L2 0.0169
+N=16: overall PASS (<0.06), above cutoff PASS (<0.18)
+N=32: overall PASS (<0.06), above cutoff PASS (<0.18)

@@ -5,6 +5,9 @@ import numpy as np
 from fno import fit, initialize, predict
 
 
+LINEAR_ERROR_LIMITS = (0.06, 0.18)
+
+
 def samples(seed, count, size, nonlinear):
     """Use -u''/(2 pi)^2 = f and zero mean, with explicit Fourier coefficients."""
     rng = np.random.default_rng(seed)

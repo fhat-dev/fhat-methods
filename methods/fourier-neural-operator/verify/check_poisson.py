@@ -8,12 +8,12 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "reference"))
-from poisson import held_out_errors, train_poisson
+from poisson import LINEAR_ERROR_LIMITS, held_out_errors, train_poisson
 
 
 def main():
     for name, nonlinear, overall_limit, band_limit in (
-        ("Poisson", False, 0.06, 0.18),
+        ("Poisson", False, *LINEAR_ERROR_LIMITS),
         ("Poisson with nonlinear forcing", True, 0.10, 0.30),
     ):
         model, retained = train_poisson(nonlinear)

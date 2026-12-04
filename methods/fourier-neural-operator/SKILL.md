@@ -54,7 +54,7 @@ For a $D$-dimensional tensor-product grid, transform all spatial axes, use integ
 | Width and depth | Increase them if errors plateau after checking data quality and mode indexing. A larger width increases the number of parameters quadratically in each Fourier mixing matrix. |
 | Activation and output scaling | Choose a pointwise activation and fit any scalers using the training set. For small models the reference uses tanh and direct physical-space targets. |
 | Boundary information | On a nonperiodic rectangle, consider coordinate channels and spatial padding, followed by cropping to the requested domain. Validate errors near boundaries and verify that padding conventions remain consistent across resolutions. |
-| Training schedule | Validate learning rate, batch size and stopping on held-out input functions. The published 1D Burgers setup reports four blocks, 16 modes, width 64 and 500 epochs with Adam. [Li et al., §5](https://arxiv.org/html/2010.08895v3#S5) |
+| Training schedule | Validate learning rate, batch size and stopping on held-out input functions. The published 1D Burgers setup reports four blocks, 16 modes, width 64 and 500 epochs with Adam. The reproduction follows the authors' code convention of 16 stored real-FFT bins, including DC ($k=0,\dots,15$). [Li et al., §5](https://arxiv.org/html/2010.08895v3#S5) |
 
 ## 6. Applying it to your own code
 

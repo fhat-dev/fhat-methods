@@ -5,11 +5,11 @@ status: published
 level: full
 title: Extract recurring phases from related XRD patterns
 summary: Use repeated nonnegative matrix factorization, stability clustering, and shift correlation to map recurring phase patterns across an XRD dataset.
-categories: [xrd-pattern-analysis]
+categories: [powder-xrd-phase-analysis]
 tags: [xrd, powder-diffraction, phase-mapping, nonnegative-matrix-factorization, unsupervised-learning]
 aliases: [NMFk XRD phase mapping, NMFk]
 attributes:
-  xrd-pattern-analysis:
+  powder-xrd-phase-analysis:
     approach: matrix-factorization
     input_scope: pattern-collection
     reference_library: not-required
@@ -17,32 +17,33 @@ attributes:
     peak_shift_handling: cross-correlation
     supervision: unsupervised
 applicability:
-  xrd-pattern-analysis:
+  powder-xrd-phase-analysis:
     requires:
       goal: [discover-recurring-patterns]
       dataset: [related-collection]
     good_for:
-      references: [unavailable]
-      multiphase: ["yes"]
-      peak_shift: ["yes"]
+      references: [none]
 examples:
-  - category: xrd-pattern-analysis
+  - category: powder-xrd-phase-analysis
     problem: "I have hundreds of XRD patterns across a composition spread and want recurring basis patterns and their abundances without specifying candidate phases."
     features:
       goal: discover-recurring-patterns
       dataset: related-collection
-      references: unavailable
-      multiphase: "yes"
-      peak_shift: "yes"
+      references: none
     fits: true
-  - category: xrd-pattern-analysis
+  - category: powder-xrd-phase-analysis
+    problem: "I have measured reference patterns and a spatial series of powder XRD patterns. I want to extract recurring basis patterns before matching them to the references."
+    features:
+      goal: discover-recurring-patterns
+      dataset: related-collection
+      references: reference-patterns
+    fits: true
+  - category: powder-xrd-phase-analysis
     problem: "I have one powder XRD pattern from an unknown sample and want to discover recurring components."
     features:
       goal: discover-recurring-patterns
       dataset: one-or-few
-      references: unavailable
-      multiphase: unknown
-      peak_shift: unknown
+      references: none
     fits: false
 sources:
   - type: paper
@@ -67,7 +68,7 @@ evidence:
   - script: verify/check_method.py
     checks: Repeated NMF gives a low-error stable two-component decomposition on a fixed synthetic mixture, rank one underfits, equal-size assignments are enforced, and cross-correlation detects a one-bin shifted basis.
   - script: verify/check_cases.py
-    checks: Portable cases regenerate exactly from the reference, agree with the stored cases, and reject broken clustering, silhouette, and shift-correlation implementations.
+    checks: Regenerated portable cases agree with the stored cases within their numerical tolerances and reject broken clustering, silhouette, and shift-correlation implementations.
 maintainers:
   - name: hessian222
 related: []

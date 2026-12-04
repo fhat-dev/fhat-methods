@@ -1,6 +1,6 @@
 ---
 name: nmfk-xrd-phase-mapping
-description: "Extract recurring nonnegative phase patterns and their abundances from a related collection of powder XRD measurements without a candidate-phase library. Use NMFk when many composition, spatial, temperature, or process-series patterns share a small set of additive components; repeated NMF and equal-size clustering assess component stability, and cross-correlation identifies small peak-shifted copies."
+description: "Extract recurring phase patterns and their intensity contributions from related powder XRD measurements. Use NMFk when many composition, spatial, temperature, or process-series patterns share a small set of additive components; repeated NMF and equal-size clustering assess component stability, and cross-correlation identifies small peak-shifted copies."
 ---
 
 # NMFk XRD phase mapping
@@ -16,8 +16,7 @@ NMFk extends nonnegative matrix factorization (NMF) by repeating the factorizati
 - You have many related XRD patterns sampled on the same 2θ or q grid.
 - Intensities are nonnegative after preprocessing.
 - The data are reasonably modeled as additive mixtures of a small number of recurring basis patterns.
-- Candidate phases are unknown or you want a data-driven phase map before assigning structures.
-- Small systematic peak shifts are expected across composition or another control variable.
+- You want to discover recurring patterns before assigning phase names. If you have reference patterns, use them to identify the extracted bases afterward.
 
 ## 3. When not to use (and what to use instead)
 
@@ -26,7 +25,7 @@ NMFk extends nonnegative matrix factorization (NMF) by repeating the factorizati
 | Only one or a few unrelated patterns are available | A validated reference-library/full-pattern search-match workflow if references exist; otherwise indexing or structure solution. |
 | Patterns are not on a common grid | Regrid them first with a validated interpolation procedure. |
 | Negative values from background subtraction dominate | Revisit preprocessing; NMF requires nonnegative data. |
-| The mixture is strongly nonlinear rather than additive | Use a model that represents the relevant peak shifts, broadening, or nonlinear physics explicitly. |
+| Systematic shifts or broadening need to be modeled during decomposition | Use a shift-aware factorization or a model that represents the relevant broadening explicitly. |
 | You need a named crystal structure for each basis | Match or refine the extracted basis patterns against crystallographic references after NMFk. |
 | Physical constraints such as the Gibbs phase rule must be enforced during decomposition | Use a constrained phase-mapping method; the Stanev et al. NMFk workflow does not enforce those constraints directly. |
 
@@ -46,7 +45,7 @@ H ← H ⊙ (WᵀV) / (WᵀWH + ε),
 
 W ← W ⊙ (VHᵀ) / (WHHᵀ + ε).
 
-Here ⊙ and the division are elementwise. The H update is completed before the W update. Initialize W and H with strictly positive random values. After each full update, normalize every column W[:,j] to sum to one and multiply row H[j,:] by the removed scale. This fixes the arbitrary W/H scaling and leaves WH unchanged.
+Here ⊙ and the division are elementwise. The H update is completed before the W update. The reference uses ε = 10⁻¹⁵ and initializes each entry of W and H as 0.1 plus an independent uniform draw on [0, 1). At initialization and after each full update, divide every positive-sum column W[:,j] by its sum and multiply row H[j,:] by that sum. This fixes the W/H scaling and preserves WH.
 
 For one trial k:
 
@@ -54,20 +53,20 @@ For one trial k:
 2. Collect the k normalized basis columns from every run.
 3. Cluster them into exactly k clusters, with the constraint that each NMF run contributes exactly one basis vector to every cluster. This equal-size constraint is essential: each run contains one estimate of each latent component.
 4. The paper uses cosine distance to compare patterns during its custom clustering. The portable implementation also uses cosine distance when computing the silhouette score; that silhouette-distance choice is a convention of this skill.
-5. Compute the average silhouette width of the clustered basis vectors. Values near one mean the recovered components are reproducible across initializations.
+5. For each basis, compute a as its mean distance to the other bases in its cluster and b as the smallest mean distance to any other cluster. Its silhouette is (b − a) / max(a, b), or zero if both distances vanish. Average over all bases. Values near one indicate reproducible components. The reference uses 1 as a placeholder for k = 1, where there is no other cluster for comparison.
 6. Compute the relative reconstruction error for each run,
    R = ‖V − WH‖_F / ‖V‖_F,
    and summarize it, for example by the median.
 7. Repeat for plausible k values. Choose a k where reconstruction error is acceptably low or has reached a plateau and silhouette remains high. The XRD paper describes this as a joint criterion rather than prescribing one universal numerical threshold; inspect both curves instead of inventing a single score.
 8. Use the cluster centroids as robust basis-pattern estimates. Refit nonnegative abundances to those bases if production-quality H values are required.
 
-The portable reference uses a deterministic minimum-cost assignment against evolving centroids to enforce one basis from each run per cluster. This is an implementation convention for the equal-size clustering requirement; production implementations may use an equivalent constrained k-means or linear-assignment solver.
+The portable reference starts one cluster per basis in the first run. For each later run, compute the centroid of each existing cluster as the elementwise mean. Find the one-to-one assignment of the new bases to those centroids that minimizes their summed cosine distance, 1 − (u · v) / (‖u‖₂‖v‖₂). The reference uses distance 1 if either vector is zero and takes the first minimum in lexicographic order of basis indices. Append the assigned bases before processing the next run. A linear assignment solver can compute the same minimum at larger k. The portable cases and reference code specify the output layout and numerical conventions.
 
 ### Peak-shift recognition
 
-For every pair of recovered basis patterns a and b, compute their correlation over allowed integer shifts. In the portable convention, a positive shift s compares a[i] with b[i+s], so positive s means the peaks of b lie at higher grid indices than those of a.
+NMFk uses fixed bases during factorization, so a shifting phase can appear as several recovered bases. To flag shifted copies afterward, compute correlations for each pair of bases a and b over the allowed integer shifts. In the portable convention, a positive shift s compares a[i] with b[i+s], so positive s means the peaks of b lie at higher grid indices than those of a.
 
-For each allowed shift, compute the Pearson correlation over the overlapping bins and retain the shift with maximum correlation. Stanev et al. classify two bases as shifted versions of the same structure only when the maximizing shift is physically small and the correlation is high. For high-quality data they use a Pearson threshold of 0.97; for noisier data they discuss relaxing it toward 0.90 together with a requirement that the two patterns have the same number of peaks above the noise level. For Cu Kα data they describe about 1° in 2θ as a representative upper scale for the small shifts associated with lattice changes.
+For each allowed shift, center both overlapping slices by their own means. Compute their Pearson correlation as the dot product of the centered slices divided by the product of their Euclidean norms, using zero for a constant slice. Retain the highest correlation, breaking ties by the smallest absolute shift and then the smaller signed shift. Stanev et al. classify two bases as shifted versions of the same structure only when the maximizing shift is physically small and the correlation is high. For high-quality data they use a Pearson threshold of 0.97; for noisier data they discuss relaxing it toward 0.90 together with a requirement that the two patterns have the same number of peaks above the noise level. For Cu Kα data they describe about 1° in 2θ as a representative upper scale for the small shifts associated with lattice changes.
 
 Do not merge patterns solely because correlation is high: the allowed shift must be physically consistent with the expected lattice variation, and large shifts can indicate a different structure.
 
@@ -86,7 +85,7 @@ Do not merge patterns solely because correlation is high: the allowed shift must
 
 - Put all patterns on one common grid and preserve the same bin ordering for every sample.
 - Remove obvious backgrounds only if the procedure does not create substantial negative intensity. Clip tiny numerical negatives caused only by rounding, not real baseline errors.
-- Scale patterns consistently. NMF amplitudes carry abundance information, so arbitrary per-pattern normalization can destroy quantitative meaning.
+- Scale patterns consistently so the entries of H retain their interpretation as intensity contributions. Quantitative phase fractions require a separate calibrated workflow.
 - Run several k values and keep both the reconstruction-error and silhouette curves with the result.
 - Inspect basis patterns and H maps for isolated noise components, implausible discontinuities, and violations of known phase behavior.
 - The paper does not make the final crystallographic assignment automatic: match extracted bases to reference structures separately.

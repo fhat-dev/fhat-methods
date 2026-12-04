@@ -31,11 +31,22 @@ test('finite-lag loss accuracy changes the preferred stochastic predictor', () =
   const category = categories['learning-effective-dynamics'];
   const form = { observations: 'pairs', state: 'vector', fluctuations: 'diffusion', goal: 'prediction' };
   const adequate = selectMethods(category, methods, { ...form, euler_fit: 'adequate' });
-  assert.equal(ids(adequate)[0], 'stochastic-onsagernet');
+  assert.deepEqual(ids(adequate), ['stochastic-onsagernet']);
+  const dynGmaExclusion = adequate.excluded.find(({ id }) => id === 'dyngma');
+  assert.ok(dynGmaExclusion?.because.some((reason) => reason.rule === 'excludes'
+    && reason.feature === 'euler_fit' && reason.value === 'adequate'));
+
   const inadequate = selectMethods(category, methods, { ...form, euler_fit: 'inadequate' });
-  assert.equal(ids(inadequate)[0], 'dyngma');
-  const unknown = selectMethods(category, methods, { ...form, euler_fit: 'unknown' });
-  assert.ok(unknown.decisive_unknowns.some(({ feature }) => feature === 'euler_fit'));
+  assert.deepEqual(ids(inadequate), ['dyngma']);
+  const onsagerExclusion = inadequate.excluded.find(({ id }) => id === 'stochastic-onsagernet');
+  assert.ok(onsagerExclusion?.because.some((reason) => reason.rule === 'excludes_when'
+    && reason.features.goal === 'prediction' && reason.features.euler_fit === 'inadequate'));
+
+  for (const features of [form, { ...form, euler_fit: 'unknown' }]) {
+    const unknown = selectMethods(category, methods, features);
+    assert.deepEqual(ids(unknown).sort(), ['dyngma', 'stochastic-onsagernet']);
+    assert.ok(unknown.decisive_unknowns.some(({ feature }) => feature === 'euler_fit'));
+  }
   const closure = selectMethods(category, methods, { ...form, goal: 'closure', euler_fit: 'inadequate' });
   assert.deepEqual(ids(closure), ['stochastic-onsagernet']);
 });

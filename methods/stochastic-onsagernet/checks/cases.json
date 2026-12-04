@@ -1,7 +1,7 @@
 {
   "format": 1,
   "method": "stochastic-onsagernet",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "interface": "Double precision. drift(grad_v,lower,skew,alpha=0) uses M=L L^T+alpha I, W=skew and returns -(M+W) grad_v. transition(start,end,dt,velocity,sigma) returns [full normalized Gaussian negative log density, derivative w.r.t. velocity]; conditional covariance is dt*sigma*sigma^T. coordinates(x,observed,projection,residual) concatenates observed and projection*x+residual for training-centered x. rec_loss(x,decoded,pca_decoded,penalty,floor=1e-15) is squared reconstruction error plus penalty*max(0,log(max(error,floor))-log(max(PCA_error,floor))). whitening(samples,count) returns [P,P_pinv] from already-centered samples. Divide the second moments by the number of samples. Order the retained eigenvectors by decreasing eigenvalue. Orient each unit eigenvector so its largest-magnitude component is positive (first index breaks ties). P has rows equal to unit eigenvectors divided by sqrt(eigenvalue), and P_pinv has columns equal to unit eigenvectors multiplied by sqrt(eigenvalue). closure_loss_gradient(pairs,weights,weight,penalty) uses weights [a,k,s]. Encode x as [x[0],a*x[1]], decode the hidden coordinate h as [0,h], and use [0,x[1]] as the PCA reconstruction. Use drift [-z[0],-k*z[1]] and noise factor diag(1,s). For each pair [x,y,lag] add the normalized transition loss to weight*rec_loss at x, then average. Return [loss,[d/da,d/dk,d/ds]], differentiating both encoded endpoints and the reconstruction. Vectors are columns, matrices row-major. Absolute tolerances. Export all six functions from port_adapter.py.",
   "cases": [
     {

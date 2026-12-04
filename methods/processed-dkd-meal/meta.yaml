@@ -1,6 +1,6 @@
 schema_version: 3
 id: processed-dkd-meal
-version: 0.1.1
+version: 0.1.2
 status: published
 level: full
 title: "Larger accurate time steps for molecular dynamics with a potential trained for the step"

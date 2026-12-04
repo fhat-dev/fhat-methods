@@ -36,7 +36,7 @@ def build():
     for case in cases:
         case["expected"] = getattr(reference, case["operation"])(**case["inputs"])
     return {
-        "format": 1, "method": "dyngma", "version": "0.1.0",
+        "format": 1, "method": "dyngma", "version": "0.1.1",
         "interface": (
             "Double precision, row-major matrices, state vectors treated as columns, absolute tolerances. "
             "Implement Algorithm 1 and Eq. (14) as given in SKILL.md, with exactly steps equal mixture stages "

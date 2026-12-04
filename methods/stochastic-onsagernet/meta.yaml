@@ -1,6 +1,6 @@
 schema_version: 3
 id: stochastic-onsagernet
-version: 0.1.0
+version: 0.1.1
 status: published
 level: full
 title: Learn hidden coordinates and predict their stochastic evolution
@@ -14,6 +14,7 @@ applicability:
   learning-effective-dynamics:
     requires: {observations: [pairs], state: [vector], fluctuations: [diffusion]}
     excludes: {goal: [stationary-physics]}
+    excludes_when: [{goal: [prediction], euler_fit: [inadequate]}]
     good_for: {goal: [closure, prediction], euler_fit: [adequate]}
 examples:
   - category: learning-effective-dynamics
@@ -22,8 +23,13 @@ examples:
     fits: true
   - category: learning-effective-dynamics
     problem: I have resolved position measurements of an overdamped tracer at short known intervals. Estimate the conditional spread of its future positions.
-    features: {observations: pairs, state: vector, fluctuations: diffusion, goal: prediction}
+    features: {observations: pairs, state: vector, fluctuations: diffusion, goal: prediction, euler_fit: adequate}
     fits: true
+  - category: learning-effective-dynamics
+    problem: I want endpoint predictions for a resolved noisy state at recorded lags, but a single Euler–Maruyama Gaussian misses held-out transitions.
+    features: {observations: pairs, state: vector, fluctuations: diffusion, goal: prediction, euler_fit: inadequate}
+    fits: false
+    use_instead: dyngma
   - category: learning-effective-dynamics
     problem: I only have unordered configurations and want to recover the speed and noise of relaxation.
     features: {observations: snapshots, state: vector, fluctuations: diffusion, goal: closure}

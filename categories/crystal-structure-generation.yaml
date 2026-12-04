@@ -33,7 +33,7 @@ features:
 
   - id: elements
     question: "Must the crystals be built from particular elements?"
-    help: "Answer given elements if your application restricts the chemistry, for example a fixed ternary system or elements to avoid. Otherwise answer any."
+    help: "Choose given elements if you can list the allowed or required elements. Choose any when chemistry is unrestricted. If you can only list banned elements, leave this answer unknown and apply the ban as a separate constraint."
     values:
       - { id: any, label: "Any elements", meaning: "No restriction on composition." }
       - { id: given-elements, label: "Given elements", meaning: "Only, or all of, a given set of elements, for example a ternary chemical system." }
@@ -58,6 +58,10 @@ guide: |
   them, and each entry points to the project's own guides at a reviewed commit. Read the
   entry's "When to use", "When not to use" and "Key cautions", then follow the project's
   official guides.
+
+  For an exclusion-only requirement, use an explicit allowed set if you can enumerate
+  it. Otherwise look for an exclusion control in the generator or filter generated
+  candidates by composition before relaxation and ranking.
 
   Generated candidates are hypotheses. Their stability and properties still have to be
   checked, typically by relaxation and energy evaluation against a convex hull computed on

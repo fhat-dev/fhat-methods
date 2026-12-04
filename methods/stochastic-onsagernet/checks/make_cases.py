@@ -37,7 +37,7 @@ def build():
     ]
     for case in cases:
         case["expected"] = getattr(reference, case["operation"])(**case["inputs"])
-    return {"format": 1, "method": "stochastic-onsagernet", "version": "0.1.0",
+    return {"format": 1, "method": "stochastic-onsagernet", "version": "0.1.1",
             "interface": (
                 "Double precision. drift(grad_v,lower,skew,alpha=0) uses M=L L^T+alpha I, W=skew and returns -(M+W) grad_v. "
                 "transition(start,end,dt,velocity,sigma) returns [full normalized Gaussian negative log density, derivative w.r.t. velocity]; conditional covariance is dt*sigma*sigma^T. "

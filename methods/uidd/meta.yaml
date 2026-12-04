@@ -1,6 +1,6 @@
 schema_version: 3
 id: uidd
-version: 0.1.0
+version: 0.1.1
 status: published
 level: full
 title: Infer a stationary landscape and irreversible drift from trajectories

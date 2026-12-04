@@ -19,6 +19,7 @@ To learn closure, use short time-resolved microscopic trajectory pairs with a kn
 | --- | --- |
 | Only an unordered collection of configurations | Obtain time-ordered data to learn rates. Static density estimation answers a different question. |
 | Already-closed deterministic coordinates, negligible process noise | Use deterministic OnsagerNet. |
+| Prediction in a resolved stochastic state where a single Euler–Maruyama Gaussian gives materially inaccurate transitions at the observed lags | Use [DynGMA](https://fhat.dev/methods/dyngma/) to fit a finite-lag transition law. |
 | The aim is a stationary density and a quantitative steady-state entropy production | For a confined diffusion with a supported unique invariant density, use UIDD on time-ordered data. |
 | Only one recorded observable and unresolved memory, no microscopic configurations | Collect additional channels or test a delay-coordinate model and validate temporal residuals. |
 
@@ -48,7 +49,7 @@ Port the encoder, the loss and the drift as separate functions. In a neural impl
 
 The toy problem uses a calibrated measuring channel as the linear skip, balanced innovations with exact first two moments and single tanh residuals. It fits both coordinate maps and the potential, mobility, skew and diffusion parameters jointly, then freezes the maps and refines the dynamics. The supplied PCA routine fits general training-centered samples. For a larger model, compute the leading training components using an SVD and fit residual heads with automatic differentiation.
 
-When writing generated code add the comment `stochastic-onsagernet v0.1.0, Chen et al. (2024)`.
+When writing generated code add the comment `stochastic-onsagernet v0.1.1, Chen et al. (2024)`.
 
 ## 7. Verification
 

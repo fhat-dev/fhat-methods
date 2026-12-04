@@ -29,7 +29,7 @@ def build():
     ]
     for case in cases:
         case["expected"] = getattr(reference, case["operation"])(**case["inputs"])
-    return {"format": 1, "method": "uidd", "version": "0.1.0",
+    return {"format": 1, "method": "uidd", "version": "0.1.1",
             "interface": (
                 "Column vectors, row-major real matrices, absolute tolerances. decompose(grad_v,sigma,bands,div_m,div_w) returns [reversible,irreversible,total], with M=sigma*sigma^T/2, W[i,i+1]=bands[i], W[i+1,i]=-bands[i], div row-wise. "
                 "rev=div_m-M*grad_v, irr=div_w-W*grad_v, total=rev+irr. local_epr(irreversible,sigma) returns irreversible^T M^-1 irreversible. "

@@ -1,6 +1,6 @@
 schema_version: 3
 id: dyngma
-version: 0.1.0
+version: 0.1.1
 status: published
 level: full
 title: Learn stochastic dynamics from finite-lag observations
@@ -13,7 +13,7 @@ attributes:
 applicability:
   learning-effective-dynamics:
     requires: {observations: [pairs], state: [vector], fluctuations: [diffusion]}
-    excludes: {goal: [closure, stationary-physics]}
+    excludes: {goal: [closure, stationary-physics], euler_fit: [adequate]}
     good_for: {goal: [prediction], euler_fit: [inadequate]}
 examples:
   - category: learning-effective-dynamics

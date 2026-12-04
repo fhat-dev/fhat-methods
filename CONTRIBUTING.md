@@ -45,7 +45,7 @@ reproductions:
 - **Seeds.** Run at least 3 seeds, by default `0, 1, 2`. If the paper reports a mean over more runs, use that number and set `seeds`. Record one observed value per seed. A maintainer re-runs the same seeds; GPU results differ slightly from run to run, and the seeds measure that spread. If the spread is large compared with the range, use more seeds instead of widening the range.
 - **Accept range.** `accept` is agreed in the issue before any run. It applies to the mean over seeds, and allows for the usual spread between seeds and for agreed differences from the paper's setup, such as freshly generated data.
 - **Failure.** A run whose mean is outside `accept` cannot be accepted: `npm run check` rejects it, so the pull request cannot merge. Fix the method, or revisit the claim and its range in the issue with a stated reason, then run again. If a maintainer's re-run of a published method falls outside the range, they open an issue; the record keeps its last accepted run until a fix or the withdrawal of the claim resolves it.
-- **Status.** `npm run check` derives it and prints it, so the site and MCP server can show it beside the claim. `code_hash` is a SHA-256 over `reference/`, `checks/`, the script and its lockfile; `npm run repro-hash -- <method-id> <reproduction-id>` prints it for the current files.
+- **Status.** `npm run check` derives it and prints it, so the site and MCP server can show it beside the claim. `code_hash` is a SHA-256 over `reference/`, the script and its lockfile, the code that determines the result; `npm run repro-hash -- <method-id> <reproduction-id>` prints it for the current files.
 
   | Status | Meaning |
   |---|---|

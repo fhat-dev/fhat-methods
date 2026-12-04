@@ -371,7 +371,7 @@ const RUN = {
   peak_memory_gb: { ram: 0.5, gpu: 0 },
 };
 
-test('code_hash is deterministic and covers reference/, checks/, the script and its lockfile', async () => {
+test('code_hash is deterministic and covers reference/, the script and its lockfile', async () => {
   const { codeHash, codeHashFiles } = await import('../scripts/code-hash.mjs');
   const { createHash } = await import('node:crypto');
   await withReproduction(async ({ dir, readFileSync, writeFileSync, join }) => {
@@ -380,14 +380,15 @@ test('code_hash is deterministic and covers reference/, checks/, the script and 
     assert.equal(codeHash(dir, RECORD.script), h);
     // Independent computation from the definition.
     const files = codeHashFiles(dir, RECORD.script);
-    assert.ok(files.includes('reference/rk4.py') && files.includes('checks/cases.json'), files.join(', '));
+    assert.ok(files.includes('reference/rk4.py'), files.join(', '));
     assert.deepEqual(files.slice(-2), ['reproduce/order.py', 'reproduce/order.py.lock']);
-    assert.ok(!files.some((f) => /^(verify|examples)\//.test(f)));
+    assert.ok(!files.some((f) => /^(verify|examples|checks)\//.test(f)));
     const sha = (b) => createHash('sha256').update(b).digest('hex');
     assert.equal(h, sha(files.map((f) => `${f}\0${sha(readFileSync(join(dir, f)))}\n`).join('')));
-    // verify/ is not part of it; reference/ and the lockfile are.
+    // verify/ and checks/ are not part of it; reference/ and the lockfile are.
     const touch = (rel) => writeFileSync(join(dir, rel), `${readFileSync(join(dir, rel), 'utf8')}\n`);
     touch('verify/check_method.py');
+    touch('checks/cases.json');
     assert.equal(codeHash(dir, RECORD.script), h);
     touch('reference/rk4.py');
     const h2 = codeHash(dir, RECORD.script);

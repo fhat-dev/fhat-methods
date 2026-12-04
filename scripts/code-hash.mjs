@@ -1,8 +1,8 @@
 // code_hash of a reproduction: a SHA-256 over the files that determine its result, so that
 // `npm run check` can tell when a recorded run no longer matches the code.
 //
-// Files: everything under reference/ and checks/, plus the reproduction script and its
-// lockfile (<script>.lock), as paths relative to the method folder with "/" separators.
+// Files: everything under reference/, plus the reproduction script and its lockfile
+// (<script>.lock), as paths relative to the method folder with "/" separators.
 // .DS_Store and __pycache__ are skipped, as everywhere in the checks; nothing else is
 // normalised (no line-ending or whitespace changes). Paths are sorted by their UTF-8 bytes.
 // The hash is the SHA-256, in lowercase hex, of the concatenation of one line per file:
@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT, listFiles, readYaml } from './lib.mjs';
 
-export const CODE_DIRS = ['reference', 'checks'];
+export const CODE_DIRS = ['reference'];
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 

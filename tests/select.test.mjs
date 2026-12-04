@@ -68,6 +68,36 @@ test('arbitrarily indexed particle frames select the permutation-invariant closu
   assert.deepEqual(ids(prediction), ['dyngma']);
 });
 
+test('deterministic closure selects the invariant particle route when required', () => {
+  const category = categories['learning-effective-dynamics'];
+  const form = { observations: 'pairs', state: 'vector', fluctuations: 'deterministic', goal: 'closure' };
+  const covered = selectMethods(category, methods, { ...form, particle_order: 'invariant' });
+  assert.deepEqual(ids(covered), ['permutation-invariant-macrodynamics']);
+  assert.deepEqual(covered.outside_library, []);
+
+  const unknown = selectMethods(category, methods, form);
+  assert.ok(unknown.decisive_unknowns.some(({ feature }) => feature === 'particle_order'));
+  const ordered = selectMethods(category, methods, { ...form, particle_order: 'no-requirement' });
+  assert.equal(ordered.none_fit, true);
+  assert.ok(ordered.outside_library.some(({ problem }) => /deterministic closure/.test(problem)));
+});
+
+test('deterministic closure with an unknown state excludes Spectral OnsagerNet', () => {
+  const category = categories['learning-effective-dynamics'];
+  const form = { observations: 'pairs', state: 'unknown', fluctuations: 'deterministic', goal: 'closure' };
+  for (const particle_order of ['invariant', 'unknown']) {
+    const result = selectMethods(category, methods, { ...form, particle_order });
+    assert.deepEqual(ids(result), ['permutation-invariant-macrodynamics']);
+    assert.ok(result.excluded.some(({ id, because }) => id === 'spectral-onsagernet'
+      && because.some(({ rule, feature }) => rule === 'excludes' && feature === 'goal')));
+    assert.ok(result.candidates[0].assumptions.some(({ feature }) => feature === 'state'));
+  }
+
+  const outside = selectMethods(category, methods, { ...form, particle_order: 'no-requirement' });
+  assert.equal(outside.none_fit, true);
+  assert.ok(outside.outside_library.some(({ problem }) => /deterministic closure/.test(problem)));
+});
+
 test('a conservative long run puts a symplectic method first', () => {
   const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes' });
   assert.ok(['stormer-verlet', 'yoshida4', 'symplectic-euler'].includes(ids(r)[0]), ids(r).join());

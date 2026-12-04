@@ -41,7 +41,8 @@ def check_derivative(operation, parameter):
 
 check_derivative("reconstruction_gradient","weights")
 check_derivative("transition_nll","drift")
-print("PASS KL and transition derivatives against centered differences")
+check_derivative("deterministic_endpoint_loss", "drift")
+print("PASS reconstruction and both transition derivatives against centered differences")
 
 
 def sum_pool(points, mapping):
@@ -70,6 +71,26 @@ def square_root_score(predicted, observed, sigmas):
     return sqrt(reference.mmd_squared(predicted,observed,sigmas))
 
 
+def rate_loss(start, end, lag, drift):
+    loss, gradient = reference.deterministic_endpoint_loss(start, end, lag, drift)
+    return [loss/lag**2, [g/lag**2 for g in gradient]]
+
+
+def pooled_relative_error(predicted, observed):
+    return reference.mean_relative_error(
+        [[frame for path in predicted for frame in path]],
+        [[frame for path in observed for frame in path]],
+    )
+
+
+def extensive_energy(points):
+    return reference.normalized_interaction_energy(points)*len(points)*(len(points)-1)/2
+
+
+def energy_per_particle(points):
+    return extensive_energy(points)/len(points)
+
+
 mean_features = reference.mean_features
 with patch.object(reference, "mean_features", sum_pool):
     assert check_port.failed_cases(reference,[c for c in stored["cases"] if c["operation"]=="encode"])
@@ -81,6 +102,10 @@ for label, operation, mutant in [
     ("detached encoder scale","reconstruction_gradient",detached_encoder),
     ("discarded correlated noise","transition_nll",diagonal_noise),
     ("square root of Appendix A.2 score","mmd_squared",square_root_score),
+    ("rate error in place of endpoint error", "deterministic_endpoint_loss", rate_loss),
+    ("pooling trajectories before forming relative errors", "mean_relative_error", pooled_relative_error),
+    ("total energy in place of the pair mean", "normalized_interaction_energy", extensive_energy),
+    ("dividing by particle count instead of pair count", "normalized_interaction_energy", energy_per_particle),
 ]:
     port = SimpleNamespace(**{operation: mutant})
     failed = check_port.failed_cases(port,[c for c in stored["cases"] if c["operation"]==operation])

@@ -36,7 +36,7 @@ export function codeHash(dir, script) {
   return sha256(Buffer.from(lines.join(''), 'utf8'));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [methodId, reproId] = process.argv.slice(2);
   if (!methodId || !reproId) {
     console.log('usage: npm run repro-hash -- <method-id> <reproduction-id>');

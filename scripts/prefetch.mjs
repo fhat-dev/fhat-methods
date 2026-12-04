@@ -40,7 +40,7 @@ export function prefetchList(root = ROOT, only = new Set()) {
   return { scripts, errors };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { scripts, errors } = prefetchList(ROOT, new Set(process.argv.slice(2)));
   if (scripts.length) {
     const uv = spawnSync('uv', ['--version'], { encoding: 'utf8' });

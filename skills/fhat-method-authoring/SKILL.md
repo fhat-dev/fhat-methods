@@ -28,7 +28,7 @@ Work on a new branch named after the method, for example `draft/<method-id>`, cr
 - **Your own words.** Do not copy paper text or figures; cite them.
 - **Complete without the paper.** The agent that applies the skill often cannot open the paper. Everything essential must be in `SKILL.md`: defining equations, loss, coefficients, order of operations, and sign, normalisation and indexing conventions (say which convention the checks use when the paper and the authors' code differ). Standard components can be named. Equation numbers are citations, never instructions: no "use Eq. (n)", "see the paper" or undefined named architectures. Before finishing, reread §4 as if the paper did not exist.
 - **Maths in LaTeX.** Write every formula in `SKILL.md` as `$...$` or `$$...$$` (KaTeX), not as Unicode text such as `Wᵀ`, `‖x‖²` or `∇V`. Avoid `\left...\right` and `\big...`; name tall subexpressions instead. `npm run check` warns about Unicode maths outside `$...$`.
-- **Small and safe code.** Standard-library Python where possible (pin any dependency with PEP 723 metadata so `uv run` works offline), no network access, no downloads, runs in seconds on a CPU.
+- **Small and safe code.** Standard-library Python, or `numpy` pinned exactly (`numpy==<version>`) in the script's PEP 723 metadata; `npm run scan` rejects other packages and loose pins outside `reproduce/`. Run `npm run prefetch` once with network access before `npm run verify`, so the scripts run offline. No network access, no downloads, runs in seconds on a CPU.
 - **Never weaken a test to make it pass.** If something cannot be reproduced, record the discrepancy.
 - **Drafts live on the branch.** There is no draft status: write `status: published`. The method is published only when the maintainers merge its branch into `main` after review; until then it exists only on its branch (and on `dev`, where maintainers preview it). Category questions or guide text that only make sense with this method go on the same branch, as ordinary content.
 
@@ -76,6 +76,18 @@ Follow `templates/meta.yaml` and the schema. In particular:
   - reproduce at least one number reported in the source, within a stated tolerance (scaled down if needed; say so);
   - a negative check where feasible: violate an assumption and show the documented failure signature appears;
   - `check_cases.py`: `cases.json` matches the reference, the reference passes `check_port.py`, and several deliberately broken ports (typical mistakes) each fail at least one case.
+
+### `reproduce/` (only when expected)
+
+Most methods do not need a reproduction. One is expected only when the maintainers agree in the method issue that the key claim, for example an accuracy after training at scale, cannot be shown within the limits of `verify/`. Follow "Reproductions" in CONTRIBUTING.md; in short:
+
+- `reproduce/<name>.py` with every dependency pinned exactly in its PEP 723 block, and its lockfile from `uv lock --script reproduce/<name>.py`, committed as `reproduce/<name>.py.lock`. The rules for code still apply: no network, no subprocesses, no writes outside a temporary directory.
+- A record under `reproductions` in `meta.yaml` (see the commented example in `templates/meta.yaml`), with the `accept` range agreed in the issue before any run.
+- Each run uses at least 3 seeds and records the hardware, wall-clock minutes and peak memory, and the `code_hash` from `npm run repro-hash -- <method-id> <reproduction-id>`.
+- Data is generated in the script, with a check that the generator is accurate enough, or pinned by URL, SHA-256 and licence and downloaded by hand. Never commit a dataset or download one in the script.
+- Until a maintainer has verified the result, `SKILL.md` must say that it has "not yet been reproduced", for example: "The published relative error of 0.0149 on Burgers has not yet been reproduced here."
+
+**Never invent a run.** You may write the script and the record without `runs`. A run is recorded only from an actual execution by the person, with the values, hardware, time and memory they report. If the person has not run it, leave `runs` out and say so in the pull request.
 
 ## Finish
 

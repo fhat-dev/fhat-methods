@@ -12,8 +12,10 @@
     "check": "node scripts/check.mjs",
     "scan": "node scripts/scan.mjs",
     "verify": "node scripts/verify-methods.mjs",
+    "prefetch": "node scripts/prefetch.mjs",
+    "repro-hash": "node scripts/code-hash.mjs",
     "test": "node --test tests/checks.test.mjs tests/select.test.mjs",
-    "all": "npm run check && npm run scan && npm test && npm run verify",
+    "all": "npm run check && npm run scan && npm test && npm run prefetch && npm run verify",
     "migrate": "node scripts/migrate/2-to-3.mjs"
   },
   "devDependencies": {

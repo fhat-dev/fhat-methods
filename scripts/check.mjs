@@ -3,6 +3,10 @@
 // required sections, cross references, the files a full skill must have, and the
 // method's examples run through the selection rules in lib/select.mjs, and each category's
 // coverage (scripts/coverage.mjs): help on every question and no unexplained empty result.
+// Reproduction records are checked too: every run's mean must lie in its accept range, and each
+// record's status is derived from the current code_hash (lib/reproductions.mjs). A maintainer's run
+// must be by someone listed in MAINTAINERS.yaml, and SKILL.md must say when a result has not yet
+// been reproduced.
 // Usage: node scripts/check.mjs [root]
 import { readFileSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
@@ -13,6 +17,8 @@ import { ROOT, methodDirs, parseFrontMatter, readYaml, listFiles, report } from 
 import { selectMethods, checkFeatures, checkApplicability } from '../lib/select.mjs';
 import { attributeErrors } from '../lib/attributes.mjs';
 import { categoryCoverage } from './coverage.mjs';
+import { codeHash } from './code-hash.mjs';
+import { reproductionErrors, reproductionStatus } from '../lib/reproductions.mjs';
 
 const SCHEMA_VERSION = 3;
 const CATEGORY_FORMAT = 2;
@@ -172,14 +178,46 @@ export function indexEntryErrors(meta, body) {
   return errors;
 }
 
+const LOGIN_RE = /^[A-Za-z0-9](?:-?[A-Za-z0-9])*$/;
+// SKILL.md says this while a reproduction is planned or reported (CONTRIBUTING.md, Reproductions).
+const NOT_REPRODUCED = 'not yet been reproduced';
+const NOT_REPRODUCED_RE = /not\s+yet\s+been\s+reproduced/i;
+
+/** The GitHub logins in MAINTAINERS.yaml, lowercased, and problems with the file's shape. */
+export function loadMaintainers(root = ROOT) {
+  const path = join(root, 'MAINTAINERS.yaml');
+  const errors = [];
+  const logins = new Set();
+  if (!existsSync(path)) return { logins, errors, missing: true };
+  const err = (msg) => errors.push(`MAINTAINERS.yaml: ${msg}`);
+  let data;
+  try { data = readYaml(path); } catch (e) { err(`not valid YAML: ${e.message}`); return { logins, errors }; }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) { err('must be a mapping with a "maintainers" list'); return { logins, errors }; }
+  for (const key of Object.keys(data)) if (key !== 'maintainers') err(`unknown key "${key}"; only "maintainers" is allowed`);
+  if (!Array.isArray(data.maintainers) || !data.maintainers.length) { err('"maintainers" must be a non-empty list'); return { logins, errors }; }
+  for (const [i, m] of data.maintainers.entries()) {
+    if (!m || typeof m !== 'object' || Array.isArray(m)) { err(`maintainers[${i}] must be {github: <login>}`); continue; }
+    for (const key of Object.keys(m)) if (key !== 'github') err(`maintainers[${i}]: unknown key "${key}"; only "github" is allowed`);
+    if (typeof m.github !== 'string' || !LOGIN_RE.test(m.github) || m.github.length > 39) { err(`maintainers[${i}]: github "${m.github}" is not a GitHub login`); continue; }
+    const login = m.github.toLowerCase();
+    if (logins.has(login)) err(`maintainers[${i}]: "${m.github}" is listed twice`);
+    logins.add(login);
+  }
+  return { logins, errors };
+}
+
 export function checkMethods(root = ROOT, { coverage = true } = {}) {
   const schema = JSON.parse(readFileSync(join(ROOT, 'schema/meta.schema.json'), 'utf8'));
   const validate = new Ajv2020({ allErrors: true, strict: true, strictRequired: false, allowUnionTypes: true }).compile(schema);
   const { categories, errors } = loadCategories(root);
+  const maintainers = loadMaintainers(root);
+  errors.push(...maintainers.errors);
   const methods = methodDirs(root);
   const ids = new Set(methods.map((m) => m.id));
   const loaded = [];
   const bodies = [];
+  const reproductions = [];
+  const warnings = [];
 
   for (const { id, dir } of methods) {
     const err = (msg) => errors.push(`${id}: ${msg}`);
@@ -282,7 +320,37 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
           });
         }
       }
-    } else if (files.some((f) => /^(reference|examples|verify|checks)\//.test(f))) {
+      // Reproductions (tier 2): CI does not run them, but checks the record and derives its status.
+      const reps = meta.reproductions ?? [];
+      const seenIds = new Set();
+      for (const [i, r] of reps.entries()) {
+        const where = `reproductions[${i}] "${r?.id}"`;
+        if (seenIds.has(r?.id)) err(`${where}: id is used twice`);
+        seenIds.add(r?.id);
+        for (const e of reproductionErrors(r)) err(`${where}: ${e}`);
+        for (const [j, run] of (r?.runs ?? []).entries()) {
+          if (run?.role !== 'maintainer' || typeof run.by !== 'string') continue;
+          if (!maintainers.logins.has(run.by.toLowerCase())) err(`${where}: runs[${j}] has role: maintainer, but "${run.by}" is not listed in MAINTAINERS.yaml${maintainers.missing ? ' (there is no MAINTAINERS.yaml)' : ''}; use role: contributor`);
+        }
+        if (typeof r?.script !== 'string') continue;
+        let hash = null;
+        try { hash = codeHash(dir, r.script); } catch (e) { err(`${where}: ${e.message}`); continue; }
+        const status = reproductionStatus(r, hash);
+        if (status === 'stale') warnings.push(`${id}: ${where} is stale: no run matches the current code_hash ${hash}; run it again, and until then say in SKILL.md that the result has ${NOT_REPRODUCED} for the current code`);
+        if ((status === 'planned' || status === 'reported') && !NOT_REPRODUCED_RE.test(body)) {
+          err(`${where} is ${status}: SKILL.md must say that its result has "${NOT_REPRODUCED}" here, for example: "The published value of ${r.published} (${r.cites}) has ${NOT_REPRODUCED} here."`);
+        }
+        reproductions.push({ method: id, id: r.id, status, code_hash: hash });
+      }
+      const statuses = reproductions.filter((x) => x.method === id).map((x) => x.status);
+      if (statuses.length && statuses.every((s) => s === 'verified') && NOT_REPRODUCED_RE.test(body)) {
+        warnings.push(`${id}: SKILL.md says a result has "${NOT_REPRODUCED}", but every reproduction is verified; remove the outdated sentence`);
+      }
+      for (const f of files.filter((f) => f.startsWith('reproduce/'))) {
+        const script = f.replace(/\.lock$/, '');
+        if (!reps.some((r) => r?.script === script)) err(`${f} does not belong to a script listed under reproductions`);
+      }
+    } else if (files.some((f) => /^(reference|examples|verify|checks|reproduce)\//.test(f))) {
       err(`${meta.level} entry has code folders; set level: full or remove them`);
     }
   }
@@ -296,7 +364,6 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
 
   // Category coverage: help on every question, and every fully answered form either gives a
   // method or is explained by a not_covered entry.
-  const warnings = [];
   for (const [cid, c] of coverage ? Object.entries(categories) : []) {
     const cov = categoryCoverage(c, loaded);
     for (const e of cov.errors) errors.push(`categories/${cid}.yaml: ${e}`);
@@ -326,10 +393,11 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
       }
     }
   }
-  return { errors, warnings, count: methods.length };
+  return { errors, warnings, count: methods.length, reproductions };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { errors, warnings, count } = checkMethods(process.argv[2] ?? ROOT);
+  const { errors, warnings, count, reproductions } = checkMethods(process.argv[2] ?? ROOT);
+  for (const r of reproductions) console.log(`reproduction ${r.method}/${r.id}: ${r.status}`);
   report(`check (${count} methods)`, errors, warnings);
 }

@@ -29,5 +29,15 @@ jobs:
         run: npm run scan
       - name: Self-tests of the checks
         run: npm test
+      - name: Locate the uv cache
+        id: uv-cache
+        run: echo "dir=$(uv cache dir)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.uv-cache.outputs.dir }}
+          key: uv-${{ runner.os }}-${{ hashFiles('methods/*/examples/**/*.py', 'methods/*/verify/**/*.py', 'methods/*/checks/**/*.py', 'methods/*/reference/**/*.py') }}
+          restore-keys: uv-${{ runner.os }}-
+      - name: Download pinned dependencies (wheels only)
+        run: npm run prefetch
       - name: Run examples and verification offline
         run: npm run verify

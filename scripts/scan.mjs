@@ -1,15 +1,44 @@
 // Static scan of method folders for things a skill must not do or contain.
 // Other people's agents read SKILL.md and run the scripts, so this is a first
 // line of defence; it does not replace human review.
+// Scripts outside reproduce/ run in CI (tier 1): they may depend only on packages on
+// TIER1_PACKAGES, pinned exactly. Reproduction scripts in reproduce/ do not run in CI and may
+// depend on any package, but still pin it exactly; their lockfiles are the only .lock files allowed.
 // Usage: node scripts/scan.mjs [root]
 import { readFileSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ROOT, methodDirs, listFiles, readYaml, report } from './lib.mjs';
+import { ROOT, methodDirs, listFiles, readYaml, report, scriptMetadata } from './lib.mjs';
 
 const MAX_FILE = 256 * 1024;
 const MAX_METHOD = 2 * 1024 * 1024;
-const ALLOWED_EXT = new Set(['.md', '.yaml', '.yml', '.py', '.txt', '.json', '.csv']);
+const ALLOWED_EXT = new Set(['.md', '.yaml', '.yml', '.py', '.txt', '.json', '.csv', '.lock']);
+const LOCKFILE = /^reproduce\/[^/]+\.py\.lock$/;
+
+// Packages that scripts outside reproduce/ may declare. Add one when a method needs it.
+export const TIER1_PACKAGES = ['numpy'];
+const TIER1_KEYS = ['requires-python', 'dependencies'];
+// name==version, with optional extras and environment marker.
+const EXACT_PIN = /^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\s*(\[[^\]]*\])?\s*==\s*([A-Za-z0-9][A-Za-z0-9.+!_-]*)\s*(;.*)?$/;
+const normName = (name) => name.toLowerCase().replace(/[-_.]+/g, '-');
+
+/** Problems with the PEP 723 dependencies of the Python file `rel` (relative to its method). */
+export function dependencyErrors(rel, text) {
+  const meta = scriptMetadata(text);
+  if (!meta) return [];
+  if (meta.error) return [meta.error];
+  const out = [];
+  const tier1 = !rel.startsWith('reproduce/');
+  if (tier1) for (const key of meta.keys) if (!TIER1_KEYS.includes(key)) out.push(`PEP 723 key "${key}" is only allowed in reproduce/`);
+  for (const req of meta.dependencies) {
+    const m = EXACT_PIN.exec(req.trim());
+    if (!m) { out.push(`dependency "${req}" is not pinned exactly (name==version)`); continue; }
+    if (!tier1) continue;
+    if (m[2] || m[4]) out.push(`dependency "${req}": extras and markers are only allowed in reproduce/`);
+    if (!TIER1_PACKAGES.includes(normName(m[1]))) out.push(`dependency "${req}" is not allowed outside reproduce/; allowed: ${TIER1_PACKAGES.join(', ')}`);
+  }
+  return out;
+}
 
 // Python code that touches the network, starts processes, loads native code,
 // executes dynamic code, deserializes untrusted data, or writes/deletes files.
@@ -57,10 +86,12 @@ export function scanMethods(root = ROOT) {
       if (size > MAX_FILE) errors.push(`${where}: ${size} bytes; at most ${MAX_FILE}`);
       const ext = extname(rel).toLowerCase();
       if (!ALLOWED_EXT.has(ext)) { errors.push(`${where}: file type "${ext || '(none)'}" is not allowed`); continue; }
+      if (ext === '.lock' && !LOCKFILE.test(rel)) { errors.push(`${where}: lockfiles are only allowed as reproduce/<name>.py.lock`); continue; }
       const text = readFileSync(join(dir, rel), 'utf8');
       if (text.includes('\u0000')) errors.push(`${where}: binary content`);
       if (ext === '.py') {
         for (const [re, what] of PY_RULES) if (re.test(text)) errors.push(`${where}: ${what} (${re.exec(text)[0].trim()})`);
+        for (const e of dependencyErrors(rel, text)) errors.push(`${where}: ${e}`);
       }
       if (ext === '.md' || ext === '.yaml' || ext === '.yml' || ext === '.txt') {
         for (const [re, what] of TEXT_RULES) if (re.test(text)) errors.push(`${where}: ${what} (${re.exec(text)[0].trim()})`);

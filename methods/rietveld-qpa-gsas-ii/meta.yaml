@@ -1,0 +1,70 @@
+schema_version: 3
+id: rietveld-qpa-gsas-ii
+version: 0.1.0
+status: published
+level: index
+title: Estimate crystalline phase fractions with GSAS-II
+summary: Refine the whole powder diffraction pattern against known crystal structures to estimate their mass fractions in GSAS-II.
+categories: [powder-xrd-phase-analysis]
+tags: [xrd, powder-diffraction, rietveld, phase-quantification]
+aliases: [Rietveld quantitative phase analysis, GSAS-II]
+attributes:
+  powder-xrd-phase-analysis:
+    approach: rietveld-refinement
+    input_scope: single-pattern
+    multiphase: true
+applicability:
+  powder-xrd-phase-analysis:
+    requires:
+      goal: [quantify-known-phases]
+      structural_models: ["yes"]
+examples:
+  - category: powder-xrd-phase-analysis
+    problem: I have a laboratory powder scan and CIFs for both identified oxide phases. I need their mass fractions.
+    features: {goal: quantify-known-phases, dataset: one-or-few, structural_models: "yes"}
+    fits: true
+  - category: powder-xrd-phase-analysis
+    problem: I have reference peak lists and a diffraction scan but no crystal structures. I need mass fractions.
+    features: {goal: quantify-known-phases, dataset: one-or-few, references: "yes", structural_models: "no"}
+    fits: false
+sources:
+  - type: paper
+    role: origin
+    year: 1988
+    short: Bish & Howard
+    citation: "D. L. Bish and S. A. Howard. Quantitative phase analysis using the Rietveld method. J. Appl. Cryst. 21 (1988), 86–91."
+    doi: 10.1107/S0021889887009415
+  - type: paper
+    role: reference
+    year: 2013
+    short: Toby & Von Dreele
+    citation: "B. H. Toby and R. B. Von Dreele. GSAS-II: the genesis of a modern open-source all purpose crystallography software package. J. Appl. Cryst. 46 (2013), 544–549."
+    doi: 10.1107/S0021889813003531
+  - type: software
+    role: reference
+    year: 2026
+    short: GSAS-II
+    citation: "GSAS-II, Advanced Photon Source, commit 24d8cd2."
+    url: https://github.com/AdvancedPhotonSource/GSAS-II/tree/24d8cd299ac8bcee6d6125473688db6ceceaa2fe
+upstream:
+  project: GSAS-II
+  repository: https://github.com/AdvancedPhotonSource/GSAS-II
+  maintained_by: Advanced Photon Source GSAS-II team
+  license: GSAS-II Open Source License
+  reviewed:
+    commit: 24d8cd299ac8bcee6d6125473688db6ceceaa2fe
+    date: "2026-12-04"
+  guides:
+    - title: GSAS-II README
+      url: https://github.com/AdvancedPhotonSource/GSAS-II/blob/24d8cd299ac8bcee6d6125473688db6ceceaa2fe/README.md
+      role: start
+    - title: Scripting interface
+      url: https://github.com/AdvancedPhotonSource/GSAS-II/blob/24d8cd299ac8bcee6d6125473688db6ceceaa2fe/docs/source/GSASIIscriptable.rst
+      role: usage
+    - title: Laboratory powder refinement example
+      url: https://github.com/AdvancedPhotonSource/GSAS-II/blob/24d8cd299ac8bcee6d6125473688db6ceceaa2fe/demos/LabData_tutorial.py
+      role: usage
+  author_reviewed: false
+maintainers:
+  - name: hessian222
+related: []

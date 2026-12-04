@@ -78,7 +78,7 @@ A category proposal is closed:
 
 ## Index entries for external projects
 
-Some methods are best used through their authors' own software, which already has guides for users. We list those as **index entries** (`level: index`): fhat helps agents find the project, decide whether it fits, and reach its official guides at a reviewed commit. fhat does not run, verify or redistribute the project. Index entries are written by fhat maintainers; we do not need the authors' permission to link public work, and authors can request corrections or removal at contact@fhat.dev.
+Some methods are best used through their authors' own software, which already has guides for users. We list those as **index entries** (`level: index`): fhat helps agents find the project, decide whether it fits, and reach its official guides at a reviewed commit. fhat does not run, verify or redistribute the project. Anyone may propose an index entry, but fhat stands behind every one: before merging, a maintainer checks each statement against its source and each link against the reviewed commit, and takes over responsibility for the entry. We do not need the authors' permission to link public work, and authors can request corrections or removal at contact@fhat.dev.
 
 An index entry has no code folders and replaces requirements 2, 4, 6 and 7 above with these rules, which `npm run check` enforces:
 

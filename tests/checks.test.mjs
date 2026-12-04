@@ -340,6 +340,7 @@ async function withReproduction(fn) {
     mkdirSync(join(dir, 'reproduce'));
     writeFileSync(join(dir, 'reproduce/order.py'), '# /// script\n# requires-python = ">=3.11"\n# dependencies = ["torch==2.5.1"]\n# ///\nprint(4.0)\n');
     writeFileSync(join(dir, 'reproduce/order.py.lock'), 'version = 1\nrequires-python = ">=3.11"\n');
+    writeFileSync(join(tmp, 'MAINTAINERS.yaml'), 'maintainers:\n  - github: maintainer\n');
     const metaPath = join(dir, 'meta.yaml');
     const base = YAML.parse(readFileSync(metaPath, 'utf8'));
     const write = (reproductions) => writeFileSync(metaPath, YAML.stringify({ ...base, reproductions }));
@@ -415,7 +416,7 @@ test('check derives the status of a reproduction: planned, reported, verified, s
     write([{ ...RECORD, runs: [contributor, { ...contributor, by: 'maintainer', role: 'maintainer', observed: [3.95, 4.05, 4.0] }] }]);
     assert.equal(status().status, 'verified');
     // A maintainer's run on older code does not verify the current code.
-    write([{ ...RECORD, runs: [contributor, { ...contributor, role: 'maintainer', code_hash: 'f'.repeat(64) }] }]);
+    write([{ ...RECORD, runs: [contributor, { ...contributor, by: 'maintainer', role: 'maintainer', code_hash: 'f'.repeat(64) }] }]);
     assert.equal(status().status, 'reported');
     // Changing the reference implementation makes every run stale: a warning, not an error.
     const ref = join(dir, 'reference/rk4.py');
@@ -423,6 +424,33 @@ test('check derives the status of a reproduction: planned, reported, verified, s
     const s = status();
     assert.equal(s.status, 'stale');
     assert.ok(has(s.warnings, /rk4: reproductions\[0\] "order-four" is stale: no run matches the current code_hash [0-9a-f]{64}/), s.warnings.join('\n'));
+  });
+});
+
+test('a maintainer\'s run must be by someone listed in MAINTAINERS.yaml', async () => {
+  const { codeHash } = await import('../scripts/code-hash.mjs');
+  await withReproduction(async ({ tmp, dir, write, writeFileSync, join }) => {
+    const run = { ...RUN, code_hash: codeHash(dir, RECORD.script), role: 'maintainer' };
+    // The login matches without regard to case.
+    write([{ ...RECORD, runs: [{ ...run, by: 'Maintainer' }] }]);
+    let r = checkMethods(tmp, { coverage: false });
+    assert.deepEqual(r.errors, []);
+    assert.equal(r.reproductions.find((x) => x.id === 'order-four').status, 'verified');
+    write([{ ...RECORD, runs: [{ ...run, by: 'someone' }, { ...run, by: 'someone', role: 'contributor' }] }]);
+    ({ errors: r } = checkMethods(tmp, { coverage: false }));
+    assert.deepEqual(r, ['rk4: reproductions[0] "order-four": runs[0] has role: maintainer, but "someone" is not listed in MAINTAINERS.yaml; use role: contributor']);
+    // The file's shape is checked too.
+    const file = join(tmp, 'MAINTAINERS.yaml');
+    writeFileSync(file, 'maintainers:\n  - github: maintainer\n  - github: MAINTAINER\n  - github: "-bad"\n  - {github: x, name: X}\nowners: []\n');
+    ({ errors: r } = checkMethods(tmp, { coverage: false }));
+    for (const re of [
+      /^MAINTAINERS\.yaml: unknown key "owners"/,
+      /^MAINTAINERS\.yaml: maintainers\[1\]: "MAINTAINER" is listed twice/,
+      /^MAINTAINERS\.yaml: maintainers\[2\]: github "-bad" is not a GitHub login/,
+      /^MAINTAINERS\.yaml: maintainers\[3\]: unknown key "name"/,
+    ]) assert.ok(has(r, re), `expected an error matching ${re}\n${r.join('\n')}`);
+    writeFileSync(file, 'maintainers: []\n');
+    assert.ok(has(checkMethods(tmp, { coverage: false }).errors, /MAINTAINERS\.yaml: "maintainers" must be a non-empty list/));
   });
 });
 

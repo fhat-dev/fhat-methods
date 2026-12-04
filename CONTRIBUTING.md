@@ -30,7 +30,7 @@ reproductions:
     data: generated in script    # or {url, sha256, license}
     runs:
       - by: <github login>
-        role: contributor        # or maintainer
+        role: contributor        # or maintainer, if listed in MAINTAINERS.yaml
         date: 2026-12-20
         commit: <full commit sha>
         code_hash: <output of npm run repro-hash>
@@ -54,6 +54,7 @@ reproductions:
   | verified | A maintainer's run matches the current code |
   | stale | The code changed since the last run (a warning); run it again |
 
+- **Maintainers.** Only a person listed in `MAINTAINERS.yaml`, at the root of the repository, may record a run with `role: maintainer`. `npm run check` matches `by` against the list by GitHub login, in any case, and rejects any other maintainer run. Changes to the list need the review of its owner in `.github/CODEOWNERS`; this is enforced only while branch protection requires code owner review.
 - **Hardware and running time.** Each run records the CPU model and core count, the RAM, the GPU model, count and memory (or `none`), the wall-clock minutes for all seeds and the peak RAM and GPU memory (`gpu: 0` without a GPU). Users read these to judge whether a reproduction fits their machine; running time elsewhere is only a rough guide.
 - **Data.** Prefer data generated in the script, with a check that the generator or solver is accurate enough for the claim: for example, the difference from a solve at twice the resolution must be far below the error being reproduced. Otherwise pin an external dataset in `data` by URL, SHA-256 and licence. The person running the reproduction downloads it by hand and passes its path to the script, which checks the hash and downloads nothing. Datasets are never committed; the size limits stay.
 - **SKILL.md.** A method can be published while its reproduction is planned or reported. If an expected reproduction is not yet verified, `SKILL.md` must say plainly that the published number has not been reproduced here. Passing checks do not reproduce the headline result.

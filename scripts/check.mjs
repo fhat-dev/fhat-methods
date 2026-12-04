@@ -4,7 +4,8 @@
 // method's examples run through the selection rules in lib/select.mjs, and each category's
 // coverage (scripts/coverage.mjs): help on every question and no unexplained empty result.
 // Reproduction records are checked too: every run's mean must lie in its accept range, and each
-// record's status is derived from the current code_hash (lib/reproductions.mjs).
+// record's status is derived from the current code_hash (lib/reproductions.mjs). A maintainer's run
+// must be by someone listed in MAINTAINERS.yaml.
 // Usage: node scripts/check.mjs [root]
 import { readFileSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
@@ -176,10 +177,37 @@ export function indexEntryErrors(meta, body) {
   return errors;
 }
 
+const LOGIN_RE = /^[A-Za-z0-9](?:-?[A-Za-z0-9])*$/;
+
+/** The GitHub logins in MAINTAINERS.yaml, lowercased, and problems with the file's shape. */
+export function loadMaintainers(root = ROOT) {
+  const path = join(root, 'MAINTAINERS.yaml');
+  const errors = [];
+  const logins = new Set();
+  if (!existsSync(path)) return { logins, errors, missing: true };
+  const err = (msg) => errors.push(`MAINTAINERS.yaml: ${msg}`);
+  let data;
+  try { data = readYaml(path); } catch (e) { err(`not valid YAML: ${e.message}`); return { logins, errors }; }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) { err('must be a mapping with a "maintainers" list'); return { logins, errors }; }
+  for (const key of Object.keys(data)) if (key !== 'maintainers') err(`unknown key "${key}"; only "maintainers" is allowed`);
+  if (!Array.isArray(data.maintainers) || !data.maintainers.length) { err('"maintainers" must be a non-empty list'); return { logins, errors }; }
+  for (const [i, m] of data.maintainers.entries()) {
+    if (!m || typeof m !== 'object' || Array.isArray(m)) { err(`maintainers[${i}] must be {github: <login>}`); continue; }
+    for (const key of Object.keys(m)) if (key !== 'github') err(`maintainers[${i}]: unknown key "${key}"; only "github" is allowed`);
+    if (typeof m.github !== 'string' || !LOGIN_RE.test(m.github) || m.github.length > 39) { err(`maintainers[${i}]: github "${m.github}" is not a GitHub login`); continue; }
+    const login = m.github.toLowerCase();
+    if (logins.has(login)) err(`maintainers[${i}]: "${m.github}" is listed twice`);
+    logins.add(login);
+  }
+  return { logins, errors };
+}
+
 export function checkMethods(root = ROOT, { coverage = true } = {}) {
   const schema = JSON.parse(readFileSync(join(ROOT, 'schema/meta.schema.json'), 'utf8'));
   const validate = new Ajv2020({ allErrors: true, strict: true, strictRequired: false, allowUnionTypes: true }).compile(schema);
   const { categories, errors } = loadCategories(root);
+  const maintainers = loadMaintainers(root);
+  errors.push(...maintainers.errors);
   const methods = methodDirs(root);
   const ids = new Set(methods.map((m) => m.id));
   const loaded = [];
@@ -296,6 +324,10 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
         if (seenIds.has(r?.id)) err(`${where}: id is used twice`);
         seenIds.add(r?.id);
         for (const e of reproductionErrors(r)) err(`${where}: ${e}`);
+        for (const [j, run] of (r?.runs ?? []).entries()) {
+          if (run?.role !== 'maintainer' || typeof run.by !== 'string') continue;
+          if (!maintainers.logins.has(run.by.toLowerCase())) err(`${where}: runs[${j}] has role: maintainer, but "${run.by}" is not listed in MAINTAINERS.yaml${maintainers.missing ? ' (there is no MAINTAINERS.yaml)' : ''}; use role: contributor`);
+        }
         if (typeof r?.script !== 'string') continue;
         let hash = null;
         try { hash = codeHash(dir, r.script); } catch (e) { err(`${where}: ${e.message}`); continue; }

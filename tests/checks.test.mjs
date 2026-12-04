@@ -67,6 +67,30 @@ test('scan flags network, processes, writes, binaries and override phrases', () 
   assert.equal(errors.filter((e) => /open\(\) for writing/.test(e)).length, 1);
 });
 
+test('scan allows only exactly pinned, allowlisted dependencies outside reproduce/', () => {
+  const { errors } = scanMethods(BAD);
+  const deps = errors.filter((e) => e.startsWith('leaky-method/verify/deps.py: '));
+  for (const re of [
+    /dependency "scipy==1\.16\.3" is not allowed outside reproduce\/; allowed: numpy/,
+    /dependency "numpy>=2" is not pinned exactly/,
+    /dependency "numpy\[dev\]==2\.3\.5": extras and markers are only allowed in reproduce\//,
+    /PEP 723 key "tool\.uv\.index-url" is only allowed in reproduce\//,
+  ]) assert.ok(has(deps, re), `expected an error matching ${re}\n${errors.join('\n')}`);
+  assert.equal(deps.length, 4, deps.join('\n'));
+});
+
+test('scan applies the code rules to reproduce/ and allows lockfiles only there', () => {
+  const { errors } = scanMethods(BAD);
+  for (const re of [
+    /leaky-method\/reproduce\/train\.py: network module/,
+    /leaky-method\/reproduce\/train\.py: dependency "scipy>=1\.10" is not pinned exactly/,
+    /leaky-method\/reference\/uv\.lock: lockfiles are only allowed as reproduce\/<name>\.py\.lock/,
+    /leaky-method\/reproduce\/other\.lock: lockfiles are only allowed as reproduce\/<name>\.py\.lock/,
+  ]) assert.ok(has(errors, re), `expected an error matching ${re}\n${errors.join('\n')}`);
+  assert.ok(!has(errors, /torch/), 'pinned packages off the allowlist are fine in reproduce/');
+  assert.ok(!has(errors, /reproduce\/train\.py\.lock/), 'a script\'s lockfile is allowed in reproduce/');
+});
+
 test('check catches an example that contradicts the method\'s applicability', async () => {
   const { mkdtempSync, cpSync, readFileSync, writeFileSync, rmSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');

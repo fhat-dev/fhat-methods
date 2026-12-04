@@ -73,9 +73,6 @@ guide: |
 default_order: [nmfk-xrd-phase-mapping]
 
 not_covered:
-  - problem: Identify known phases when reference information is available
-    instead: Use validated reference-library or full-pattern search-match for each measured pattern. Simulate reference patterns first if you have only structural models.
-    when: [ { goal: [identify-known-phases], references: [reference-patterns, reference-patterns-with-rir, structural-models] } ]
   - problem: Identify known phases when reference patterns are unavailable
     instead: Obtain measured or simulated reference patterns for search-match. Use powder indexing and structure solution if the structure itself is unknown.
     when: [ { goal: [identify-known-phases], references: [none] } ]

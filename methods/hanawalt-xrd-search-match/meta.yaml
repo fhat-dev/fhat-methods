@@ -1,0 +1,68 @@
+schema_version: 3
+id: hanawalt-xrd-search-match
+version: 0.1.0
+status: published
+level: full
+title: Identify candidate powder phases by their strongest diffraction lines
+summary: Search a reference library from the strongest unexplained powder diffraction line, then rank candidates by matched-line coverage.
+categories: [powder-xrd-phase-analysis]
+tags: [xrd, powder-diffraction, phase-identification, search-match]
+aliases: [Hanawalt search-match, Strong-line search-match]
+attributes:
+  powder-xrd-phase-analysis:
+    approach: strong-line-search-match
+    input_scope: single-pattern
+    reference_library: true
+    multiphase: true
+applicability:
+  powder-xrd-phase-analysis:
+    requires:
+      goal: [identify-known-phases]
+    excludes:
+      references: [none]
+    good_for:
+      references: [reference-patterns]
+examples:
+  - category: powder-xrd-phase-analysis
+    problem: I have picked peaks from a ceramic powder scan and have reference peak lists for possible phases. I want to identify the dominant phase.
+    features: {goal: identify-known-phases, dataset: one-or-few, references: reference-patterns}
+    fits: true
+  - category: powder-xrd-phase-analysis
+    problem: I have one peak list per furnace setting and want probable phase names for each scan from my library.
+    features: {goal: identify-known-phases, dataset: related-collection, references: reference-patterns}
+    fits: true
+  - category: powder-xrd-phase-analysis
+    problem: My pattern is from an unknown mineral and I have no measured or simulated reference patterns for it.
+    features: {goal: identify-known-phases, dataset: one-or-few, references: none}
+    fits: false
+sources:
+  - type: paper
+    role: origin
+    year: 1938
+    short: Hanawalt, Rinn & Frevel
+    citation: "J. D. Hanawalt, H. W. Rinn, and L. K. Frevel. Chemical Analysis by X-Ray Diffraction. Ind. Eng. Chem. Anal. Ed. 10 (1938), 457–512."
+    doi: 10.1021/ac50125a001
+    url: https://www.icdd.com/assets/history/Vol1.2.1986-Chem.Anal.byX-ray_Diff.pdf
+  - type: paper
+    role: reference
+    year: 1986
+    short: Hanawalt
+    citation: "J. D. Hanawalt. Manual Search/Match Methods for Powder Diffraction in 1986. Powder Diffraction 1 (1986), 7–13."
+    url: https://www.icdd.com/assets/history/Vol.1.1.1986ManualSearch.pdf
+  - type: paper
+    role: reference
+    year: 2009
+    short: Gražulis et al.
+    citation: "S. Gražulis et al. Crystallography Open Database – an open-access collection of crystal structures. J. Appl. Cryst. 42 (2009), 726–729."
+    doi: 10.1107/S0021889809016690
+evidence:
+  - script: verify/check_method.py
+    checks: Reproduces a reduced yttria lookup from Hanawalt Figure 2 and checks intensity scale invariance and one-to-one matching.
+  - script: verify/check_cases.py
+    checks: Regenerates portable cases and rejects reversed lookup direction, reused measured peaks, a reference-only score, nearest-line substitution and reversed ties.
+runtime:
+  language: Python 3.11+
+  dependencies: []
+maintainers:
+  - name: hessian222
+related: []

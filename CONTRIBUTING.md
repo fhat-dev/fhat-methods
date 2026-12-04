@@ -7,12 +7,56 @@ Thank you for your interest. Contributions are welcome. If you would like to pro
 A method is accepted when it has:
 
 1. **A clear, public source**: a paper, preprint, book or established software, cited in `meta.yaml`. Unpublished work cannot be included until it is public. Each source has a `role`, a `short` author citation and a `year` (see [Sources and libraries](#sources-and-libraries)).
-2. **Evidence that it works**: verification scripts that check the method's claims (for example convergence order, conservation, or reproduction of a reported number), listed under `evidence` in `meta.yaml`, that run offline in seconds to minutes on a CPU.
+2. **Evidence that it works**: verification scripts that check the method's claims (for example convergence order, conservation, or reproduction of a reported number), listed under `evidence` in `meta.yaml`, that run offline in seconds to minutes on a CPU. Every method needs these checks; for methods that train, they test components and properties, such as a loss and its gradient for a tiny fixed model, or a small fit. When the key claim cannot be shown within these limits, for example an accuracy after training at scale, the maintainers may agree in the method issue that a full-scale **reproduction** is expected as well (see [Reproductions](#reproductions)). Most methods do not need one.
 3. **Applicability conditions**: `SKILL.md` must state when to use the method, when not to use it and what to use instead, and what failure looks like.
 4. **A minimal reference implementation** that runs on its own, without your original research codebase.
 5. **Selection data**: in `meta.yaml`, the categories the method belongs to, its `applicability` in each category's problem form (`requires`, `excludes`, `good_for`, and `excludes_when` for conditions that only apply together), and examples of problems where it fits and where it does not. The checks run every example through the same selection rules the MCP server uses. Example problems are your own; never copy questions used to test agents. If your method needs a new question in the category form, or a passage in the category guide, add it on your method's branch like the rest of the method: it is published together with the method. (Format 2 of the category files removed the `only_with` markers that used to hide such text on `main`.)
 6. **Checks for users' implementations** in `checks/`: fixed cases in `checks/cases.json` that any language can run, and `checks/check_port.py`, which runs them and the method's key property checks on a user's Python function. A verification script must show that the cases catch typical porting mistakes. For methods with training or randomness, use component-level cases, such as a loss value and its gradient for a tiny fixed model and input. See `methods/stormer-verlet/` for an example.
 7. **A skill that is complete without the paper**: an agent must be able to implement the method from `SKILL.md` and `checks/cases.json` alone, because it often cannot open the paper (paywall, no network, or only the skill returned by the MCP server). Write out everything essential: the defining equations, the loss or objective, coefficients, the order of operations, and sign, normalisation and indexing conventions, especially where the paper and the authors' code differ. Standard components (an MLP, a tanh layer, Adam) can be named rather than written out. Equation, figure and section numbers are citations for checking, never a substitute for the content: do not write "use Eq. (n)", "see the paper" or a named architecture you do not define. Where prose would be ambiguous, say that `checks/cases.json` and the reference implementation are the precise specification.
+
+## Reproductions
+
+A reproduction shows a published claim at full scale. It is a script in `reproduce/<name>.py` and a record under `reproductions` in `meta.yaml`. CI does not run it: the contributor runs it and records the result, and a maintainer can run it again to confirm. It is optional unless the maintainers said in the issue that it is expected. Only full skills have reproductions.
+
+```yaml
+reproductions:
+  - id: burgers-256
+    claim: Relative L2 test error at t = 1 for 1-d viscous Burgers, nu = 0.1, 256 grid points.
+    cites: Li et al. 2021, Table 3
+    published: 0.0149
+    seeds: 3                     # optional; at least 3
+    accept: [0.010, 0.022]       # agreed in the issue before any run
+    script: reproduce/burgers.py
+    data: generated in script    # or {url, sha256, license}
+    runs:
+      - by: <github login>
+        role: contributor        # or maintainer
+        date: 2026-12-20
+        commit: <full commit sha>
+        code_hash: <output of npm run repro-hash>
+        seeds: [0, 1, 2]
+        observed: [0.0152, 0.0147, 0.0158]
+        hardware: {cpu: "AMD EPYC 7713, 16 cores", ram_gb: 64, gpu: "1x NVIDIA A100 40GB"}
+        minutes: 41
+        peak_memory_gb: {ram: 6.2, gpu: 3.1}
+```
+
+- **Script.** Pin every dependency exactly in its PEP 723 block; any package is allowed, including PyTorch and GPU packages. Commit the lockfile from `uv lock --script reproduce/<name>.py` next to it, as `reproduce/<name>.py.lock`; `reproduce/` holds nothing else. The script follows the [rules for code](#rules-for-code-and-text): no network, no subprocesses, no writes outside a temporary directory. It trains in memory and prints its results.
+- **Seeds.** Run at least 3 seeds, by default `0, 1, 2`. If the paper reports a mean over more runs, use that number and set `seeds`. Record one observed value per seed. A maintainer re-runs the same seeds; GPU results differ slightly from run to run, and the seeds measure that spread. If the spread is large compared with the range, use more seeds instead of widening the range.
+- **Accept range.** `accept` is agreed in the issue before any run. It applies to the mean over seeds, and allows for the usual spread between seeds and for agreed differences from the paper's setup, such as freshly generated data.
+- **Failure.** A run whose mean is outside `accept` cannot be accepted: `npm run check` rejects it, so the pull request cannot merge. Fix the method, or revisit the claim and its range in the issue with a stated reason, then run again. If a maintainer's re-run of a published method falls outside the range, they open an issue; the record keeps its last accepted run until a fix or the withdrawal of the claim resolves it.
+- **Status.** `npm run check` derives it and prints it, so the site and MCP server can show it beside the claim. `code_hash` is a SHA-256 over `reference/`, `checks/`, the script and its lockfile; `npm run repro-hash -- <method-id> <reproduction-id>` prints it for the current files.
+
+  | Status | Meaning |
+  |---|---|
+  | planned | The claim and `accept` range are committed; no runs yet |
+  | reported | A contributor's run matches the current code |
+  | verified | A maintainer's run matches the current code |
+  | stale | The code changed since the last run (a warning); run it again |
+
+- **Hardware and running time.** Each run records the CPU model and core count, the RAM, the GPU model, count and memory (or `none`), the wall-clock minutes for all seeds and the peak RAM and GPU memory (`gpu: 0` without a GPU). Users read these to judge whether a reproduction fits their machine; running time elsewhere is only a rough guide.
+- **Data.** Prefer data generated in the script, with a check that the generator or solver is accurate enough for the claim: for example, the difference from a solve at twice the resolution must be far below the error being reproduced. Otherwise pin an external dataset in `data` by URL, SHA-256 and licence. The person running the reproduction downloads it by hand and passes its path to the script, which checks the hash and downloads nothing. Datasets are never committed; the size limits stay.
+- **SKILL.md.** A method can be published while its reproduction is planned or reported. If an expected reproduction is not yet verified, `SKILL.md` must say plainly that the published number has not been reproduced here. Passing checks do not reproduce the headline result.
 
 ## Proposing a category
 
@@ -74,7 +118,8 @@ The skill in `skills/fhat-method-authoring/` lets a coding agent draft a method 
 ## Rules for code and text
 
 - No network access, downloads, install hooks, subprocesses, or writes outside a temporary directory.
-- Pin dependencies. For Python, use [PEP 723](https://peps.python.org/pep-0723/) inline metadata so each script runs with `uv run <script>`.
+- Pin dependencies exactly (`name==version`). For Python, use [PEP 723](https://peps.python.org/pep-0723/) inline metadata so each script runs with `uv run <script>`.
+- Scripts in `examples/`, `verify/`, `checks/` and `reference/` run in CI, so they may depend only on `numpy`; we add packages such as scipy when a method needs them. `npm run scan` rejects other packages and loose pins there. Before `npm run verify`, run `npm run prefetch` once with network access: it downloads the pinned packages, as wheels only, so that verification runs offline. `npm run all` does both. Reproduction scripts in `reproduce/` may use any pinned package.
 - Write `SKILL.md` in your own words; do not copy text or figures from the paper. Formulas are not text to avoid: state them (requirement 7).
 - Write maths in `SKILL.md` as LaTeX: `$...$` inline and `$$...$$` for displayed equations. The site renders it with KaTeX; agents read the LaTeX source, which is unambiguous where Unicode text such as `‖V − WH‖²_F` or `Wᵀ` is not. Do not use `\left...\right` or `\big...`: browsers do not stretch them reliably in MathML, so give a tall subexpression a name and use plain delimiters. Plain-text formulas are fine inside code blocks and in `checks/cases.json`. `npm run check` warns about Unicode maths outside `$...$`.
 - `SKILL.md` must only describe and apply the method. It must not instruct agents to do anything else.

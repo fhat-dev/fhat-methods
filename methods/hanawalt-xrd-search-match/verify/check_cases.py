@@ -5,6 +5,7 @@
 """Verify portable fixtures and reject representative broken ports."""
 
 import sys
+from math import nextafter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -74,6 +75,26 @@ def allow_reused_peaks(observed, references, tolerance):
     return search_with_match(reuse, observed, references, tolerance)
 
 
+def reuse_confirmed_anchors(observed, references, tolerance):
+    original_match = hanawalt._match
+    available = [tuple(peak) for peak in observed]
+    candidates = []
+    for name, peaks in references.items():
+        calls = 0
+
+        def reuse_on_confirmation(measured, reference, width):
+            nonlocal calls
+            calls += 1
+            return original_match(measured if calls == 1 else available, reference, width)
+
+        candidates.extend(search_with_match(reuse_on_confirmation, observed, {name: peaks}, tolerance))
+    return sorted(candidates, key=lambda candidate: (-candidate["score"], candidate["phase"]))
+
+
+def strict_tolerance(observed, references, tolerance):
+    return hanawalt.search_match(observed, references, nextafter(tolerance, 0.0))
+
+
 def choose_nearest_peak(observed, references, tolerance):
     def nearest(measured, reference, width):
         unused = list(measured)
@@ -97,6 +118,8 @@ def omit_observed_coverage(observed, references, tolerance):
 verify([
     ("observed prime gates the phase", "reversed lookup direction", ignore_observed_prime),
     ("close anchors cannot reuse the same measured peak", "reuse of one measured peak", allow_reused_peaks),
+    ("confirmation cannot reuse the prime", "reusing anchors during confirmation", reuse_confirmed_anchors),
+    ("the spacing tolerance includes exact binary boundaries", "strict spacing tolerance", strict_tolerance),
     ("both measured and reference intensities matter", "reference-only score", omit_observed_coverage),
     ("confirmation uses the first eligible line in spacing order", "nearest instead of first eligible line", choose_nearest_peak),
     ("gain-independent ordering and phase-id tie break", "reversed tie order",

@@ -7,7 +7,7 @@ attributes:
   - { id: model, label: Learned equation, type: enum, values: [ode, ito-diffusion, field-equation] }
   - { id: outputs, label: Outputs, type: list, values: [drift, potential, diffusion, closure, stationary-density, entropy-production, transport-operator] }
 
-default_order: [onsagernet, stochastic-onsagernet, dyngma, uidd, spectral-onsagernet]
+default_order: [onsagernet, stochastic-onsagernet, permutation-invariant-macrodynamics, dyngma, uidd, spectral-onsagernet]
 
 features:
   - id: observations
@@ -45,6 +45,16 @@ features:
       - { id: prediction, label: Predict evolution, meaning: Obtain a physically structured law for future states. }
       - { id: closure, label: Complete a chosen observable, meaning: Preserve an observable and learn additional coordinates for its evolution. }
       - { id: stationary-physics, label: Stationary density and irreversibility, meaning: Compare a dimensionless energy landscape or quantify steady-state entropy production. }
+  - id: particle_order
+    question: Must a closure model give the same result when particles are reordered within a frame?
+    help: >-
+      For closure from timed particle configurations, choose required when particle
+      indexing is arbitrary. Move species labels with their particles and preserve
+      the time order of frames. Choose no requirement if a meaningful fixed
+      ordering is acceptable. Leave this answer unknown for other tasks.
+    values:
+      - { id: invariant, label: Invariance required, meaning: Reindexing particles within each frame must leave the closure unchanged. }
+      - { id: no-requirement, label: No invariance requirement, meaning: The application can use a fixed ordering or does not need permutation invariance. }
   - id: invariant_density
     question: Does the stochastic law admit a unique normalizable invariant density in these coordinates?
     help: >-
@@ -74,6 +84,9 @@ guide: |
   numerical integrator separately.
   For stochastic closure, keep the chosen observable, learn any missing coordinates from
   time-resolved microscopic measurements and check held-out conditional increments.
+  If particle order within each frame is arbitrary, use an invariant set encoder
+  and check that reindexing preserves predictions. Test transfer to other particle
+  counts on held-out trajectories.
   For prediction in resolved stochastic coordinates, use the recorded lag for each pair.
   DynGMA fits a finite-lag mixture likelihood when one Euler–Maruyama step has material
   errors. Check observation noise and unresolved memory before attributing errors to the

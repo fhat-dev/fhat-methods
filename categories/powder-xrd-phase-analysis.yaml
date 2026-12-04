@@ -80,6 +80,7 @@ default_order:
   # Identify phases from reference patterns.
   - hanawalt-xrd-search-match
   # Quantify phases using structural models.
+  - rietveld-qpa-gsas-ii
   # Quantify phases using calibrated intensity ratios.
   - reference-intensity-ratio-xrd
 
@@ -93,8 +94,5 @@ not_covered:
   - problem: Quantify phases without structural models or calibrated intensity ratios
     instead: Obtain suitable structural models for whole-pattern refinement or calibrated reference intensity ratios for the identified phases.
     when: [{goal: [quantify-known-phases], structural_models: ["no"], reference_intensity_ratios: ["no"]}]
-  - problem: Quantify phases when only structural models are available
-    instead: Use a validated Rietveld refinement package to estimate the mass fractions.
-    when: [{goal: [quantify-known-phases], structural_models: ["yes"], reference_intensity_ratios: ["no"]}]
   - problem: Solve an unknown crystal structure from peak positions and intensities
     instead: Use powder indexing, structure solution, and crystallographic refinement.

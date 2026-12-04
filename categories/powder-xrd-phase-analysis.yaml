@@ -1,7 +1,7 @@
 format: 2
 id: powder-xrd-phase-analysis
 label: Phase analysis from powder XRD
-description: "Infer phase content from powder X-ray diffraction patterns. The initial method extracts recurring phase patterns from related measurements."
+description: "Infer phase content from powder X-ray diffraction patterns: which phases are present, which phase patterns recur across related measurements, and how much of each phase there is."
 
 attributes:
   - { id: approach, label: Approach, type: enum, values: [matrix-factorization], fact: "{}" }

@@ -60,9 +60,9 @@ sources:
     url: https://proceedings.neurips.cc/paper/2000/hash/f9d1152547c0bde01830b7e8bd60024c-Abstract.html
   - type: software
     role: reference
-    short: SigProfiler (MATLAB)
-    year: 2018
-    citation: "SigProfiler MATLAB source identified by Stanev et al. as the basis of their NMF protocol."
+    short: Alexandrov et al.
+    year: 2013
+    citation: "SigProfiler, MATLAB code accompanying L. B. Alexandrov et al., Deciphering signatures of mutational processes operative in human cancer, Cell Reports 3, 246-259 (2013); named by Stanev et al. as the basis of their NMF protocol."
     url: https://www.mathworks.com/matlabcentral/fileexchange/38724-sigprofiler
 evidence:
   - script: verify/check_method.py

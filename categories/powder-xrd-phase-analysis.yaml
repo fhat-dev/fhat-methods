@@ -6,7 +6,7 @@ description: "Infer phase content from powder X-ray diffraction patterns: which 
 attributes:
   - { id: approach, label: Approach, type: enum, values: [matrix-factorization], fact: "{}" }
   - { id: input_scope, label: Input, type: enum, values: [pattern-collection], fact: "{}" }
-  - { id: reference_library, label: Reference phases, type: enum, values: [not-required], fact: "Reference library {}" }
+  - { id: reference_library, label: Reference library required, type: boolean, fact_false: "Reference library optional" }
   - { id: multiphase, label: Multi-phase, type: boolean, fact_true: Multi-phase }
   - { id: peak_shift_handling, label: Peak shifts, type: enum, values: [cross-correlation], fact: "Peak shifts: {}" }
   - { id: supervision, label: Supervision, type: enum, values: [unsupervised], fact: "{}" }
@@ -25,7 +25,7 @@ features:
 
   - id: dataset
     question: "How many related XRD patterns do you have?"
-    help: "NMFk needs a collection whose patterns share recurring components. One isolated pattern does not provide the repeated mixtures used to infer stable bases."
+    help: "Choose a related collection if the patterns come from a common spatial, composition, temperature, time, or process series and can share components. Choose independent patterns if each is measured and interpreted on its own."
     values:
       - id: one-or-few
         label: "One or a few independent patterns"
@@ -36,7 +36,7 @@ features:
 
   - id: references
     question: "Do you have reference diffraction patterns for the candidate phases?"
-    help: "Choose yes if you have measured or simulated reference patterns. You can use them to match the bases after extracting recurring patterns with NMFk."
+    help: "Choose yes if you have measured or simulated diffraction patterns for candidate phases. Choose no if you have only your measured samples and lack candidate-phase reference patterns."
     values:
       - id: reference-patterns
         label: "Yes"

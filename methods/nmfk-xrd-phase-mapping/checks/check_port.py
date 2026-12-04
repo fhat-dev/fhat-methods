@@ -19,7 +19,12 @@ def _diff(got, want):
         if not isinstance(got, (list, tuple)) or len(got) != len(want):
             return float("inf")
         return max((_diff(g, w) for g, w in zip(got, want, strict=True)), default=0.0)
-    return abs(float(got) - float(want))
+    value = float(got)
+    if not math.isfinite(value):
+        return float("inf")
+    if type(want) is int:
+        return 0.0 if value == want else float("inf")
+    return abs(value - float(want))
 
 
 def run_checks(port, out=print):

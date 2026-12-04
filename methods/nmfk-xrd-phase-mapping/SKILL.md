@@ -9,7 +9,7 @@ description: "Extract recurring phase patterns and their intensity contributions
 
 This method decomposes a collection of related nonnegative XRD intensity patterns into a small number of recurring basis patterns and their sample-by-sample contributions. It is useful for high-throughput composition or spatial libraries where phases recur across many measurements and the component patterns are not known in advance.
 
-NMFk extends nonnegative matrix factorization (NMF) by repeating the factorization from different initial guesses, clustering the recovered basis vectors to measure their stability, and comparing that stability with reconstruction error to choose a plausible number of components. A second cross-correlation step detects basis patterns that differ mainly by a small peak shift and therefore may represent the same crystal structure with a changed lattice parameter.
+NMFk predates the XRD workflow. Alexandrov and Vesselinov (2014) described an earlier application to groundwater pressure. NMFk extends nonnegative matrix factorization (NMF) by repeating the factorization from different initial guesses, clustering the recovered basis vectors to measure their stability, and comparing that stability with reconstruction error to choose a plausible number of components. Stanev et al. (2018) applied NMFk to XRD and added a cross-correlation step that detects basis patterns that differ mainly by a small peak shift and therefore may represent the same crystal structure with a changed lattice parameter.
 
 ## 2. When to use
 
@@ -37,7 +37,7 @@ V ≈ WH,
 
 where W has shape M × k and its columns are basis diffraction patterns, while H has shape k × N and gives their contributions to each measured pattern.
 
-Stanev et al. describe their NMF protocol as based on SigProfiler. Their workflow used KL-divergence multiplicative updates or block coordinate descent for a Frobenius objective. The small reference implementation in this skill instead uses the Frobenius Lee–Seung multiplicative updates as a **portable specification convention**, not as an attribution to the Stanev implementation:
+Stanev et al. describe their NMF protocol as based on SigProfiler. Their workflow used KL-divergence multiplicative updates or block coordinate descent for a Frobenius objective. The portable reference specifies the Frobenius Lee–Seung updates for the following objective.
 
 minimize ½‖V − WH‖²_F,
 
@@ -45,7 +45,7 @@ H ← H ⊙ (WᵀV) / (WᵀWH + ε),
 
 W ← W ⊙ (VHᵀ) / (WHHᵀ + ε).
 
-Here ⊙ and the division are elementwise. The H update is completed before the W update. The reference uses ε = 10⁻¹⁵ and initializes each entry of W and H as 0.1 plus an independent uniform draw on [0, 1). At initialization and after each full update, divide every positive-sum column W[:,j] by its sum and multiply row H[j,:] by that sum. This fixes the W/H scaling and preserves WH.
+Here ⊙ and the division are elementwise. The H update is completed before the W update. The reference uses ε = 10⁻¹⁵ and initializes each entry of W and H as 0.1 plus an independent uniform draw on [0, 1). The portable sum-to-one convention divides every positive-sum column W[:,j] by its sum and multiplies row H[j,:] by that sum. Apply it at initialization and at the end of each `multiplicative_step`, returning the rescaled pair [W, H]. Leave zero-sum columns and their H rows unchanged. This scaling preserves WH.
 
 For one trial k:
 
@@ -53,22 +53,26 @@ For one trial k:
 2. Collect the k normalized basis columns from every run.
 3. Cluster them into exactly k clusters, with the constraint that each NMF run contributes exactly one basis vector to every cluster. This equal-size constraint is essential: each run contains one estimate of each latent component.
 4. The paper uses cosine distance to compare patterns during its custom clustering. The portable implementation also uses cosine distance when computing the silhouette score; that silhouette-distance choice is a convention of this skill.
-5. For each basis, compute a as its mean distance to the other bases in its cluster and b as the smallest mean distance to any other cluster. Its silhouette is (b − a) / max(a, b), or zero if both distances vanish. Average over all bases. Values near one indicate reproducible components. The reference uses 1 as a placeholder for k = 1, where there is no other cluster for comparison.
+5. For each basis, compute a as its mean distance to the other bases in its cluster and b as the smallest mean distance to any other cluster. The portable convention sets a = 0 for a one-member cluster. Its silhouette is (b − a) / max(a, b), or zero if both distances vanish. Average over all bases. Values near one indicate reproducible components. The reference uses 1 as a placeholder for k = 1, where there is no other cluster for comparison.
 6. Compute the relative reconstruction error for each run,
    R = ‖V − WH‖_F / ‖V‖_F,
-   and summarize it, for example by the median.
+   and summarize it, for example by the median. Relative error requires ‖V‖_F > 0. Reject an all-zero V.
 7. Repeat for plausible k values. Choose a k where reconstruction error is acceptably low or has reached a plateau and silhouette remains high. The XRD paper describes this as a joint criterion rather than prescribing one universal numerical threshold; inspect both curves instead of inventing a single score.
-8. Use the cluster centroids as robust basis-pattern estimates. Refit nonnegative abundances to those bases if production-quality H values are required.
+8. Use the cluster centroids as robust basis-pattern estimates. To obtain sample weights for these centroids, normalize the basis columns and refit H with W fixed, minimizing ‖V − WH‖²_F subject to H ≥ 0.
 
-The portable reference starts one cluster per basis in the first run. For each later run, compute the centroid of each existing cluster as the elementwise mean. Find the one-to-one assignment of the new bases to those centroids that minimizes their summed cosine distance, 1 − (u · v) / (‖u‖₂‖v‖₂). The reference uses distance 1 if either vector is zero and takes the first minimum in lexicographic order of basis indices. Append the assigned bases before processing the next run. A linear assignment solver can compute the same minimum at larger k. The portable cases and reference code specify the output layout and numerical conventions.
+Stanev et al. describe k-means-like clustering with equal-size constraints. The portable reference simplifies this to one sequential pass, seeded by the first run. Its result can depend on run order. Start one cluster per basis in the first run, with clusters numbered in that order. For each later run, compute the elementwise mean of each existing cluster before adding any bases from that run. Find the one-to-one assignment that minimizes the summed cosine distance, 1 − (u · v) / (‖u‖₂‖v‖₂), using distance 1 if either vector is zero. For exactly equal computed costs choose the lexicographically smallest vector of basis indices in cluster order. Append the assigned bases before advancing to the next run. A linear assignment solver can compute the same minimum at larger k.
+
+Return [clusters, assignments]. With zero-based indices, `clusters[c][r]` is the basis vector contributed by run r to cluster c, and `assignments[r][c]` is its basis index within run r. The first assignment is [0, 1, …, k − 1]. The portable cases and reference code specify the output layout and numerical conventions.
 
 ### Peak-shift recognition
 
-NMFk uses fixed bases during factorization, so a shifting phase can appear as several recovered bases. To flag shifted copies afterward, compute correlations for each pair of bases a and b over the allowed integer shifts. In the portable convention, a positive shift s compares a[i] with b[i+s], so positive s means the peaks of b lie at higher grid indices than those of a.
+NMFk uses fixed bases during factorization, so a shifting phase can appear as several recovered bases. For each pair of bases a and b, the portable convention tests integer shifts from −max_shift through +max_shift. Use equal-length vectors of at least three bins and require 0 ≤ max_shift ≤ length − 2. A positive shift s compares a[i] with b[i+s], so positive s means the peaks of b lie at higher grid indices than those of a. Take only indices valid in both vectors, ensuring at least two overlapping bins.
 
-For each allowed shift, center both overlapping slices by their own means. Compute their Pearson correlation as the dot product of the centered slices divided by the product of their Euclidean norms, using zero for a constant slice. Retain the highest correlation, breaking ties by the smallest absolute shift and then the smaller signed shift. Stanev et al. classify two bases as shifted versions of the same structure only when the maximizing shift is physically small and the correlation is high. For high-quality data they use a Pearson threshold of 0.97; for noisier data they discuss relaxing it toward 0.90 together with a requirement that the two patterns have the same number of peaks above the noise level. For Cu Kα data they describe about 1° in 2θ as a representative upper scale for the small shifts associated with lattice changes.
+For each shift, the portable convention centers both overlapping slices by their own means. Compute their Pearson correlation as the dot product of the centered slices divided by the product of their Euclidean norms, using zero for a constant slice. Return [shift, correlation] for the highest correlation. For exactly equal computed correlations, the portable tie-break chooses the smallest absolute shift, then the smaller signed shift.
 
-Do not merge patterns solely because correlation is high: the allowed shift must be physically consistent with the expected lattice variation, and large shifts can indicate a different structure.
+Stanev et al. classify two bases as shifted versions of the same structure when the maximizing shift is physically small and the correlation is high. For high-quality data they use a Pearson threshold of 0.97. For noisier data they discuss lowering it to 0.90 or below and requiring the same number of peaks above the noise level in both patterns. For Cu Kα data they describe about 1° in 2θ as a representative upper scale for small shifts associated with lattice changes. Check that the shift is physically consistent before grouping a pair.
+
+Keep the original basis vectors and their individual coefficients for shift analysis and pattern reconstruction. In the phase map, group copies that pass the shift and phase checks, and sum their H rows sample by sample to get the phase's intensity contribution. To suppress weak contributions in a displayed map, optionally omit phases below a chosen fraction of the total intensity contribution at each sample, after summing the rows. Stanev et al. used 1.2% on their synthetic data and 8% on their experimental data. Choose the cutoff from the uncertainty and noise of your own measurements.
 
 ## 5. Parameters
 
@@ -93,7 +97,7 @@ Do not merge patterns solely because correlation is high: the allowed shift must
 
 ## 7. Verification
 
-**Step 1: check your implementation against this skill.** Put a `port_adapter.py` in your working directory exposing `multiplicative_step(V, W, H)`, `relative_reconstruction_error(V, W, H)`, `equal_size_cluster(run_bases)`, `silhouette_score(clusters)`, and `best_shift_correlation(a, b, max_shift)`. V is bins × patterns, W is bins × components, H is components × patterns, and matrices/vectors are nested real lists. `run_bases` is runs × components × bins. Run `python <skill>/checks/check_port.py` and show the output. The fixed cases test the Lee–Seung convention, exact reconstruction error, one-per-run clustering constraint, cosine-silhouette value, and shift-sign convention.
+**Step 1: check your implementation against this skill.** Put a `port_adapter.py` in your working directory exposing `multiplicative_step(V, W, H)`, `relative_reconstruction_error(V, W, H)`, `equal_size_cluster(run_bases)`, `silhouette_score(clusters)`, and `best_shift_correlation(a, b, max_shift)`. V is bins × patterns, W is bins × components, H is components × patterns, and matrices/vectors are nested real lists. `run_bases` is runs × components × bins. Run `python <skill>/checks/check_port.py` and show the output. The cases check the order and rescaling of a mixed-data update, relative error with a nonzero residual, one-to-one clustering with indexed assignments and ties, cosine silhouette on imperfect clusters, and centered correlation over overlapping slices.
 
 **Step 2: check the method on your own problem.** Plot reconstruction error and silhouette against k. Re-run the selected k with more restarts and confirm that the same basis patterns recur. Reconstruct representative measured patterns and inspect residuals. For every merged shifted-basis pair, report the maximizing shift in physical units and its Pearson correlation. Check whether the resulting abundance map respects known chemistry and phase continuity; the method itself does not enforce the Gibbs phase rule or connectivity.
 
@@ -125,4 +129,6 @@ The reference is intentionally small and CPU-only. It is for specification and v
 
 - Stanev et al. define the XRD workflow: repeated NMF, equal-size clustering, stability plus reconstruction error for component-count selection, and cross-correlation for peak-shifted bases. They identify SigProfiler MATLAB source as the basis of their NMF protocol. https://doi.org/10.1038/s41524-018-0099-2
 - Lee and Seung give multiplicative-update algorithms for NMF; this skill uses their Frobenius update as a portable convention rather than claiming it was the update used in the Stanev XRD implementation. https://proceedings.neurips.cc/paper/2000/hash/f9d1152547c0bde01830b7e8bd60024c-Abstract.html
-- SigProfiler MATLAB source linked by Stanev et al.: https://www.mathworks.com/matlabcentral/fileexchange/38724-sigprofiler
+- Alexandrov and Vesselinov describe an earlier use of repeated NMF with semi-supervised clustering. https://doi.org/10.1002/2013WR015037
+- Stanev et al. cite the SigProfiler work of Alexandrov et al., published in Nature in 2013. https://doi.org/10.1038/nature12477
+- The historical SigProfiler MATLAB release is linked in the XRD paper. https://www.mathworks.com/matlabcentral/fileexchange/38724-sigprofiler

@@ -12,7 +12,7 @@ attributes:
   powder-xrd-phase-analysis:
     approach: matrix-factorization
     input_scope: pattern-collection
-    reference_library: not-required
+    reference_library: false
     multiphase: true
     peak_shift_handling: cross-correlation
     supervision: unsupervised
@@ -45,6 +45,13 @@ examples:
       dataset: one-or-few
       references: none
     fits: false
+  - category: powder-xrd-phase-analysis
+    problem: "I have a library of candidate reference patterns and a temperature series. I want to assign phase names to each measured pattern."
+    features:
+      goal: identify-known-phases
+      dataset: related-collection
+      references: reference-patterns
+    fits: false
 sources:
   - type: paper
     role: origin
@@ -58,17 +65,24 @@ sources:
     year: 2001
     citation: "D. D. Lee and H. S. Seung. Algorithms for Non-negative Matrix Factorization. Advances in Neural Information Processing Systems 13 (2001) 556-562."
     url: https://proceedings.neurips.cc/paper/2000/hash/f9d1152547c0bde01830b7e8bd60024c-Abstract.html
+  - type: paper
+    role: reference
+    short: Alexandrov & Vesselinov
+    year: 2014
+    citation: "B. S. Alexandrov and V. V. Vesselinov. Blind source separation for groundwater pressure analysis based on nonnegative matrix factorization. Water Resources Research 50, 7332–7347 (2014)."
+    doi: 10.1002/2013WR015037
   - type: software
     role: reference
     short: Alexandrov et al.
     year: 2013
-    citation: "SigProfiler, MATLAB code accompanying L. B. Alexandrov et al., Deciphering signatures of mutational processes operative in human cancer, Cell Reports 3, 246-259 (2013); named by Stanev et al. as the basis of their NMF protocol."
+    citation: "SigProfiler, MATLAB code accompanying L. B. Alexandrov et al., Signatures of mutational processes in human cancer, Nature 500, 415–421 (2013); named by Stanev et al. as the basis of their NMF protocol."
+    doi: 10.1038/nature12477
     url: https://www.mathworks.com/matlabcentral/fileexchange/38724-sigprofiler
 evidence:
   - script: verify/check_method.py
     checks: Repeated NMF gives a low-error stable two-component decomposition on a fixed synthetic mixture, rank one underfits, equal-size assignments are enforced, and cross-correlation detects a one-bin shifted basis.
   - script: verify/check_cases.py
-    checks: Regenerated portable cases agree with the stored cases within their numerical tolerances and reject broken clustering, silhouette, and shift-correlation implementations.
+    checks: Regenerated portable cases agree with the stored cases within their numerical tolerances and reject mistakes in the NMF update, relative error, constrained assignment, silhouette, and shift correlation.
 maintainers:
   - name: hessian222
 related: []

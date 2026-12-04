@@ -1,19 +1,19 @@
 ---
 name: reference-intensity-ratio-xrd
-description: "Estimate how much of each known crystalline phase is in a powder sample from isolated diffraction peak areas and calibrated reference intensity ratios. Uses Chung's RIR mass-balance equations with or without a weighed internal standard."
+description: "Estimate how much of each known crystalline phase is in a powder sample from isolated diffraction peak intensities and calibrated reference intensity ratios. Uses Chung's RIR mass-balance equations with or without a weighed internal standard."
 ---
 
 # Reference-intensity-ratio powder XRD quantification
 
 ## 1. What this solves
 
-Estimate the mass fractions of known crystalline phases when their diffraction lines can be measured and their calibrated scattering strengths are available. Reference intensity ratios (RIRs) put the peak areas on a common basis without refining full crystal structures. The unspiked calculation uses closure over the included phases. A weighed internal standard supplies a mass scale and leaves room for an unassigned fraction.
+Estimate the mass fractions of known crystalline phases when their diffraction lines can be measured and their calibrated scattering strengths are available. Reference intensity ratios (RIRs) put the peak intensities on a common basis without refining full crystal structures. The unspiked calculation uses closure over the included phases. A weighed internal standard supplies a mass scale and leaves room for an unassigned fraction.
 
 ## 2. When to use
 
-- Each phase has an isolated or independently resolved line with background-subtracted integrated area.
-- All RIRs use the same reference phase and a compatible radiation, instrument correction and peak-area convention. Use a calibrated relative intensity for each selected line.
-- The powder is representative, reasonably random, and measured under conditions compatible with the calibration. For the spiked calculation, the reference phase was added in a known mass fraction and is absent from the original sample.
+- Each phase has an isolated or independently resolved line. Measure its background-subtracted peak area or height using the convention of the RIR and relative-intensity calibration.
+- All RIRs use the same reference phase and a compatible radiation, instrument correction and intensity convention. Use a calibrated relative intensity for each selected line.
+- The powder is representative, reasonably random, and measured under conditions compatible with the calibration. For the spiked calculation, the spike phase was added in a known mass fraction and is absent from the original sample. Its RIR must be known on the same reference basis as the analyte ratios.
 
 ## 3. When not to use (and what to use instead)
 
@@ -26,7 +26,7 @@ Estimate the mass fractions of known crystalline phases when their diffraction l
 
 ## 4. Algorithm
 
-For each phase $i$ take the net peak area $A_i$, its phase RIR $K_i>0$, and the selected line's relative area $r_i$ as a fraction of that phase's calibration line area. Use $r_i=1$ for the line defining the RIR. Convert a relative-intensity scale of 0–100 to 0–1 before input. Define the reference-equivalent signal
+For each phase $i$ take the net peak intensity $A_i$, its phase RIR $K_i>0$, and the selected line's relative intensity $r_i$ as a fraction of that phase's calibration line intensity. Use $r_i=1$ for the line defining the RIR. Convert a relative-intensity scale of 0–100 to 0–1 before input. Define the reference-equivalent signal
 
 $$
 q_i = \frac{A_i}{K_i r_i}.
@@ -34,23 +34,28 @@ $$
 
 **Unspiked sample.** With a common measurement scale, report $w_i=q_i/\sum_j q_j$ in input order. The reported fractions describe the included phases. They describe the whole sample when all material is crystalline and represented in the list. This is Chung's adiabatic form, as summarized in Davis (1992), Eq. (2).
 
-**Spiked sample.** Weigh and mix the reference material with the sample before measurement. Let $w_s$ be mass added divided by total spiked mass. Measure the reference's isolated peak area $A_s$ and supply its relative area $r_s$ under the same calibration. The reference has RIR 1 against itself. Use
+**Spiked sample.** Weigh and mix a spike phase $s$ with the sample before measurement. Let $w_s$ be the mass added divided by total spiked mass. Measure the spike's isolated peak intensity $A_s$ and supply its relative intensity $r_s$. The tabulated analyte ratios $K_{i,c}$ and the spike ratio $K_{s,c}$ must use the same reference phase $c$. If the spike is itself the reference phase, $K_{s,c}=1$. Otherwise Hubbard and Snyder (1988), Eq. (9), gives the change of reference $K_{i,s}=K_{i,c}/K_{s,c}$. For example, with published corundum-based analyte ratios and a silicon spike, also obtain silicon's calibrated ratio against corundum.
+
+The interface takes the ratios on their original common basis and divides the spike signal by its own RIR. Use
 
 $$
-q_s = \frac{A_s}{r_s},\qquad
+q_i = \frac{A_i}{K_{i,c}r_i},\qquad
+q_s = \frac{A_s}{K_{s,c}r_s},\qquad
 w_i^{\mathrm{spiked}} = w_s\frac{q_i}{q_s}.
 $$
 
-The function returns the analytes' spiked-sample fractions in input order. To report each original-sample fraction, divide by $1-w_s$. The mass fraction left unassigned in the spiked sample is $1-w_s-\sum_i w_i^{\mathrm{spiked}}$. A negative remainder or analyte fractions exceeding the available sample mass calls for investigating calibration, overlap or weighing. Keep the computed values for diagnosis. Matrix flushing and the sample-basis conversion correspond to Davis (1992), Eqs. (1) and (7), and Hubbard and Snyder (1988), Eqs. (4) and (6).
+Equivalently, convert the analyte ratios to the spike basis first and use a spike RIR of 1. Use one conversion path.
 
-Reject unequal list lengths, empty phase lists, nonfinite values, negative areas, nonpositive RIRs, and relative intensities outside $(0,1]$. Require at least one positive area for unspiked closure. The spiked calculation requires $q_s>0$ and $0<w_s<1$ and accepts zero analyte peak areas.
+The function returns the analytes' spiked-sample fractions in input order. For the original sample, divide each by $1-w_s$. The mass left unassigned in the spiked sample is $U_{\mathrm{spiked}}=1-w_s-\sum_i w_i^{\mathrm{spiked}}$. The original-sample remainder is $U_{\mathrm{spiked}}/(1-w_s)$, equivalently 1 minus the sum of the original-sample analyte fractions. If the computed analyte sum exceeds $1-w_s$, retain the result and report a warning about over-closure. Investigate calibration, overlap and weighing before interpreting it. Matrix flushing and the unassigned-material test correspond to Davis (1992), Eqs. (1) and (7). Hubbard and Snyder (1988), Eq. (6), gives the relative-intensity correction, and Eq. (4) gives the conversion to the original-sample basis.
+
+Reject unequal list lengths, empty phase lists, nonfinite values, negative peak intensities, nonpositive RIRs, and relative intensities outside $(0,1]$. Require at least one positive peak intensity for unspiked closure. The spiked calculation requires $q_s>0$ and $0<w_s<1$ and accepts zero analyte intensities.
 
 ## 5. Parameters
 
 | Quantity | How to choose it |
 | --- | --- |
 | Selected line | Use a clean peak away from neighboring phases, or a separately resolved area validated on standards. |
-| RIR and relative intensity | Use a calibration for the same phase composition, reference material, radiation and area definition. Relative peak heights from a card may differ from integrated-area ratios. |
+| RIR and relative intensity | Use a calibration for the same phase composition, reference material, radiation and intensity definition. Use peak-height ratios with heights and integrated-area ratios with areas. |
 | Added standard fraction | Use the accurately weighed fraction of the final specimen and verify that its chosen line is resolved with adequate counts. |
 
 ## 6. Applying it to your own code
@@ -61,9 +66,9 @@ When you write code using this method, add the comment `reference-intensity-rati
 
 ## 7. Verification
 
-Expose `phase_fractions(areas, rirs, relative_intensities)` and `spiked_fractions(areas, rirs, relative_intensities, standard_area, standard_relative, standard_fraction)` in `port_adapter.py`. Keep `checks/cases.json` beside `checks/check_port.py`. Run the checker from your adapter's directory and report the result. The cases distinguish calibration division, relative-area correction, closure, and the measured spiked basis.
+Expose `phase_fractions(areas, rirs, relative_intensities)` and `spiked_fractions(areas, rirs, relative_intensities, standard_area, standard_relative, standard_fraction, standard_rir=1.0)` in `port_adapter.py`. Keep `checks/cases.json` beside `checks/check_port.py`. Run the checker from your adapter's directory and report the result. The adapter retains the argument names `areas` and `standard_area`. Supply either net areas throughout or net heights calibrated on the same basis. The cases distinguish calibration division, relative-intensity correction, change of spike reference, closure, and the measured spiked basis.
 
-Check your own result against a weighed known mixture. Verify that multiplying every area in one specimen by the same factor preserves the result. For an unspiked sample, assess coverage separately from the closure to 100%. The published check reproduces the ZnO and calcite estimates and unassigned silica-gel fraction on the spiked basis in Davis (1992), Table 2.
+Check your own result against a weighed known mixture. Verify that multiplying every intensity in one specimen by the same factor preserves the result. For an unspiked sample, assess coverage separately from the closure to 100%. The published check reproduces the ZnO and calcite estimates and unassigned silica-gel fraction on the spiked basis in Davis (1992), Table 2. The estimated ZnO and calcite fractions (0.3641 and 0.2620) differ from the corresponding weighed fractions (0.3443 and 0.2800).
 
 ## 8. Failure signatures
 

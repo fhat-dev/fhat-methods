@@ -3,8 +3,8 @@ id: reference-intensity-ratio-xrd
 version: 0.1.0
 status: published
 level: full
-title: Estimate crystalline mass fractions from calibrated XRD peak areas
-summary: Correct isolated powder diffraction peak areas with reference intensity ratios and estimate mass fractions with or without a weighed internal standard.
+title: Estimate crystalline mass fractions from calibrated XRD peak intensities
+summary: Correct isolated powder diffraction peak intensities with reference intensity ratios and estimate mass fractions with or without a weighed internal standard.
 categories: [powder-xrd-phase-analysis]
 tags: [xrd, powder-diffraction, rir, phase-quantification]
 aliases: [Reference intensity ratio, RIR, Chung matrix flushing]
@@ -17,16 +17,24 @@ applicability:
   powder-xrd-phase-analysis:
     requires:
       goal: [quantify-known-phases]
-      references: [reference-patterns-with-rir]
+      reference_intensity_ratios: ["yes"]
 examples:
   - category: powder-xrd-phase-analysis
     problem: I know the three crystalline phases in my ceramic and have calibrated RIRs and isolated integrated peaks. I need their mass fractions.
-    features: {goal: quantify-known-phases, dataset: one-or-few, references: reference-patterns-with-rir}
+    features: {goal: quantify-known-phases, dataset: one-or-few, references: "yes", structural_models: "no", reference_intensity_ratios: "yes"}
     fits: true
   - category: powder-xrd-phase-analysis
     problem: I have only a set of reference peak positions and normalized intensities. I need absolute phase fractions from my soil pattern.
-    features: {goal: quantify-known-phases, dataset: one-or-few, references: reference-patterns}
+    features: {goal: quantify-known-phases, dataset: one-or-few, references: "yes", structural_models: "no", reference_intensity_ratios: "no"}
     fits: false
+  - category: powder-xrd-phase-analysis
+    problem: My sample may contain glass. I added a weighed corundum spike and have calibrated ratios for the identified crystalline phases.
+    features: {goal: quantify-known-phases, dataset: one-or-few, structural_models: "no", reference_intensity_ratios: "yes"}
+    fits: true
+  - category: powder-xrd-phase-analysis
+    problem: I have suitable CIFs and calibrated intensity ratios for the crystalline phases, and want to compare quantitative options.
+    features: {goal: quantify-known-phases, dataset: one-or-few, structural_models: "yes", reference_intensity_ratios: "yes"}
+    fits: true
 sources:
   - type: paper
     role: origin
@@ -54,7 +62,7 @@ sources:
     url: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication846.pdf#page=19
 evidence:
   - script: verify/check_method.py
-    checks: Reproduces Davis Table 2 to the reported rounding and verifies scale invariance and the failure of closure for an incomplete phase list.
+    checks: Reproduces Davis Table 2 to the reported rounding and verifies spike reference conversion, scale invariance, closure limits, and rejected percentage inputs.
   - script: verify/check_cases.py
     checks: Regenerates fixed cases and tests that representative calibration and normalization mistakes are rejected.
 runtime:

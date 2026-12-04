@@ -26,7 +26,10 @@ def _signals(areas, rirs, relative_intensities):
 
 
 def phase_fractions(areas, rirs, relative_intensities):
-    """Return mass fractions within the included phases, in input order."""
+    """Return mass fractions within the included phases, in input order.
+
+    The areas argument can also contain consistently calibrated net heights.
+    """
     signals = _signals(areas, rirs, relative_intensities)
     largest = max(signals)
     if largest == 0:
@@ -37,12 +40,15 @@ def phase_fractions(areas, rirs, relative_intensities):
 
 
 def spiked_fractions(areas, rirs, relative_intensities, standard_area,
-                     standard_relative, standard_fraction):
-    """Return analyte mass fractions of the measured, spiked mixture."""
+                     standard_relative, standard_fraction, standard_rir=1.0):
+    """Return analyte mass fractions of the measured, spiked mixture.
+
+    The analyte RIRs and standard_rir must share a common reference phase.
+    """
     signals = _signals(areas, rirs, relative_intensities)
     if not isfinite(standard_fraction) or not 0 < standard_fraction < 1:
         raise ValueError("the added standard fraction must be between zero and one")
-    standard = _signals([standard_area], [1.0], [standard_relative])[0]
+    standard = _signals([standard_area], [standard_rir], [standard_relative])[0]
     if standard == 0:
         raise ValueError("the standard peak area must be positive")
     fractions = [(value * standard_fraction) / standard for value in signals]

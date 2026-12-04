@@ -20,6 +20,8 @@ def generate():
         ("one included phase exhausts closure", "phase_fractions", [[20], [2], [0.5]]),
         ("non-strongest lines for analyte and spike", "spiked_fractions",
          [[80, 18], [2, 0.75], [0.5, 0.8], 100, 0.5, 0.25]),
+        ("spike differs from the RIR reference phase", "spiked_fractions",
+         [[80, 18], [4, 1.5], [0.5, 0.8], 100, 0.5, 0.25, 2]),
         ("Davis Table 2 spiked fractions", "spiked_fractions",
          [[4661, 2298], [4.35, 2.98], [1, 1], 631, 1, 0.2144]),
         ("zero analyte areas return zero fractions", "spiked_fractions",
@@ -32,9 +34,10 @@ def generate():
         "interface": (
             "phase_fractions(areas, rirs, relative_intensities) returns normalized mass fractions "
             "for included phases in input order. spiked_fractions(areas, rirs, relative_intensities, "
-            "standard_area, standard_relative, standard_fraction) returns analyte mass fractions "
+            "standard_area, standard_relative, standard_fraction, standard_rir=1.0) returns analyte mass fractions "
             "of the spiked mixture. Relative intensities and the measured standard mass fraction "
-            "are fractions, not percentages. Areas are net integrated intensities on a common scale."
+            "are fractions, not percentages. Measured signals are net areas or calibrated net heights on a common scale. "
+            "standard_rir is the spike phase RIR against the common reference used for the analytes."
         ),
         "cases": [
             {"name": name, "operation": operation, "args": args,

@@ -2,7 +2,7 @@
   "format": 1,
   "method": "reference-intensity-ratio-xrd",
   "version": "0.1.0",
-  "interface": "phase_fractions(areas, rirs, relative_intensities) returns normalized mass fractions for included phases in input order. spiked_fractions(areas, rirs, relative_intensities, standard_area, standard_relative, standard_fraction) returns analyte mass fractions of the spiked mixture. Relative intensities and the measured standard mass fraction are fractions, not percentages. Areas are net integrated intensities on a common scale.",
+  "interface": "phase_fractions(areas, rirs, relative_intensities) returns normalized mass fractions for included phases in input order. spiked_fractions(areas, rirs, relative_intensities, standard_area, standard_relative, standard_fraction, standard_rir=1.0) returns analyte mass fractions of the spiked mixture. Relative intensities and the measured standard mass fraction are fractions, not percentages. Measured signals are net areas or calibrated net heights on a common scale. standard_rir is the spike phase RIR against the common reference used for the analytes.",
   "cases": [
     {
       "name": "unequal RIRs and relative lines in closure",
@@ -92,6 +92,33 @@
         100,
         0.5,
         0.25
+      ],
+      "expected": [
+        0.1,
+        0.0375
+      ],
+      "tol": 1e-12
+    },
+    {
+      "name": "spike differs from the RIR reference phase",
+      "operation": "spiked_fractions",
+      "args": [
+        [
+          80,
+          18
+        ],
+        [
+          4,
+          1.5
+        ],
+        [
+          0.5,
+          0.8
+        ],
+        100,
+        0.5,
+        0.25,
+        2
       ],
       "expected": [
         0.1,

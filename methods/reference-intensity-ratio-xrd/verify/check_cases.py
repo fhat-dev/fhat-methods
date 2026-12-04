@@ -52,23 +52,28 @@ def ignore_relative(areas, rirs, relative):
     return rir.phase_fractions(areas, rirs, [1] * len(relative))
 
 
-def ignore_standard_relative(areas, rirs, relative, area, standard_relative, fraction):
-    return rir.spiked_fractions(areas, rirs, relative, area, 1, fraction)
+def ignore_standard_relative(areas, rirs, relative, area, standard_relative, fraction, standard_rir=1.0):
+    return rir.spiked_fractions(areas, rirs, relative, area, 1, fraction, standard_rir)
 
 
-def force_closed_spike(areas, rirs, relative, area, standard_relative, fraction):
+def force_closed_spike(areas, rirs, relative, area, standard_relative, fraction, standard_rir=1.0):
     return [f * (1 - fraction) for f in rir.phase_fractions(areas, rirs, relative)]
 
 
-def discard_spiked_basis(areas, rirs, relative, area, standard_relative, fraction):
-    values = rir.spiked_fractions(areas, rirs, relative, area, standard_relative, fraction)
+def discard_spiked_basis(areas, rirs, relative, area, standard_relative, fraction, standard_rir=1.0):
+    values = rir.spiked_fractions(areas, rirs, relative, area, standard_relative, fraction, standard_rir)
     return [f / (1 - fraction) for f in values]
+
+
+def ignore_spike_reference(areas, rirs, relative, area, standard_relative, fraction, standard_rir=1.0):
+    return rir.spiked_fractions(areas, rirs, relative, area, standard_relative, fraction)
 
 
 verify([
     ("unequal RIRs and relative lines in closure", "multiplication by RIR", multiply_by_rir),
     ("unequal RIRs and relative lines in closure", "missing analyte line correction", ignore_relative),
     ("non-strongest lines for analyte and spike", "missing spike line correction", ignore_standard_relative),
+    ("spike differs from the RIR reference phase", "ignoring the spike RIR", ignore_spike_reference),
     ("Davis Table 2 spiked fractions", "forced closure of the spiked mixture", force_closed_spike),
     ("Davis Table 2 spiked fractions", "original-sample fractions returned for a spiked request", discard_spiked_basis),
 ])

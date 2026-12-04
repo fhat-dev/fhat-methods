@@ -1,0 +1,3 @@
+encoder scale 0.500, decoder standard deviation 1.172
+observable drift coupling 0.850, correlated noise 0.095
+nine-particle observable forecast 0.0808 0.1344 0.1964

@@ -51,6 +51,23 @@ test('finite-lag loss accuracy changes the preferred stochastic predictor', () =
   assert.deepEqual(ids(closure), ['stochastic-onsagernet']);
 });
 
+test('arbitrarily indexed particle frames select the permutation-invariant closure', () => {
+  const category = categories['learning-effective-dynamics'];
+  const form = { observations: 'pairs', state: 'vector', fluctuations: 'diffusion', goal: 'closure' };
+  const pick = (particle_order) => selectMethods(category, methods, { ...form, particle_order });
+
+  assert.deepEqual(ids(pick('invariant')), ['permutation-invariant-macrodynamics']);
+  assert.deepEqual(ids(pick('no-requirement')), ['stochastic-onsagernet']);
+  const unknown = pick('unknown');
+  assert.deepEqual(ids(unknown), ['stochastic-onsagernet']);
+  assert.ok(unknown.decisive_unknowns.some(({ feature }) => feature === 'particle_order'));
+
+  const prediction = selectMethods(category, methods, {
+    ...form, goal: 'prediction', particle_order: 'invariant', euler_fit: 'inadequate',
+  });
+  assert.deepEqual(ids(prediction), ['dyngma']);
+});
+
 test('a conservative long run puts a symplectic method first', () => {
   const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes' });
   assert.ok(['stormer-verlet', 'yoshida4', 'symplectic-euler'].includes(ids(r)[0]), ids(r).join());

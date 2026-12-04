@@ -14,6 +14,23 @@ A method is accepted when it has:
 6. **Checks for users' implementations** in `checks/`: fixed cases in `checks/cases.json` that any language can run, and `checks/check_port.py`, which runs them and the method's key property checks on a user's Python function. A verification script must show that the cases catch typical porting mistakes. For methods with training or randomness, use component-level cases, such as a loss value and its gradient for a tiny fixed model and input. See `methods/stormer-verlet/` for an example.
 7. **A skill that is complete without the paper**: an agent must be able to implement the method from `SKILL.md` and `checks/cases.json` alone, because it often cannot open the paper (paywall, no network, or only the skill returned by the MCP server). Write out everything essential: the defining equations, the loss or objective, coefficients, the order of operations, and sign, normalisation and indexing conventions, especially where the paper and the authors' code differ. Standard components (an MLP, a tanh layer, Adam) can be named rather than written out. Equation, figure and section numbers are citations for checking, never a substitute for the content: do not write "use Eq. (n)", "see the paper" or a named architecture you do not define. Where prose would be ambiguous, say that `checks/cases.json` and the reference implementation are the precise specification.
 
+## Proposing a category
+
+A category groups methods that solve the same kind of problem, and its questions choose between them. To propose one, open an issue with the **Propose a category** form; it carries the `category-proposal` label. A proposal is accepted when its question table holds up, before its first method is ready.
+
+- **At least three candidate methods**, each with a public source. Every candidate must be ranked first by some set of answers to the proposed questions; methods that no question separates are variants of one method and count once. Candidates do not need skills yet, and the proposer does not have to write all of them. If you cannot name three, submit your method under the nearest existing category instead.
+- **A question table**: for each question, its values (every question also accepts `unknown`) and one line of help telling a user how to answer it from their own data. Each value answers that question only; a value that really says "you are in the wrong category" belongs in the guide or in `not_covered`.
+- **Outside the category**: the answer combinations no candidate fits and where to send those users. They become `not_covered` entries.
+- **A first method** and its verification plan.
+
+The first pull request adds the category with only the questions and values its method uses; each later method adds the questions it needs on its own branch. The issue keeps a checklist of the candidates, ticked off as their methods are merged. `npm run check` enforces the parts that can be checked mechanically: every question has help text, and every fully answered form either gives a method or is explained by a `not_covered` entry. It also warns about questions that no method rule or `not_covered` entry uses.
+
+A category proposal is closed:
+
+- as **not planned** when it is declined, with the reason (for example, fewer than three candidates that the questions tell apart, or overlap with an existing category);
+- as **completed** once three of its candidates are published on `main`. Method pull requests refer to the issue with `Refs #<n>`, not `Closes #<n>`, so the first method does not close it. Candidates still missing then get their own method issues;
+- as **not planned** if fewer than three candidates are published after six months with no open pull request. The maintainers then record what was published and decide whether the category stays or its methods move to a neighbouring category.
+
 ## Index entries for external projects
 
 Some methods are best used through their authors' own software, which already has guides for users. We list those as **index entries** (`level: index`): fhat helps agents find the project, decide whether it fits, and reach its official guides at a reviewed commit. fhat does not run, verify or redistribute the project. Index entries are written by fhat maintainers; we do not need the authors' permission to link public work, and authors can request corrections or removal at contact@fhat.dev.
@@ -38,7 +55,7 @@ See `methods/wyckoff-transformer/` and the templates in `templates/index/` (copy
 ## Process
 
 1. Open an issue describing the method, its source, and what the verification will show.
-2. Once we agree, open a pull request from the method's branch into `main`, adding `methods/<id>/`.
+2. Once we agree, open a pull request from the method's branch into `main`, adding `methods/<id>/`. Write `Closes #<n>` for a method issue, so that merging closes it as completed; a declined method issue is closed as not planned. For a method from a category proposal, write `Refs #<n>` instead.
    Before opening it, run `npm run all` locally if you can (needs Node.js 20 or newer and [uv](https://docs.astral.sh/uv/)). If you cannot, open the pull request anyway: the same checks run on it automatically, and the results appear on the pull request.
 3. Automated checks will validate the format, run the examples and verification offline, and flag network access, subprocesses, file writes and large files. A maintainer reviews the code and, just as carefully, the text of `SKILL.md`, because other people's agents will read and follow it.
 4. To preview the method on the development site, a maintainer merges its branch into `dev`.

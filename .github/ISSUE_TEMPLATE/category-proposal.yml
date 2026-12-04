@@ -1,0 +1,55 @@
+name: Propose a category
+description: Propose a new category of methods, with at least three candidate methods that its questions tell apart.
+title: "Add a category for "
+labels: [category-proposal]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A category groups methods that solve the same kind of problem and asks a few questions that choose between them. Read "Proposing a category" in CONTRIBUTING.md first.
+
+        A proposal needs **at least three candidate methods**, each with a public source, and a question table in which **every candidate is ranked first by some set of answers**. If you cannot name three methods that the questions tell apart, submit your method under the nearest existing category instead. Candidates do not need skills yet, and you do not have to write all of them.
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Which problems the category covers, in a user's words. Why no existing category fits, and where its borders with neighbouring categories are.
+    validations:
+      required: true
+  - type: textarea
+    id: candidates
+    attributes:
+      label: Candidate methods (at least three)
+      description: For each method, its name, a public source (DOI, arXiv id or established software) and one sentence on when it is the right choice. Variants of one method that no question separates count once.
+      placeholder: |
+        1. Method A: source; when it is the right choice
+        2. Method B: source; when it is the right choice
+        3. Method C: source; when it is the right choice
+    validations:
+      required: true
+  - type: textarea
+    id: questions
+    attributes:
+      label: Question table
+      description: |
+        One row per question, one column per candidate. Give each question its defined values (every question also accepts `unknown`) and one line of help telling a user how to answer it from their own data. In each candidate's column give one set of answers that ranks that candidate first; use a dash where a question does not matter to that candidate.
+      placeholder: |
+        | Question | Values | Help | Method A | Method B | Method C |
+        | --- | --- | --- | --- | --- | --- |
+        | ... | `x`, `y` | How to tell x from y | `x` | `y` | — |
+    validations:
+      required: true
+  - type: textarea
+    id: outside
+    attributes:
+      label: Outside the category
+      description: Answer combinations no candidate fits, and where to send those users (another category, another kind of tool, or what data to collect first). These become the category's not_covered entries.
+    validations:
+      required: true
+  - type: textarea
+    id: first
+    attributes:
+      label: First method
+      description: Which candidate you will submit first, and what its verification will show (see the requirements in CONTRIBUTING.md). Its pull request adds only the questions and values that this method uses.
+    validations:
+      required: true

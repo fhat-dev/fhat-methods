@@ -3,6 +3,8 @@
 // required sections, cross references, the files a full skill must have, and the
 // method's examples run through the selection rules in lib/select.mjs, and each category's
 // coverage (scripts/coverage.mjs): help on every question and no unexplained empty result.
+// Reproduction records are checked too: every run's mean must lie in its accept range, and each
+// record's status is derived from the current code_hash (lib/reproductions.mjs).
 // Usage: node scripts/check.mjs [root]
 import { readFileSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
@@ -13,6 +15,8 @@ import { ROOT, methodDirs, parseFrontMatter, readYaml, listFiles, report } from 
 import { selectMethods, checkFeatures, checkApplicability } from '../lib/select.mjs';
 import { attributeErrors } from '../lib/attributes.mjs';
 import { categoryCoverage } from './coverage.mjs';
+import { codeHash } from './code-hash.mjs';
+import { reproductionErrors, reproductionStatus } from '../lib/reproductions.mjs';
 
 const SCHEMA_VERSION = 3;
 const CATEGORY_FORMAT = 2;
@@ -180,6 +184,8 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
   const ids = new Set(methods.map((m) => m.id));
   const loaded = [];
   const bodies = [];
+  const reproductions = [];
+  const warnings = [];
 
   for (const { id, dir } of methods) {
     const err = (msg) => errors.push(`${id}: ${msg}`);
@@ -282,7 +288,26 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
           });
         }
       }
-    } else if (files.some((f) => /^(reference|examples|verify|checks)\//.test(f))) {
+      // Reproductions (tier 2): CI does not run them, but checks the record and derives its status.
+      const reps = meta.reproductions ?? [];
+      const seenIds = new Set();
+      for (const [i, r] of reps.entries()) {
+        const where = `reproductions[${i}] "${r?.id}"`;
+        if (seenIds.has(r?.id)) err(`${where}: id is used twice`);
+        seenIds.add(r?.id);
+        for (const e of reproductionErrors(r)) err(`${where}: ${e}`);
+        if (typeof r?.script !== 'string') continue;
+        let hash = null;
+        try { hash = codeHash(dir, r.script); } catch (e) { err(`${where}: ${e.message}`); continue; }
+        const status = reproductionStatus(r, hash);
+        if (status === 'stale') warnings.push(`${id}: ${where} is stale: no run matches the current code_hash ${hash}; run it again`);
+        reproductions.push({ method: id, id: r.id, status, code_hash: hash });
+      }
+      for (const f of files.filter((f) => f.startsWith('reproduce/'))) {
+        const script = f.replace(/\.lock$/, '');
+        if (!reps.some((r) => r?.script === script)) err(`${f} does not belong to a script listed under reproductions`);
+      }
+    } else if (files.some((f) => /^(reference|examples|verify|checks|reproduce)\//.test(f))) {
       err(`${meta.level} entry has code folders; set level: full or remove them`);
     }
   }
@@ -296,7 +321,6 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
 
   // Category coverage: help on every question, and every fully answered form either gives a
   // method or is explained by a not_covered entry.
-  const warnings = [];
   for (const [cid, c] of coverage ? Object.entries(categories) : []) {
     const cov = categoryCoverage(c, loaded);
     for (const e of cov.errors) errors.push(`categories/${cid}.yaml: ${e}`);
@@ -326,10 +350,11 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
       }
     }
   }
-  return { errors, warnings, count: methods.length };
+  return { errors, warnings, count: methods.length, reproductions };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { errors, warnings, count } = checkMethods(process.argv[2] ?? ROOT);
+  const { errors, warnings, count, reproductions } = checkMethods(process.argv[2] ?? ROOT);
+  for (const r of reproductions) console.log(`reproduction ${r.method}/${r.id}: ${r.status}`);
   report(`check (${count} methods)`, errors, warnings);
 }

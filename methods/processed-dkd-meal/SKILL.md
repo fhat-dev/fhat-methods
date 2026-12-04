@@ -37,7 +37,7 @@ What the paper reports (Jiang, Guo, Zhu & Li, 2026, Section 5), on all ten molec
 | Holonomic constraints (rigid water, fixed bond lengths) | Use RATTLE for fixed, independent constraints and conservative position-dependent forces. External alternatives include SHAKE for position constraints and SETTLE for rigid water. [RATTLE method guide](https://fhat.dev/methods/rattle/) |
 | Non-separable Hamiltonian or position-dependent mass | `implicit-midpoint` |
 | Non-diagonal constant mass matrix | Not covered by the paper or the reference; the paper assumes $M = \operatorname{diag}(m_i)$ |
-| Your model predicts forces directly, without an energy (a non-conservative force head) | Not applicable: the correction acts on a scalar potential. Train an energy model whose forces are its gradient first, or run your model with `stormer-verlet` |
+| Your model predicts forces directly, without an energy | MEAL needs a scalar potential. Use `stormer-verlet` only for an autonomous, position-dependent force known to be conservative and a suitable fixed step. For a nonconservative force, write the equations as a first-order system and use `rk4` for smooth nonstiff fixed-step dynamics or `dormand-prince-rk45` for tolerance control. |
 | You learn the full vector field, not a potential | The general MEAL objective with an automatic-differentiation modified field (paper Section 3), for example with RK2; not this skill |
 | You need sixth order | Not available with this processor: an $h^4$ velocity term remains for any potential (paper Appendix A.5) |
 | Fast modes you want to step over, or close encounters | Multiple time stepping, regularization or adaptive time transformations (not in this library). The leapfrog stability limit still applies |
@@ -97,7 +97,7 @@ so $N + 8$ with output only at the end. The processor depends on $|h|$, so runni
 - **Simulation.** Only first derivatives of the trained potential are needed. Keep the auxiliary state (carried forward) separate from the physical output (a postprocessed copy). For a restart, save the auxiliary state, step index, checkpoint and $h$, and resume the core steps directly; if you only saved a physical state, preprocess it again.
 - **Analytic check.** For a known smooth potential, $V^\star_h = V_0 - \tfrac{h^2}{24}\nabla V_0^\top M^{-1}\nabla V_0$ stands in for a perfectly trained model. Pass its gradient to both the processor and the kicks. Evaluating that gradient from derivatives of $V_0$ costs a Hessian-vector product per call. Compare the saved states with the original $V_0$ dynamics.
 - `reference/processed_dkd.py` shows the loss and the exact shear order in a few lines with hand-written gradients and Hessian-vector products; translate the arithmetic to NumPy, JAX or PyTorch and take the derivatives from your autodiff. Nothing else in the file is essential.
-- When you write code using this method, add the comment `processed-dkd-meal v0.1.1, Jiang, Guo, Zhu & Li (2026)`.
+- When you write code using this method, add the comment `processed-dkd-meal v0.1.2, Jiang, Guo, Zhu & Li (2026)`.
 
 ### Using a model other than the paper's
 
@@ -112,7 +112,7 @@ The method does not depend on the architecture: training needs a scalar energy $
 
 Two quick tests on your model before a full training run:
 
-1. **Loss gradient.** On a few configurations in float64, compare the autodiff derivative of the loss with respect to a few parameters against central finite differences. A mismatch, or a derivative of exactly zero, means the second derivative is not flowing through the model.
+1. **Correction and loss derivatives.** In float64, choose a configuration and parameter for which a component of the Hessian–vector correction changes under a small parameter perturbation. Compare the autodiff derivative of that correction component with central finite differences at several perturbation sizes. Then perturb the force label along that component to give the loss a nonzero residual and compare the loss derivatives too. A persistent mismatch warrants checking the differentiation graph. At an exact fit the squared-loss derivative is zero even when the correction depends on the parameter.
 2. **Order.** On a small system, train (or fine-tune briefly) at $h$ and $h/2$, simulate the same initial states to the same physical time, and compare with a fine reference. The error ratio should clearly exceed the classical value of about 4 (order 2); the paper's MACE models reached a fitted order of about 3.6, an error ratio of about 12.
 
 ## 7. Verification

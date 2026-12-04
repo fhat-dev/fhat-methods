@@ -13,6 +13,7 @@ attributes:
 applicability:
   learning-effective-dynamics:
     requires: {observations: [pairs], state: [periodic-field], fluctuations: [deterministic]}
+    excludes: {goal: [closure]}
     good_for: {state: [periodic-field], goal: [prediction]}
 examples:
   - category: learning-effective-dynamics

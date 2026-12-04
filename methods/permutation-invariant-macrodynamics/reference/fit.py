@@ -46,21 +46,36 @@ def state(points, scale):
     return [log(variance)/2, scale*feature(points)]
 
 
-def fit_affine(pairs):
-    """Endpoint likelihood fit with a constant full covariance and a state-affine drift."""
+def fit_drift(pairs, weights):
+    """Fit an affine drift by weighted least squares on endpoint displacements."""
     d = len(pairs[0][0])
-    data = [([1., *x], [b-a for a,b in zip(x,y,strict=True)], lag) for x,y,lag in pairs]
-    gram = [[fsum(lag*h[i]*h[j] for h,_,lag in data) for j in range(d+1)] for i in range(d+1)]
+    data = [([lag, *(lag*v for v in x)], [b-a for a, b in zip(x, y, strict=True)], weight)
+            for (x, y, lag), weight in zip(pairs, weights, strict=True)]
+    gram = [[fsum(weight*h[i]*h[j] for h, _, weight in data) for j in range(d+1)]
+            for i in range(d+1)]
     factor = cholesky(gram)
     coefficients = []
     for output in range(d):
-        rhs = [fsum(h[i]*delta[output] for h,delta,_ in data) for i in range(d+1)]
+        rhs = [fsum(weight*h[i]*delta[output] for h, delta, weight in data) for i in range(d+1)]
         coefficients.append(transpose_solve(factor, forward_solve(factor, rhs)))
-    white_time = [[(delta[i]-lag*dot(row,h))/sqrt(lag) for i,row in enumerate(coefficients)]
-                  for h,delta,lag in data]
-    covariance = [[fsum(r[i]*r[j] for r in white_time)/len(data)
+    return coefficients
+
+
+def fit_affine(pairs):
+    """Endpoint likelihood fit with a constant full covariance and a state-affine drift."""
+    coefficients = fit_drift(pairs, [1/lag for _, _, lag in pairs])
+    d = len(coefficients)
+    white_time = [
+        [(b-a-lag*g)/sqrt(lag) for a, b, g in zip(x, y, affine_drift(coefficients, x), strict=True)]
+        for x, y, lag in pairs
+    ]
+    covariance = [[fsum(r[i]*r[j] for r in white_time)/len(white_time)
                    for j in range(d)] for i in range(d)]
     return coefficients, cholesky(covariance)
+
+
+def affine_drift(coefficients, state):
+    return [dot(row, [1., *state]) for row in coefficients]
 
 
 def advance(x, drift, noise, lag, innovation):
@@ -99,7 +114,7 @@ def forecast(points, scale, coefficients, noise, lags, rng):
     x = state(points, scale)
     observable = []
     for lag in lags:
-        drift = [dot(row,[1.,*x]) for row in coefficients]
+        drift = affine_drift(coefficients, x)
         x = advance(x, drift, noise, lag, [rng.gauss(0.,1.) for _ in x])
         observable.append([x[0]])
     return observable

@@ -545,6 +545,25 @@ test('reproduction status rules', async () => {
   assert.deepEqual(reproductionErrors({ ...RECORD, runs: [{ ...run, observed: [3.9, 3.9, 3.9] }] }), []);
 });
 
+test('the commented reproductions example in templates/meta.yaml has the schema\'s fields', async () => {
+  const { readFileSync } = await import('node:fs');
+  const YAML = (await import('yaml')).default;
+  const ROOT = fileURLToPath(new URL('..', import.meta.url));
+  const text = readFileSync(join(ROOT, 'templates/meta.yaml'), 'utf8');
+  const block = text.slice(text.indexOf('# reproductions:'), text.indexOf('\nmaintainers:'));
+  const [rep] = YAML.parse(block.split('\n').map((l) => l.replace(/^# ?/, '')).join('\n')).reproductions;
+  const item = JSON.parse(readFileSync(join(ROOT, 'schema/meta.schema.json'), 'utf8')).properties.reproductions.items;
+  const keys = (obj, schema) => {
+    assert.deepEqual(Object.keys(obj).filter((k) => !(k in schema.properties)), []);
+    for (const k of schema.required) assert.ok(k in obj, `missing ${k}`);
+  };
+  keys(rep, item);
+  const run = item.properties.runs.items;
+  keys(rep.runs[0], run);
+  keys(rep.runs[0].hardware, run.properties.hardware);
+  keys(rep.runs[0].peak_memory_gb, run.properties.peak_memory_gb);
+});
+
 test('prefetch collects tier-1 dependencies and skips reproduce/ and rejected scripts', async () => {
   const { prefetchList } = await import('../scripts/prefetch.mjs');
   await withReproduction(async ({ tmp, dir, readFileSync, writeFileSync, join }) => {

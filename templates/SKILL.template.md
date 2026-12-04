@@ -38,6 +38,8 @@ description: "<At most 1024 characters. Start with what the user gets, in plain 
 
 **Step 2: check the method on your own problem.** <Checks to run on the user's problem, and how to read the results.>
 
+<Only if meta.yaml lists a reproduction that is not yet verified: say so plainly, with the words "not yet been reproduced", e.g. "The published relative error of 0.0149 on Burgers has not yet been reproduced here." Remove the sentence once it is verified.>
+
 ## 8. Failure signatures
 
 | Symptom | Likely cause |

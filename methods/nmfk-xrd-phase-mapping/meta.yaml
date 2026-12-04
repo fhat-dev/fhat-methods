@@ -22,35 +22,35 @@ applicability:
       goal: [discover-recurring-patterns]
       dataset: [related-collection]
     good_for:
-      references: [none]
+      references: ["no"]
 examples:
   - category: powder-xrd-phase-analysis
     problem: "I have hundreds of XRD patterns across a composition spread and want recurring basis patterns and their abundances without specifying candidate phases."
     features:
       goal: discover-recurring-patterns
       dataset: related-collection
-      references: none
+      references: "no"
     fits: true
   - category: powder-xrd-phase-analysis
     problem: "I have measured reference patterns and a spatial series of powder XRD patterns. I want to extract recurring basis patterns before matching them to the references."
     features:
       goal: discover-recurring-patterns
       dataset: related-collection
-      references: reference-patterns
+      references: "yes"
     fits: true
   - category: powder-xrd-phase-analysis
     problem: "I have one powder XRD pattern from an unknown sample and want to discover recurring components."
     features:
       goal: discover-recurring-patterns
       dataset: one-or-few
-      references: none
+      references: "no"
     fits: false
   - category: powder-xrd-phase-analysis
     problem: "I have a library of candidate reference patterns and a temperature series. I want to assign phase names to each measured pattern."
     features:
       goal: identify-known-phases
       dataset: related-collection
-      references: reference-patterns
+      references: "yes"
     fits: false
 sources:
   - type: paper

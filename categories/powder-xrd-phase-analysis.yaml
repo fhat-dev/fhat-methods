@@ -4,17 +4,17 @@ label: Phase analysis from powder XRD
 description: "Infer phase content from powder X-ray diffraction patterns: which phases are present, which phase patterns recur across related measurements, and how much of each phase there is."
 
 attributes:
-  - { id: approach, label: Approach, type: enum, values: [matrix-factorization], fact: "{}" }
-  - { id: input_scope, label: Input, type: enum, values: [pattern-collection], fact: "{}" }
-  - { id: reference_library, label: Reference library required, type: boolean, fact_false: "Reference library optional" }
+  - { id: approach, label: Approach, type: enum, values: [matrix-factorization, strong-line-search-match, reference-intensity-ratio, rietveld-refinement], fact: "{}" }
+  - { id: input_scope, label: Input, type: enum, values: [pattern-collection, single-pattern], fact: "{}" }
+  - { id: reference_library, label: Reference library required, type: boolean, fact_true: "Reference library required", fact_false: "Reference library optional", required: false }
   - { id: multiphase, label: Multi-phase, type: boolean, fact_true: Multi-phase }
-  - { id: peak_shift_handling, label: Peak shifts, type: enum, values: [cross-correlation], fact: "Peak shifts: {}" }
-  - { id: supervision, label: Supervision, type: enum, values: [unsupervised], fact: "{}" }
+  - { id: peak_shift_handling, label: Peak shifts, type: enum, values: [cross-correlation], fact: "Peak shifts: {}", required: false }
+  - { id: supervision, label: Supervision, type: enum, values: [unsupervised], fact: "{}", required: false }
 
 features:
   - id: goal
     question: "What do you want to obtain from the XRD data?"
-    help: "Choose phase identification when the main goal is to name known structures; choose recurring-pattern discovery when you want data-driven basis patterns shared across a related measurement series."
+    help: "Choose identification for phase names, discovery for shared basis patterns, or quantification for mass fractions of known phases."
     values:
       - id: identify-known-phases
         label: "Identify known candidate phases"
@@ -22,6 +22,9 @@ features:
       - id: discover-recurring-patterns
         label: "Discover recurring phase patterns"
         meaning: "Extract shared basis patterns and their prevalence from a related collection of measurements."
+      - id: quantify-known-phases
+        label: "Quantify known phases"
+        meaning: "Estimate mass fractions of identified crystalline phases from powder diffraction data."
 
   - id: dataset
     question: "How many related XRD patterns do you have?"
@@ -36,14 +39,24 @@ features:
 
   - id: references
     question: "Do you have reference diffraction patterns for the candidate phases?"
-    help: "Choose yes if you have measured or simulated diffraction patterns for candidate phases. Choose no if you have only your measured samples and lack candidate-phase reference patterns."
+    help: "Choose yes if you have measured or simulated powder diffraction patterns or peak lists for the candidate phases."
     values:
-      - id: reference-patterns
-        label: "Yes"
-        meaning: "Candidate phases are represented by measured or simulated reference patterns."
-      - id: none
-        label: "No"
-        meaning: "No reference diffraction patterns are available."
+      - { id: "yes", label: "Yes", meaning: "Measured or simulated reference diffraction patterns are available." }
+      - { id: "no", label: "No", meaning: "Reference diffraction patterns are unavailable." }
+
+  - id: structural_models
+    question: "Do you have structural models for the identified phases?"
+    help: "Choose yes if you have models, such as CIFs with cell parameters and atomic coordinates, suitable for refining the identified phases."
+    values:
+      - { id: "yes", label: "Yes", meaning: "Suitable crystal structure models are available." }
+      - { id: "no", label: "No", meaning: "Suitable crystal structure models are unavailable." }
+
+  - id: reference_intensity_ratios
+    question: "Do you have calibrated reference intensity ratios for the identified phases?"
+    help: "Choose yes if you have calibrated RIR values for the identified phases, such as ratios measured against corundum."
+    values:
+      - { id: "yes", label: "Yes", meaning: "Calibrated reference intensity ratios are available." }
+      - { id: "no", label: "No", meaning: "Calibrated reference intensity ratios are unavailable." }
 
 guide: |
   Use NMFk when many related nonnegative powder diffraction patterns on a common
@@ -56,21 +69,37 @@ guide: |
   factorization when the decomposition itself needs to model the shifts.
 
   Use reference-library search to assign phase names. For quantitative phase
-  fractions, consider Rietveld refinement when structural models are available,
-  or a reference-intensity-ratio workflow when suitable intensity ratios are
-  available for the phases.
+  fractions, prefer Rietveld refinement when suitable structural models exist.
+  The reference-intensity-ratio method needs less setup and can quantify phases
+  without structural models if calibrated ratios are available. For an
+  internal-standard estimate of amorphous or unassigned content, add a weighed
+  standard in either workflow.
 
-default_order: [nmfk-xrd-phase-mapping]
+default_order:
+  - nmfk-xrd-phase-mapping
+  # Identify phases from reference patterns.
+  - hanawalt-xrd-search-match
+  # Quantify phases using structural models.
+  # Quantify phases using calibrated intensity ratios.
 
 not_covered:
-  - problem: Identify known phases when reference patterns are available
-    instead: Use validated reference-library or full-pattern search-match for each measured pattern.
-    when: [ { goal: [identify-known-phases], references: [reference-patterns] } ]
   - problem: Identify known phases when reference patterns are unavailable
     instead: Obtain measured or simulated reference patterns for search-match. Use powder indexing and structure solution if the structure itself is unknown.
-    when: [ { goal: [identify-known-phases], references: [none] } ]
+    when: [{goal: [identify-known-phases], references: ["no"]}]
+  - problem: Quantify phases when only calibrated intensity ratios are available
+    instead: Use a validated reference-intensity-ratio workflow with compatible calibration and resolved peaks.
+    when: [{goal: [quantify-known-phases], structural_models: ["no"], reference_intensity_ratios: ["yes"]}]
   - problem: Discover recurring phase patterns from one or a few independent measurements
     instead: Collect a series of related powder XRD patterns with recurring components. For an isolated pattern, use reference-library search if the goal is phase identification.
-    when: [ { goal: [discover-recurring-patterns], dataset: [one-or-few] } ]
+    when: [{goal: [discover-recurring-patterns], dataset: [one-or-few]}]
+  - problem: Quantify phases when structural models and calibrated intensity ratios are both available
+    instead: Prefer an established whole-pattern refinement package or use a calibrated intensity-ratio workflow.
+    when: [{goal: [quantify-known-phases], structural_models: ["yes"], reference_intensity_ratios: ["yes"]}]
+  - problem: Quantify phases without structural models or calibrated intensity ratios
+    instead: Obtain suitable structural models for whole-pattern refinement or calibrated reference intensity ratios for the identified phases.
+    when: [{goal: [quantify-known-phases], structural_models: ["no"], reference_intensity_ratios: ["no"]}]
+  - problem: Quantify phases when only structural models are available
+    instead: Use a validated Rietveld refinement package to estimate the mass fractions.
+    when: [{goal: [quantify-known-phases], structural_models: ["yes"], reference_intensity_ratios: ["no"]}]
   - problem: Solve an unknown crystal structure from peak positions and intensities
     instead: Use powder indexing, structure solution, and crystallographic refinement.

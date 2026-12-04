@@ -26,24 +26,28 @@ features:
 
   - id: goal
     question: "What do you want to obtain?"
+    help: "Choose new candidates when you want to explore compositions or structures beyond a known database. Choose the structure of one composition when the chemical formula is fixed and you need its likely arrangement."
     values:
       - { id: new-candidates, label: "New candidate crystals", meaning: "Explore and propose crystals that are not in a given database (de novo generation)." }
       - { id: structure-of-composition, label: "The structure of one given composition", meaning: "Predict the crystal structure for a fixed chemical formula." }
 
   - id: elements
     question: "Must the crystals be built from particular elements?"
+    help: "Answer given elements if your application restricts the chemistry, for example a fixed ternary system or elements to avoid. Otherwise answer any."
     values:
       - { id: any, label: "Any elements", meaning: "No restriction on composition." }
       - { id: given-elements, label: "Given elements", meaning: "Only, or all of, a given set of elements, for example a ternary chemical system." }
 
   - id: stability
     question: "Do you want candidates biased toward thermodynamic stability, near the convex hull?"
+    help: "Answer yes if the candidates are meant for synthesis or further screening where low energy above the convex hull matters. Answer no if you value diversity or other properties more."
     values:
       - { id: "yes", label: "Yes", meaning: "Prefer structures with low energy above hull." }
       - { id: "no", label: "No preference", meaning: "Diversity or other criteria matter more." }
 
   - id: symmetry
     question: "Does space-group symmetry of the candidates matter to you?"
+    help: "Answer yes if you need symmetry-valid structures, want to choose or constrain the space group, or will compare candidates by space group. Answer no if symmetry plays no role in how you use them."
     values:
       - { id: "yes", label: "Yes", meaning: "You want symmetric, symmetry-valid crystals, or to control the space group." }
       - { id: "no", label: "No", meaning: "Symmetry is not a concern." }

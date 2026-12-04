@@ -15,6 +15,7 @@ You need a checkout of the `fhat-methods` repository, [uv](https://docs.astral.s
 2. `templates/SKILL.template.md` (copy it to `methods/<id>/SKILL.md`) and `templates/meta.yaml`, and `schema/meta.schema.json`.
 3. `scripts/check.mjs`: the required SKILL.md sections and the files a full skill must contain.
 4. The category file the method belongs to, in `categories/`: its attributes, problem form (features) and guide. `lib/select.mjs` shows how a problem form selects methods.
+   If no category fits, do not create one in the method's branch: a new category starts as an issue with the **Propose a category** form (at least three candidate methods that its questions tell apart; see "Proposing a category" in CONTRIBUTING.md). If the method needs a new question in an existing category, give it help text and make sure `npm run check` reports no unexplained empty result.
 5. `methods/stormer-verlet/` (a classical method) and `methods/learned-rk/` (a method from a recent paper): the models to follow for structure, tone, `checks/` and `verify/`.
 
 Work on a new branch named after the method, for example `draft/<method-id>`, created from `main`. Write into `methods/<method-id>/`; the id is lowercase-hyphen, at most 64 characters, and stays fixed once published (papers may link to it).

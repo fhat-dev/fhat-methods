@@ -35,7 +35,7 @@ test('the repository passes check and scan', () => {
 });
 
 test('check rejects an invalid meta.yaml and SKILL.md', () => {
-  const { errors } = checkMethods(BAD);
+  const { errors } = checkMethods(BAD, { coverage: false });
   for (const re of [
     /broken-meta: meta\.yaml \/version/,
     /broken-meta: meta\.yaml \/status/,
@@ -81,7 +81,7 @@ test('check catches an example that contradicts the method\'s applicability', as
     const text = readFileSync(meta, 'utf8');
     const at = text.indexOf('examples:');
     writeFileSync(meta, text.slice(0, at) + text.slice(at).replace('stiff: "no"', 'stiff: decaying'));
-    const { errors } = checkMethods(tmp);
+    const { errors } = checkMethods(tmp, { coverage: false });
     assert.ok(errors.some((e) => /rk4: examples\[0\] should fit, but it is excluded \(excludes stiff=decaying\)/.test(e)), errors.join('\n'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -97,7 +97,7 @@ test('check rejects drafts and only_with, and old formats, pointing to the migra
   try {
     cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
     cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
-    assert.deepEqual(checkMethods(tmp).errors, []);
+    assert.deepEqual(checkMethods(tmp, { coverage: false }).errors, []);
     // A question and a guide passage marked only_with (format 1), and a draft method.
     const catPath = join(tmp, 'categories/time-integration.yaml');
     const cat = readFileSync(catPath, 'utf8');
@@ -112,7 +112,7 @@ test('check rejects drafts and only_with, and old formats, pointing to the migra
       .replace(anchor, `${anchor}<!-- only_with: learned-rk -->Text for learned RK only. <!-- /only_with -->`));
     const metaPath = join(tmp, 'methods/learned-rk/meta.yaml');
     writeFileSync(metaPath, readFileSync(metaPath, 'utf8').replace(/^status: published$/m, 'status: draft'));
-    let { errors } = checkMethods(tmp);
+    let { errors } = checkMethods(tmp, { coverage: false });
     for (const re of [
       /categories\/time-integration\.yaml: feature "ode_family_reuse": only_with was removed in format 2: drafts live on their own branches/,
       /categories\/time-integration\.yaml: guide: <!-- only_with --> passages were removed in format 2: drafts live on their own branches/,
@@ -124,7 +124,7 @@ test('check rejects drafts and only_with, and old formats, pointing to the migra
     // Old formats are refused with the migration command.
     writeFileSync(catPath, cat.replace(/^format: 2$/m, 'format: 1'));
     writeFileSync(metaPath, readFileSync(metaPath, 'utf8').replace(/^schema_version: 3$/m, 'schema_version: 2'));
-    ({ errors } = checkMethods(tmp));
+    ({ errors } = checkMethods(tmp, { coverage: false }));
     assert.ok(has(errors, /categories\/time-integration\.yaml: format is 1, expected 2; run node scripts\/migrate\/2-to-3\.mjs/), errors.join('\n'));
     assert.ok(has(errors, /learned-rk: schema_version is 2, expected 3; run node scripts\/migrate\/2-to-3\.mjs/), errors.join('\n'));
   } finally {
@@ -171,7 +171,7 @@ test('migration 2-to-3 refuses drafts and only_with without changing any file, a
     assert.equal(res.status, 0, res.stdout + res.stderr);
     assert.match(res.stdout, new RegExp(`migrate 2-to-3: ${cats.length + ids.length} file\\(s\\) migrated`));
     restore.forEach((f) => assert.equal(readFileSync(join(tmp, f), 'utf8'), readFileSync(join(ROOT, f), 'utf8')));
-    assert.deepEqual(checkMethods(tmp).errors, []);
+    assert.deepEqual(checkMethods(tmp, { coverage: false }).errors, []);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -188,7 +188,7 @@ test('check requires a note attribute for a category attribute that may vary', a
     cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
     const catPath = join(tmp, 'categories/time-integration.yaml');
     writeFileSync(catPath, readFileSync(catPath, 'utf8').replace('varies_note: order_note', 'varies_note: no_such_note'));
-    const { errors } = checkMethods(tmp);
+    const { errors } = checkMethods(tmp, { coverage: false });
     assert.ok(errors.some((e) => /attribute "order": varies needs varies_label and varies_note/.test(e)), errors.join('\n'));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -218,7 +218,7 @@ test('check requires role, short and year on sources and validates implementatio
       impl, impl, impl,
     ];
     writeFileSync(path, YAML.stringify(meta));
-    const { errors } = checkMethods(tmp);
+    const { errors } = checkMethods(tmp, { coverage: false });
     for (const re of [
       /rk4: sources\[0\] needs role/,
       /rk4: sources\[0\] needs short/,
@@ -250,7 +250,7 @@ test('check enforces the rules for index entries', async () => {
   try {
     cpSync(join(ROOT, 'categories'), join(tmp, 'categories'), { recursive: true });
     cpSync(join(ROOT, 'methods'), join(tmp, 'methods'), { recursive: true });
-    assert.deepEqual(checkMethods(tmp).errors, []);
+    assert.deepEqual(checkMethods(tmp, { coverage: false }).errors, []);
     const dir = join(tmp, 'methods/wyckoff-transformer');
     const meta = YAML.parse(readFileSync(join(dir, 'meta.yaml'), 'utf8'));
     const repo = meta.upstream.repository;
@@ -264,7 +264,7 @@ test('check enforces the rules for index entries', async () => {
       .replace('## Key cautions\n', '## Key cautions\n\nIt is usually fast enough.\n\n- Works best on [main](' + repo + '/blob/main/README.md).\n')
       .replace('## Official guides', '```sh\npip install something\n```\n\n## Official guides');
     writeFileSync(join(dir, 'SKILL.md'), skill);
-    const { errors } = checkMethods(tmp);
+    const { errors } = checkMethods(tmp, { coverage: false });
     for (const re of [
       /index entry must not have evidence or runtime/,
       /upstream\.guides\[0\] must link to .*\/blob\/[0-9a-f]{40}\//,
@@ -280,4 +280,23 @@ test('check enforces the rules for index entries', async () => {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('category coverage reports an unexplained empty result and a question without help', async () => {
+  const { categoryCoverage } = await import('../scripts/coverage.mjs');
+  const category = {
+    id: 'toy',
+    features: [
+      { id: 'a', question: 'A?', help: 'Decide from the data.', values: [{ id: 'x' }, { id: 'y' }] },
+      { id: 'b', question: 'B?', values: [{ id: 'p' }, { id: 'q' }] },
+    ],
+    not_covered: [{ problem: 'b=q', instead: 'elsewhere', when: [{ b: ['q'] }] }],
+  };
+  const method = { id: 'm', categories: ['toy'], applicability: { toy: { requires: { a: ['x'] } } } };
+  const { errors } = categoryCoverage(category, [method]);
+  assert.ok(errors.some((e) => /feature "b" needs help/.test(e)), errors.join('; '));
+  assert.ok(errors.some((e) => /1 of 4 distinct answer combinations .* a=y b=p/.test(e)), errors.join('; '));
+  category.not_covered.push({ problem: 'a=y', instead: 'elsewhere', when: [{ a: ['y'] }] });
+  category.features[1].help = 'Decide from the data.';
+  assert.deepEqual(categoryCoverage(category, [method]).errors, []);
 });

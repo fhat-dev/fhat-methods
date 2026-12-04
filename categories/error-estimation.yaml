@@ -14,6 +14,7 @@ attributes:
 features:
   - id: goal
     question: "What do you want to know or improve?"
+    help: "Choose by what you will do with the answer: report an error bar, use a more accurate number, test that an implementation converges as designed, or decide where to refine a mesh or step."
     values:
       - { id: error-estimate, label: "How large the error is", meaning: "An estimate of the discretization error of a computed value." }
       - { id: improved-value, label: "A more accurate value", meaning: "Combine existing results into a better one." }
@@ -39,6 +40,7 @@ features:
 
   - id: known_order
     question: "Do you know the theoretical order of convergence?"
+    help: "Answer yes when the method's documentation or a textbook states its order for your problem, and the solution is smooth enough for that order to hold. Answer no when the order is unknown or may be reduced, for example by nonsmooth data, singularities or step-size control."
     values:
       - { id: "yes", label: "Yes", meaning: "For example 2 for Störmer–Verlet or the trapezoidal rule." }
       - { id: "no", label: "No", meaning: "It has to be estimated from the results." }

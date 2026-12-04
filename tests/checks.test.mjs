@@ -344,11 +344,18 @@ async function withReproduction(fn) {
     const metaPath = join(dir, 'meta.yaml');
     const base = YAML.parse(readFileSync(metaPath, 'utf8'));
     const write = (reproductions) => writeFileSync(metaPath, YAML.stringify({ ...base, reproductions }));
-    await fn({ tmp, dir, write, readFileSync, writeFileSync, join });
+    // SKILL.md with or without the sentence that the result has not yet been reproduced.
+    const skillPath = join(dir, 'SKILL.md');
+    const skill = readFileSync(skillPath, 'utf8');
+    const say = (sentence) => writeFileSync(skillPath, sentence ? `${skill}\n${sentence}\n` : skill);
+    say(NOT_REPRODUCED);
+    await fn({ tmp, dir, write, say, readFileSync, writeFileSync, join });
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 }
+
+const NOT_REPRODUCED = 'The published convergence order of 4 has not yet been reproduced here.';
 
 const RECORD = {
   id: 'order-four',
@@ -451,6 +458,39 @@ test('a maintainer\'s run must be by someone listed in MAINTAINERS.yaml', async 
     ]) assert.ok(has(r, re), `expected an error matching ${re}\n${r.join('\n')}`);
     writeFileSync(file, 'maintainers: []\n');
     assert.ok(has(checkMethods(tmp, { coverage: false }).errors, /MAINTAINERS\.yaml: "maintainers" must be a non-empty list/));
+  });
+});
+
+test('SKILL.md must say when a reproduction is planned or reported, and drop it once verified', async () => {
+  const { codeHash } = await import('../scripts/code-hash.mjs');
+  await withReproduction(async ({ tmp, dir, write, say, readFileSync, writeFileSync, join }) => {
+    const run = { ...RUN, code_hash: codeHash(dir, RECORD.script) };
+    const check = () => checkMethods(tmp, { coverage: false });
+    const outdated = /rk4: SKILL\.md says a result has "not yet been reproduced", but every reproduction is verified; remove the outdated sentence/;
+    // Planned or reported without the sentence: an error naming the reproduction and what to write.
+    say(null);
+    for (const [status, runs] of [['planned', undefined], ['reported', [run]]]) {
+      write([{ ...RECORD, runs }]);
+      assert.deepEqual(check().errors, [`rk4: reproductions[0] "order-four" is ${status}: SKILL.md must say that its result has "not yet been reproduced" here, for example: "The published value of 4 (Kutta 1901, Section 2) has not yet been reproduced here."`]);
+    }
+    // The phrase matches without regard to case or line breaks.
+    say('The order NOT YET\nbeen reproduced, says this test.');
+    assert.deepEqual(check().errors, []);
+    // Stale: a warning that also asks for the sentence.
+    write([{ ...RECORD, runs: [{ ...run, code_hash: 'f'.repeat(64) }] }]);
+    let r = check();
+    assert.deepEqual(r.errors, []);
+    assert.ok(has(r.warnings, /"order-four" is stale: .*; run it again, and until then say in SKILL\.md that the result has not yet been reproduced for the current code/), r.warnings.join('\n'));
+    // Verified: the sentence is outdated, a warning.
+    write([{ ...RECORD, runs: [{ ...run, by: 'maintainer', role: 'maintainer' }] }]);
+    r = check();
+    assert.deepEqual(r.errors, []);
+    assert.ok(has(r.warnings, outdated), r.warnings.join('\n'));
+    say(null);
+    assert.ok(!has(check().warnings, outdated));
+    // One verified and one planned: the sentence is still needed.
+    write([{ ...RECORD, runs: [{ ...run, by: 'maintainer', role: 'maintainer' }] }, { ...RECORD, id: 'order-again' }]);
+    assert.ok(has(check().errors, /"order-again" is planned: SKILL\.md must say/));
   });
 });
 

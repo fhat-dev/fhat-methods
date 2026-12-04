@@ -5,7 +5,8 @@
 // coverage (scripts/coverage.mjs): help on every question and no unexplained empty result.
 // Reproduction records are checked too: every run's mean must lie in its accept range, and each
 // record's status is derived from the current code_hash (lib/reproductions.mjs). A maintainer's run
-// must be by someone listed in MAINTAINERS.yaml.
+// must be by someone listed in MAINTAINERS.yaml, and SKILL.md must say when a result has not yet
+// been reproduced.
 // Usage: node scripts/check.mjs [root]
 import { readFileSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
@@ -178,6 +179,9 @@ export function indexEntryErrors(meta, body) {
 }
 
 const LOGIN_RE = /^[A-Za-z0-9](?:-?[A-Za-z0-9])*$/;
+// SKILL.md says this while a reproduction is planned or reported (CONTRIBUTING.md, Reproductions).
+const NOT_REPRODUCED = 'not yet been reproduced';
+const NOT_REPRODUCED_RE = /not\s+yet\s+been\s+reproduced/i;
 
 /** The GitHub logins in MAINTAINERS.yaml, lowercased, and problems with the file's shape. */
 export function loadMaintainers(root = ROOT) {
@@ -332,8 +336,15 @@ export function checkMethods(root = ROOT, { coverage = true } = {}) {
         let hash = null;
         try { hash = codeHash(dir, r.script); } catch (e) { err(`${where}: ${e.message}`); continue; }
         const status = reproductionStatus(r, hash);
-        if (status === 'stale') warnings.push(`${id}: ${where} is stale: no run matches the current code_hash ${hash}; run it again`);
+        if (status === 'stale') warnings.push(`${id}: ${where} is stale: no run matches the current code_hash ${hash}; run it again, and until then say in SKILL.md that the result has ${NOT_REPRODUCED} for the current code`);
+        if ((status === 'planned' || status === 'reported') && !NOT_REPRODUCED_RE.test(body)) {
+          err(`${where} is ${status}: SKILL.md must say that its result has "${NOT_REPRODUCED}" here, for example: "The published value of ${r.published} (${r.cites}) has ${NOT_REPRODUCED} here."`);
+        }
         reproductions.push({ method: id, id: r.id, status, code_hash: hash });
+      }
+      const statuses = reproductions.filter((x) => x.method === id).map((x) => x.status);
+      if (statuses.length && statuses.every((s) => s === 'verified') && NOT_REPRODUCED_RE.test(body)) {
+        warnings.push(`${id}: SKILL.md says a result has "${NOT_REPRODUCED}", but every reproduction is verified; remove the outdated sentence`);
       }
       for (const f of files.filter((f) => f.startsWith('reproduce/'))) {
         const script = f.replace(/\.lock$/, '');

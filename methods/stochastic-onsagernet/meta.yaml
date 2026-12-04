@@ -14,7 +14,9 @@ applicability:
   learning-effective-dynamics:
     requires: {observations: [pairs], state: [vector], fluctuations: [diffusion]}
     excludes: {goal: [stationary-physics]}
-    excludes_when: [{goal: [prediction], euler_fit: [inadequate]}]
+    excludes_when:
+      - {goal: [closure], particle_order: [invariant]}
+      - {goal: [prediction], euler_fit: [inadequate]}
     good_for: {goal: [closure, prediction], euler_fit: [adequate]}
 examples:
   - category: learning-effective-dynamics

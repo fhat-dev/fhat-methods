@@ -81,20 +81,15 @@ default_order:
   - hanawalt-xrd-search-match
   # Quantify phases using structural models.
   # Quantify phases using calibrated intensity ratios.
+  - reference-intensity-ratio-xrd
 
 not_covered:
   - problem: Identify known phases when reference patterns are unavailable
     instead: Obtain measured or simulated reference patterns for search-match. Use powder indexing and structure solution if the structure itself is unknown.
     when: [{goal: [identify-known-phases], references: ["no"]}]
-  - problem: Quantify phases when only calibrated intensity ratios are available
-    instead: Use a validated reference-intensity-ratio workflow with compatible calibration and resolved peaks.
-    when: [{goal: [quantify-known-phases], structural_models: ["no"], reference_intensity_ratios: ["yes"]}]
   - problem: Discover recurring phase patterns from one or a few independent measurements
     instead: Collect a series of related powder XRD patterns with recurring components. For an isolated pattern, use reference-library search if the goal is phase identification.
     when: [{goal: [discover-recurring-patterns], dataset: [one-or-few]}]
-  - problem: Quantify phases when structural models and calibrated intensity ratios are both available
-    instead: Prefer an established whole-pattern refinement package or use a calibrated intensity-ratio workflow.
-    when: [{goal: [quantify-known-phases], structural_models: ["yes"], reference_intensity_ratios: ["yes"]}]
   - problem: Quantify phases without structural models or calibrated intensity ratios
     instead: Obtain suitable structural models for whole-pattern refinement or calibrated reference intensity ratios for the identified phases.
     when: [{goal: [quantify-known-phases], structural_models: ["no"], reference_intensity_ratios: ["no"]}]

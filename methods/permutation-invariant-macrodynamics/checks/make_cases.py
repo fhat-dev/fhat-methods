@@ -37,9 +37,9 @@ def build():
         dict(name="mean of per-trajectory squared relative errors", operation="mean_relative_error", tol=1e-12,
              inputs=dict(predicted=[[[1.2], [.7]], [[3.6], [5.2]]],
                          observed=[[[1.], [.5]], [[4.], [5.]]])),
-        dict(name="normalized interaction energy of a three-particle frame",
+        dict(name="normalized interaction energy of a four-particle frame",
              operation="normalized_interaction_energy", tol=1e-12,
-             inputs=dict(points=[[0., 0.], [.6, 0.], [0., .8]])),
+             inputs=dict(points=[[0., 0.], [.6, 0.], [0., .8], [.6, 1.6]])),
     ]
     for case in cases:
         case["expected"] = getattr(reference,case["operation"])(**case["inputs"])

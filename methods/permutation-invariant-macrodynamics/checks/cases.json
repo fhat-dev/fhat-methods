@@ -311,7 +311,7 @@
       "expected": 0.03443902439024389
     },
     {
-      "name": "normalized interaction energy of a three-particle frame",
+      "name": "normalized interaction energy of a four-particle frame",
       "operation": "normalized_interaction_energy",
       "tol": 1e-12,
       "inputs": {
@@ -327,10 +327,14 @@
           [
             0.0,
             0.8
+          ],
+          [
+            0.6,
+            1.6
           ]
         ]
       },
-      "expected": 0.12312997607757321
+      "expected": 0.2006076940032588
     }
   ]
 }

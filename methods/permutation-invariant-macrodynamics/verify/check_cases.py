@@ -87,6 +87,10 @@ def extensive_energy(points):
     return reference.normalized_interaction_energy(points)*len(points)*(len(points)-1)/2
 
 
+def energy_per_particle(points):
+    return extensive_energy(points)/len(points)
+
+
 mean_features = reference.mean_features
 with patch.object(reference, "mean_features", sum_pool):
     assert check_port.failed_cases(reference,[c for c in stored["cases"] if c["operation"]=="encode"])
@@ -101,6 +105,7 @@ for label, operation, mutant in [
     ("rate error in place of endpoint error", "deterministic_endpoint_loss", rate_loss),
     ("pooling trajectories before forming relative errors", "mean_relative_error", pooled_relative_error),
     ("total energy in place of the pair mean", "normalized_interaction_energy", extensive_energy),
+    ("dividing by particle count instead of pair count", "normalized_interaction_energy", energy_per_particle),
 ]:
     port = SimpleNamespace(**{operation: mutant})
     failed = check_port.failed_cases(port,[c for c in stored["cases"] if c["operation"]==operation])

@@ -104,7 +104,7 @@ not_covered:
   - problem: The requested deterministic closure is outside the library's invariant-particle route.
     instead: If the inputs are unordered particle sets, choose invariance required. For other inputs, construct and validate an observable-preserving state with additional measurements or time delays, then fit its deterministic law.
     when:
-      - { fluctuations: [deterministic], goal: [closure], state: [vector], particle_order: [no-requirement] }
+      - { fluctuations: [deterministic], goal: [closure], particle_order: [no-requirement] }
       - { fluctuations: [deterministic], goal: [closure], state: [periodic-field] }
     exclusive: true
   - problem: The requested stationary physics requires an invariant density that the diffusion lacks.

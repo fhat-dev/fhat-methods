@@ -82,6 +82,22 @@ test('deterministic closure selects the invariant particle route when required',
   assert.ok(ordered.outside_library.some(({ problem }) => /deterministic closure/.test(problem)));
 });
 
+test('deterministic closure with an unknown state excludes Spectral OnsagerNet', () => {
+  const category = categories['learning-effective-dynamics'];
+  const form = { observations: 'pairs', state: 'unknown', fluctuations: 'deterministic', goal: 'closure' };
+  for (const particle_order of ['invariant', 'unknown']) {
+    const result = selectMethods(category, methods, { ...form, particle_order });
+    assert.deepEqual(ids(result), ['permutation-invariant-macrodynamics']);
+    assert.ok(result.excluded.some(({ id, because }) => id === 'spectral-onsagernet'
+      && because.some(({ rule, feature }) => rule === 'excludes' && feature === 'goal')));
+    assert.ok(result.candidates[0].assumptions.some(({ feature }) => feature === 'state'));
+  }
+
+  const outside = selectMethods(category, methods, { ...form, particle_order: 'no-requirement' });
+  assert.equal(outside.none_fit, true);
+  assert.ok(outside.outside_library.some(({ problem }) => /deterministic closure/.test(problem)));
+});
+
 test('a conservative long run puts a symplectic method first', () => {
   const r = selectMethods(ti, methods, { structure: 'separable-hamiltonian', long_time: 'yes' });
   assert.ok(['stormer-verlet', 'yoshida4', 'symplectic-euler'].includes(ids(r)[0]), ids(r).join());

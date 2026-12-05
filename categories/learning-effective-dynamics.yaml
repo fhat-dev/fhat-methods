@@ -76,6 +76,9 @@ features:
       - { id: other-field, label: Other field geometry, meaning: A nonperiodic or irregular spatial domain or transport requiring a general spatial operator. }
 
 guide: |
+  To learn a direct map from a field to a steady-state or fixed-horizon PDE solution,
+  see pde-operator-learning. Use this category when the goal is to infer an
+  evolution law from timed observations.
   If the governing equation is already available and you want a numerical trajectory, see
   the time-integration category. To learn a deterministic vector field, check that the
   measured coordinates resolve the motion and that repeated observations are consistent

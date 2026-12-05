@@ -1,0 +1,46 @@
+format: 2
+id: pde-operator-learning
+label: Learning PDE solution operators
+description: Learn a reusable map from paired input fields and PDE solutions for a family of problems.
+attributes:
+  - { id: representation, label: Input representation, type: enum, values: [cartesian-grid] }
+  - { id: prediction, label: Prediction representation, type: enum, values: [cartesian-grid] }
+
+features:
+  - id: input_layout
+    question: How are the input fields sampled?
+    help: Choose compatible Cartesian grids if each field is available on a regular tensor-product grid on the same physical domain with consistent axes. Grid resolution can vary.
+    values:
+      - { id: cartesian-grid, label: Compatible Cartesian grids, meaning: Regular arrays with uniform spacing along each axis. }
+      - { id: other-sampling, label: Other point or mesh sampling, meaning: At least one input needs a different geometry or sampling layout. }
+  - id: output_locations
+    question: Where do you need predictions?
+    help: First check whether every query coincides with an input location for that case. Otherwise choose another Cartesian grid for a complete regular output grid on the same domain, or choose scattered points for other query sets.
+    values:
+      - { id: at-input-locations, label: At input locations, meaning: All requested outputs lie on sampled input nodes. }
+      - { id: on-another-cartesian-grid, label: On another Cartesian grid, meaning: The output is a full compatible regular grid that includes new locations. }
+      - { id: at-scattered-points, label: At other scattered points, meaning: The queries include off-input locations and do not form a compatible full Cartesian grid. }
+
+default_order: [fourier-neural-operator]
+
+guide: |
+  Use a supervised operator surrogate when many related input fields and reference
+  solutions are available and you expect to solve new instances. For a known equation
+  and a small number of instances, use a numerical PDE solver. For a governing
+  evolution law inferred from timed data, see learning-effective-dynamics. A map to
+  a specified time or to a steady state belongs here.
+
+  FNO predicts on the grid where its input is evaluated. For a different Cartesian
+  output grid, evaluate the input fields there directly or validate the resampling
+  error. Reuse the weights for the same physical modes and check held-out error on
+  the new grid. Hold out entire input functions when testing transfer.
+
+not_covered:
+  - problem: Inputs are not available on compatible Cartesian grids.
+    instead: For shared sensor locations, consider a fixed-sensor DeepONet with a coordinate decoder. For sampling that varies by case, consider a graph kernel network. Use validated resampling if you can represent the fields on a compatible grid.
+    when: [{ input_layout: [other-sampling] }]
+    exclusive: true
+  - problem: Inputs are on Cartesian grids and off-grid queries are scattered.
+    instead: Consider DeepONet for shared input sensors. For varying input locations, consider a graph kernel network if input features can be supplied at the additional nodes. Otherwise use a method with a separate input-to-query mapping.
+    when: [{ input_layout: [cartesian-grid], output_locations: [at-scattered-points] }]
+    exclusive: true

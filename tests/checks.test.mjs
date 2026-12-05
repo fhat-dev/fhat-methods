@@ -567,7 +567,8 @@ test('the commented reproductions example in templates/meta.yaml has the schema\
 test('prefetch collects tier-1 dependencies and skips reproduce/ and rejected scripts', async () => {
   const { prefetchList } = await import('../scripts/prefetch.mjs');
   await withReproduction(async ({ tmp, dir, readFileSync, writeFileSync, join }) => {
-    assert.deepEqual(prefetchList(tmp), { scripts: [], errors: [] });
+    const only = new Set(['rk4']);
+    assert.deepEqual(prefetchList(tmp, only), { scripts: [], errors: [] });
     const pin = (rel, dep) => {
       const p = join(dir, rel);
       writeFileSync(p, readFileSync(p, 'utf8').replace('# dependencies = []', `# dependencies = ["${dep}"]`));
@@ -575,7 +576,7 @@ test('prefetch collects tier-1 dependencies and skips reproduce/ and rejected sc
     pin('verify/check_method.py', 'numpy==2.3.5');
     pin('verify/check_negative.py', 'numpy==2.3.5');
     pin('verify/check_cases.py', 'scipy==1.16.3');
-    const { scripts, errors } = prefetchList(tmp);
+    const { scripts, errors } = prefetchList(tmp, only);
     assert.deepEqual(scripts.map((s) => `${s.id}/${s.script}`), ['rk4/verify/check_method.py']);
     assert.deepEqual(scripts[0].dependencies, ['numpy==2.3.5']);
     assert.ok(has(errors, /rk4\/verify\/check_cases\.py: dependency "scipy==1\.16\.3" is not allowed outside reproduce\/.*; not fetched/), errors.join('\n'));

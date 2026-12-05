@@ -31,11 +31,11 @@ The branch converts ordered input samples into coefficients. The trunk evaluates
 
 Let $x_1,\dots,x_m$ be fixed input sensor locations and let $s(u)=(u(x_1),\dots,u(x_m))$. Define and retain an order for those sensors. For multiple input channels, use a consistent flattening order and include each channel in the branch input width. The output in this skill is scalar.
 
-1. **Encode the input.** The branch is a pointwise-in-case MLP taking $s(u)$ to $b(u)\in\mathbb R^p$. Each layer uses $z=W h+c$ with rows of $W$ indexed by output unit. Use $\tanh(z)$ on hidden layers and an affine final layer.
-2. **Encode the query.** The trunk maps the coordinate vector $y$ to $t(y)\in\mathbb R^p$. Use the same affine layer convention and apply $\tanh$ after each layer, including the final trunk layer. The final widths of branch and trunk must match. The reference uses these MLP choices for the unstacked architecture with one branch network. [Lu et al., Fig. 1d](https://doi.org/10.1038/s42256-021-00302-5)
+1. **Encode the input.** The branch is a pointwise-in-case MLP taking $s(u)$ to $b(u)\in\mathbb R^p$. Each layer uses $z=W h+c$ with rows of $W$ indexed by output unit. The reference uses $\tanh(z)$ on hidden layers and chooses an affine final branch layer.
+2. **Encode the query.** The trunk maps the coordinate vector $y$ to $t(y)\in\mathbb R^p$. Use the same affine layer convention and apply $\tanh$ after each layer, including the final trunk layer. The final widths of branch and trunk must match. The reference uses these MLP choices for the unstacked architecture with one branch network. [Lu et al., arXiv v3, Fig. 1d and §2.1](https://arxiv.org/html/1910.03193v3#S2.SS1)
 3. **Combine them.** Predict
    $$\widehat G(u)(y) = \sum_{k=1}^p b_k(u)t_k(y) + b_0,$$
-   with one learned scalar $b_0$ shared across all cases and queries. For a common set of $Q$ queries and $B$ input functions, form $B_{\rm branch}$ of shape $B\times p$, $T$ of shape $Q\times p$, and compute $B_{\rm branch}T^T+b_0$ to return every pair. If different queries are paired with each input, evaluate and contract only the labelled pairs using the same formula. [Lu et al., Fig. 1 and Methods](https://doi.org/10.1038/s42256-021-00302-5)
+   with one learned scalar $b_0$ shared across all cases and queries. For a common set of $Q$ queries and $B$ input functions, form $B_{\rm branch}$ of shape $B\times p$, $T$ of shape $Q\times p$, and compute $B_{\rm branch}T^T+b_0$ to return every pair. If different queries are paired with each input, evaluate and contract only the labelled pairs using the same formula. [Lu et al., arXiv v3, Eq. (2)](https://arxiv.org/html/1910.03193v3#S2.E2)
 4. **Fit both networks.** Minimize $N^{-1}\sum_{(i,j)}(\widehat G(u_i)(y_{ij})-z_{ij})^2$ over the $N$ labelled pairs by backpropagating through both subnetworks and the bias. If each function contributes different numbers of labels, decide whether the objective should weight pairs or functions equally. The reference uses Adam with a common query array and weights all pairs equally.
 5. **Evaluate at new coordinates.** Apply the same sensor order and scaling. Compute branch features once per new input function and reuse them for each desired query. Verify accuracy over the actual query domain and the deployment distribution of input functions.
 
@@ -58,7 +58,7 @@ When you write code using this method, add the comment `deeponet v0.1.0, Lu et a
 
 **Step 1. Check your port.** Implement `predict` in a `port_adapter.py` in your working directory using `checks/cases.json`. From that directory run `python3 /path/to/deeponet/checks/check_port.py` and show the result to the user. For another language, evaluate the positional arguments in each case and compare the returned arrays to the expected arrays with the stated absolute tolerance.
 
-**Step 2. Check your application.** Hold out whole inputs and assess error at both familiar and newly requested coordinates. Check whether two inputs that look the same at the sensors have different targets. The antiderivative experiment uses the ratio of Euclidean norms of the flattened prediction error and target arrays, with a pass limit of $0.025$. If the target array is all zero, use an absolute error criterion. The example is a scaled analytic instance of the published Problem 1.A with a polynomial input family. [Lu et al., Eq. (4)](https://doi.org/10.1038/s42256-021-00302-5)
+**Step 2. Check your application.** Hold out whole inputs and assess error at both familiar and newly requested coordinates. Check whether two inputs that look the same at the sensors have different targets. The antiderivative experiment uses the ratio of Euclidean norms of the flattened prediction error and target arrays, with a pass limit of $0.025$. If the target array is all zero, use an absolute error criterion. The example is a scaled analytic instance of the antiderivative problem with a polynomial input family. [Lu et al., arXiv v3, §4.1.1](https://arxiv.org/html/1910.03193v3#S4.SS1.SSS1)
 
 ## 8. Failure signatures
 
@@ -82,4 +82,5 @@ uv run verify/check_antiderivative.py
 
 ## 10. Sources
 
-- Lu, Jin, Pang, Zhang and Karniadakis (2021), *Learning nonlinear operators via DeepONet based on the universal approximation theorem of operators*. Fig. 1 gives the architecture, and Problem 1.A gives the antiderivative map. [Paper](https://doi.org/10.1038/s42256-021-00302-5)
+- Lu, Jin, Pang, Zhang and Karniadakis (2021), *Learning nonlinear operators via DeepONet based on the universal approximation theorem of operators*. [Journal article](https://doi.org/10.1038/s42256-021-00302-5)
+- Lu, Jin and Karniadakis (2020), *DeepONet: Learning nonlinear operators for identifying differential equations based on the universal approximation theorem of operators*. The open preprint gives the unstacked architecture and scalar bias in §2.1, Fig. 1d and Eq. (2), and the antiderivative problem in §4.1.1. [arXiv v3](https://arxiv.org/html/1910.03193v3)

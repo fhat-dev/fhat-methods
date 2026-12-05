@@ -1,4 +1,4 @@
-"""A small antiderivative experiment from the problem in Lu et al., Problem 1.A."""
+"""A small antiderivative experiment from Lu et al., arXiv v3, section 4.1.1."""
 
 import numpy as np
 

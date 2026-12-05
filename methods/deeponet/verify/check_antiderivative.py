@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy==2.2.6"]
 # ///
-"""Check a scaled-down analytic counterpart to Lu et al.'s Problem 1.A."""
+"""Check a scaled-down analytic counterpart to the antiderivative problem in Lu et al., arXiv v3, section 4.1.1."""
 
 import sys
 from pathlib import Path

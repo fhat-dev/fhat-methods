@@ -1,0 +1,48 @@
+schema_version: 3
+id: deeponet
+version: 0.1.0
+status: published
+level: full
+title: Predict solution values at new coordinates from fixed input sensors
+summary: Train a branch network on shared sensors and a trunk network on query coordinates, then evaluate both on unseen input functions and queries.
+categories: [pde-operator-learning]
+tags: [neural-operator, sensor-data, surrogate-model]
+aliases: [DeepONet, Deep Operator Network, Unstacked DeepONet]
+attributes:
+  pde-operator-learning: {representation: shared-sensors, prediction: coordinate-queries}
+applicability:
+  pde-operator-learning:
+    requires: {input_locations: [shared-locations]}
+    good_for: {input_layout: [other-sampling], output_locations: [at-scattered-points]}
+examples:
+  - category: pde-operator-learning
+    problem: I sample each forcing field at the same irregular sensor coordinates and need solution values at new coordinates inside the domain.
+    features: {input_layout: other-sampling, input_locations: shared-locations, output_locations: at-scattered-points}
+    fits: true
+  - category: pde-operator-learning
+    problem: The inputs use the same finite-element mesh in each run and I want a model that predicts solution values on its nodes.
+    features: {input_layout: other-sampling, input_locations: shared-locations, output_locations: at-input-locations}
+    fits: true
+  - category: pde-operator-learning
+    problem: My input sensors move each time and I have no validated shared representation for the fields.
+    features: {input_layout: other-sampling, input_locations: varying-locations, output_locations: at-scattered-points}
+    fits: false
+  - category: pde-operator-learning
+    problem: I have a shared Cartesian input grid and need a whole compatible finer Cartesian output grid, where I can evaluate each input.
+    features: {input_layout: cartesian-grid, input_locations: shared-locations, output_locations: on-another-cartesian-grid}
+    fits: false
+    use_instead: fourier-neural-operator
+sources:
+  - type: paper
+    role: origin
+    short: Lu et al.
+    year: 2021
+    citation: L. Lu, P. Jin, G. Pang, Z. Zhang and G. E. Karniadakis. Learning nonlinear operators via DeepONet based on the universal approximation theorem of operators. Nature Machine Intelligence 3, 218–229 (2021).
+    doi: 10.1038/s42256-021-00302-5
+evidence:
+  - script: verify/check_cases.py
+    checks: Checks portable predictions against independent scalar arithmetic, rejects five porting mistakes, and checks every trainable parameter by finite differences.
+  - script: verify/check_antiderivative.py
+    checks: Fits a small analytic instance of Problem 1.A and verifies both held-out prediction and the ambiguity caused by insufficient sensor coverage.
+maintainers: [{name: hessian222, github: hessian222}]
+runtime: {language: Python 3.11+, dependencies: [numpy]}

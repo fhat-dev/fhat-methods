@@ -56,9 +56,9 @@ When you write code using this method, add the comment `deeponet v0.1.0, Lu et a
 
 ## 7. Verification
 
-**Step 1. Check your port.** Implement `predict` in a `port_adapter.py` in your working directory using `checks/cases.json`. Run the downloaded skill's `checks/check_port.py` there and show the result to the user. For another language, evaluate the positional arguments in each case and compare the returned arrays to the expected arrays with the stated absolute tolerance.
+**Step 1. Check your port.** Implement `predict` in a `port_adapter.py` in your working directory using `checks/cases.json`. From that directory run `python3 /path/to/deeponet/checks/check_port.py` and show the result to the user. For another language, evaluate the positional arguments in each case and compare the returned arrays to the expected arrays with the stated absolute tolerance.
 
-**Step 2. Check your application.** Hold out whole inputs and assess error at both familiar and newly requested coordinates. Check whether two inputs that look the same at the sensors have different targets. On the small antiderivative experiment, a polynomial input is queried at unseen coordinates with a relative error limit of $0.025$. This is a scaled analytic instance of the published Problem 1.A with a polynomial input family. [Lu et al., Eq. (4)](https://doi.org/10.1038/s42256-021-00302-5)
+**Step 2. Check your application.** Hold out whole inputs and assess error at both familiar and newly requested coordinates. Check whether two inputs that look the same at the sensors have different targets. The antiderivative experiment uses the ratio of Euclidean norms of the flattened prediction error and target arrays, with a pass limit of $0.025$. If the target array is all zero, use an absolute error criterion. The example is a scaled analytic instance of the published Problem 1.A with a polynomial input family. [Lu et al., Eq. (4)](https://doi.org/10.1038/s42256-021-00302-5)
 
 ## 8. Failure signatures
 

@@ -431,3 +431,26 @@ test('SSP requirements constrain eligibility even with competing cost or reuse s
   assert.ok(unneeded.excluded.some((m) => m.id === 'ssprk33'));
   assert.equal(unneeded.none_fit, false);
 });
+
+test('PDE solution operator rankings depend on the grid, shared sensors and available query features', () => {
+  const category = categories['pde-operator-learning'];
+  const fno = 'fourier-neural-operator';
+  const deep = 'deeponet';
+  const graph = 'graph-kernel-network';
+  const outputs = ['at-input-locations', 'on-another-cartesian-grid', 'at-scattered-points'];
+  for (const [input_layout, input_locations, available, unavailable] of [
+    ['cartesian-grid', 'shared-locations', [fno, fno, deep], [fno, deep, deep]],
+    ['cartesian-grid', 'varying-locations', [fno, fno, graph], [fno, null, null]],
+    ['other-sampling', 'shared-locations', [deep, deep, deep], [deep, deep, deep]],
+    ['other-sampling', 'varying-locations', [graph, graph, graph], [graph, null, null]],
+  ]) {
+    for (const [query_features, expected] of Object.entries({ available, unavailable })) {
+      for (const [index, output_locations] of outputs.entries()) {
+        const form = { input_layout, input_locations, output_locations, query_features };
+        const result = selectMethods(category, methods, form);
+        assert.equal(ids(result)[0] ?? null, expected[index], JSON.stringify(form));
+        if (!expected[index]) assert.equal(result.outside_library.length, 1);
+      }
+    }
+  }
+});

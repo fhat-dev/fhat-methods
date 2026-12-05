@@ -1,0 +1,56 @@
+schema_version: 3
+id: fourier-neural-operator
+version: 0.1.0
+status: published
+level: full
+title: Predict PDE solution fields on a regular grid
+summary: Train a reusable Fourier Neural Operator from paired input and solution fields and test it on held-out fields and new grid resolutions.
+categories: [pde-operator-learning]
+tags: [neural-operator, pde, fft, surrogate-model]
+aliases: [Fourier Neural Operator, FNO]
+attributes:
+  pde-operator-learning: {representation: cartesian-grid, prediction: cartesian-grid}
+applicability:
+  pde-operator-learning:
+    requires: {input_layout: [cartesian-grid], output_locations: [at-input-locations, on-another-cartesian-grid]}
+examples:
+  - category: pde-operator-learning
+    problem: I have many coefficient and solution fields on aligned rectangular grids and want a surrogate for new coefficients on the same grid.
+    features: {input_layout: cartesian-grid, output_locations: at-input-locations}
+    fits: true
+  - category: pde-operator-learning
+    problem: I can sample new periodic forcing functions on a finer regular grid and want to predict the corresponding solutions there with the same model.
+    features: {input_layout: cartesian-grid, output_locations: on-another-cartesian-grid}
+    fits: true
+  - category: pde-operator-learning
+    problem: Every simulation supplies a different unstructured mesh, and I need predictions on those nodes.
+    features: {input_layout: other-sampling, output_locations: at-input-locations}
+    fits: false
+  - category: pde-operator-learning
+    problem: My inputs are gridded, but the model must predict directly at scattered sensor coordinates outside the input nodes.
+    features: {input_layout: cartesian-grid, output_locations: at-scattered-points}
+    fits: false
+sources:
+  - type: paper
+    role: origin
+    short: Li et al.
+    year: 2021
+    citation: Z. Li et al. Fourier Neural Operator for Parametric Partial Differential Equations. ICLR (2021).
+    arxiv: "2010.08895v3"
+    url: https://arxiv.org/html/2010.08895v3
+evidence:
+  - script: verify/check_cases.py
+    checks: Verifies portable cases against a direct DFT and rejects six porting mistakes, then checks the training gradient by finite differences.
+  - script: verify/check_poisson.py
+    checks: Checks held-out overall and above-cutoff relative errors for linear and nonlinear Poisson maps at two resolutions.
+reproductions:
+  - id: burgers-256
+    claim: Mean per-field relative L2 test error for the 1D periodic viscous Burgers map at time one on 256 grid points.
+    cites: Li et al. 2021, Table 3
+    published: 0.0149
+    seeds: 3
+    accept: [0.011, 0.019]
+    script: reproduce/burgers.py
+    data: generated in script
+maintainers: [{name: hessian222, github: hessian222}]
+runtime: {language: Python 3.11+, dependencies: [numpy]}

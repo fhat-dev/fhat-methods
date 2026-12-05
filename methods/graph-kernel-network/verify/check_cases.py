@@ -26,10 +26,17 @@ def direct(points, features, weights, model, mistake=None):
     for _ in range(model["steps"]):
         next_state = []
         for i, x in enumerate(points):
-            neighbors = [j for j, y in enumerate(points)
-                         if math.dist(x, y) <= model["radius"]
-                         and (j != i or mistake != "omitted self edge")]
-            totals = scalar_affine(states[i], model["pointwise"])
+            neighbors = []
+            for j, y in enumerate(points):
+                distance = math.dist(x, y)
+                if distance > model["radius"] or (mistake == "strict radius" and distance == model["radius"]):
+                    continue
+                if j != i or mistake != "omitted self edge":
+                    neighbors.append(j)
+            pointwise = model["pointwise"]
+            if mistake == "omit pointwise bias":
+                pointwise = (pointwise[0], [0.] * width)
+            totals = scalar_affine(states[i], pointwise)
             for j in neighbors:
                 src, dst = (i, j) if mistake == "edge endpoint order" else (j, i)
                 edge = points[dst] + points[src] + features[dst] + features[src]
@@ -65,7 +72,8 @@ def main():
     print("PASS permutation equivariance with quadrature weights")
 
     for mistake in ("edge endpoint order", "omitted self edge", "kernel channel order",
-                    "discard quadrature weights", "omit degree normalization", "in-place update"):
+                    "discard quadrature weights", "omit degree normalization", "in-place update",
+                    "strict radius", "omit pointwise bias"):
         assert any(not check_port.passes(case, lambda *args: direct(*args, mistake=mistake))
                    for case in stored["cases"]), mistake
         print(f"PASS detects {mistake}")

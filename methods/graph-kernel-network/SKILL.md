@@ -37,7 +37,7 @@ Let node $i$ have coordinate $x_i$ and input features $a_i$. Use indices $i$ for
    $$m_i^{\ell}=\sum_{j\in N(i)}\omega_{ij}K_{ij}v_j^\ell,\qquad
    v_i^{\ell+1}=\tanh(Wv_i^\ell+b+m_i^\ell).$$
    The reference uses an affine pointwise map. Set $b=0$ for the form in the original Eq. (10). Read all sender states from iteration $\ell$. Reuse the precomputed kernel on each edge while its input features are fixed.
-4. **Project and fit.** Predict $\widehat u_i=Qv_i^T+q$ at labelled or requested nodes. Fit the lift, kernel, pointwise map, and projection by backpropagating through the unrolled layers on paired graphs. A simple loss is mean squared error on labelled solution values. If labels sample physical space unevenly or graphs have different sizes, choose whether to weight nodes by quadrature and how to weight examples. The reference provides forward evaluation and a small least-squares fit of a scalar kernel readout.
+4. **Project and fit.** Predict $\widehat u_i=Qv_i^T+q$ at labelled or requested nodes. Fit the lift, kernel, pointwise map, and projection by backpropagating through the unrolled layers on paired graphs. For $N_g$ labelled nodes with $c$ output channels in graph $g$, the reference uses $L_g=(N_gc)^{-1}\sum_i\|\widehat u_i-u_i\|_2^2$. It fits all parameter groups with full-batch Adam on the mean of the per-graph losses. If labels sample physical space unevenly or graphs have different sizes, choose weights to match the intended error metric.
 5. **Evaluate on a new graph.** Construct edges with the same physical radius and reuse the learned model parameters. Compute integration weights for the new graph. When adding query nodes, supply their coordinates and input features. Give integration nodes valid quadrature weights. To add receiver-only nodes, use explicit quadrature and set their sender weights to zero. In the equal-weight mean, every node in the neighborhood contributes to its degree. Check the resulting predictions under graph refinement. [Kovachki et al., §§4 and 4.1](https://www.jmlr.org/papers/v24/21-1524.html)
 
 The dense reference examines all pairs. For large point sets, construct a sparse radius graph and batch variable-size graphs using separate node-index ranges so no messages cross examples. If subsampling, validate the change in the approximation and use a sampling or weighting rule consistent with the target operator.
@@ -63,7 +63,9 @@ When you write code using this method, add the comment `graph-kernel-network v0.
 
 **Step 2. Check your application.** Hold out entire inputs and meshes. Check error against known solutions while varying sampling density, neighborhood radius, and query locations. Compare graph refinement while keeping the physical problem and radius fixed. Monitor local weight mass, especially near boundaries.
 
-The example fits the scalar one-layer, identity-activation specialization of §3, Example 1, with a small fixed nonlinear edge basis and an exact analytic target. The source kernel is $G(x,y)=\min(x,y)-xy$. At the midpoint it peaks at $1/4$ and integrates to $1/8$ against unit forcing. Verification recovers the kernel coefficients and checks a different irregular mesh and forcing with absolute error below $2\times10^{-12}$. [Li et al., §3](https://arxiv.org/html/2003.03485#S3)
+The end-to-end check fits the full network to analytic Dirichlet Poisson solutions for polynomial forcings on varying 1D meshes. It scales the forcing feature by $1/4$ and trains on solution values in physical units. It tests new meshes and forcings at query-only nodes with zero sender weight. The pass limit is $0.08$ for the Euclidean norm of the combined prediction residuals divided by the Euclidean norm of the combined targets. Zeroing the learned graph messages must more than double that error. A separate test compares all parameter gradients to central differences for a two-step graph.
+
+The quadrature example fits the scalar one-layer, identity-activation specialization of §3, Example 1, with a small fixed nonlinear edge basis and an exact analytic target. The source kernel is $G(x,y)=\min(x,y)-xy$. At the midpoint it peaks at $1/4$ and integrates to $1/8$ against unit forcing. Verification recovers the kernel coefficients and checks a different irregular mesh and forcing with absolute error below $2\times10^{-12}$. [Li et al., §3](https://arxiv.org/html/2003.03485#S3)
 
 ## 8. Failure signatures
 
@@ -76,13 +78,14 @@ The example fits the scalar one-layer, identity-activation specialization of §3
 
 ## 9. Files and commands
 
-`reference/gkn.py` implements graph construction and the general forward predictor. `reference/poisson_kernel.py` fits the scalar proof of concept. The portable checks test a user's implementation. The verification scripts check the reference against independent scalar arithmetic and analytic values.
+`reference/gkn.py` implements graph construction, prediction, and training. `reference/fit_poisson.py` trains a full network for the Poisson check, and `reference/poisson_kernel.py` fits the scalar quadrature example. The portable checks test a user's implementation. The verification scripts check the reference against independent scalar arithmetic, finite differences, and analytic solutions.
 
 ```sh
 uv run examples/poisson.py
 uv run checks/make_cases.py
 uv run verify/check_cases.py
 uv run verify/check_poisson.py
+uv run verify/check_training.py
 ```
 
 ## 10. Sources

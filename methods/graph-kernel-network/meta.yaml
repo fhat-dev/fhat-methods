@@ -48,8 +48,10 @@ sources:
     url: https://www.jmlr.org/papers/v24/21-1524.html
 evidence:
   - script: verify/check_cases.py
-    checks: Checks graph predictions against independent scalar arithmetic, proves the fixtures reject six porting mistakes, and verifies node permutation equivariance.
+    checks: Checks graph predictions against independent scalar arithmetic, rejects eight porting mistakes including a strict radius and missing local bias, and verifies permutation equivariance.
   - script: verify/check_poisson.py
     checks: Recovers the analytic Green kernel in a small fixed feature basis, tests a new graph and forcing, and checks the midpoint and quadrature mass.
+  - script: verify/check_training.py
+    checks: Checks every parameter by finite differences and trains the full network on varying meshes to predict held-out forcings at extra query nodes.
 maintainers: [{name: hessian222, github: hessian222}]
 runtime: {language: Python 3.11+, dependencies: [numpy]}

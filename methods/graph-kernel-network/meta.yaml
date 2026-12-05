@@ -1,0 +1,55 @@
+schema_version: 3
+id: graph-kernel-network
+version: 0.1.0
+status: published
+level: full
+title: Learn PDE solution fields on varying point clouds and meshes
+summary: Train a shared matrix-valued graph kernel with physical-radius edges and evaluate it on new meshes with known input features.
+categories: [pde-operator-learning]
+tags: [neural-operator, graph, quadrature, surrogate-model]
+aliases: [Graph Kernel Network, GKN, Graph Neural Operator, GNO]
+attributes:
+  pde-operator-learning: {representation: point-graph, prediction: graph-nodes}
+applicability:
+  pde-operator-learning:
+    excludes_when:
+      - {output_locations: [on-another-cartesian-grid, at-scattered-points], query_features: [unavailable]}
+examples:
+  - category: pde-operator-learning
+    problem: My coefficient samples are on different irregular meshes and I need predictions on the nodes of each new mesh.
+    features: {input_layout: other-sampling, input_locations: varying-locations, output_locations: at-input-locations, query_features: unavailable}
+    fits: true
+  - category: pde-operator-learning
+    problem: Each input is sampled at different points and I can evaluate its coefficient field at additional scattered query coordinates.
+    features: {input_layout: other-sampling, input_locations: varying-locations, output_locations: at-scattered-points, query_features: available}
+    fits: true
+  - category: pde-operator-learning
+    problem: Input point sets vary by case, and I have independent off-node queries but no way to obtain input features at those locations.
+    features: {input_layout: other-sampling, input_locations: varying-locations, output_locations: at-scattered-points, query_features: unavailable}
+    fits: false
+  - category: pde-operator-learning
+    problem: Every input uses the same irregular sensor mesh and I want to predict solutions on those nodes.
+    features: {input_layout: other-sampling, input_locations: shared-locations, output_locations: at-input-locations, query_features: unavailable}
+    fits: false
+    use_instead: deeponet
+sources:
+  - type: preprint
+    role: origin
+    short: Li et al.
+    year: 2020
+    citation: Z. Li et al. Neural Operator - Graph Kernel Network for Partial Differential Equations (2020).
+    arxiv: "2003.03485v1"
+    url: https://arxiv.org/html/2003.03485
+  - type: paper
+    role: reference
+    short: Kovachki et al.
+    year: 2023
+    citation: N. Kovachki et al. Neural Operator - Learning Maps Between Function Spaces With Applications to PDEs. JMLR 24(89), 1–97 (2023).
+    url: https://www.jmlr.org/papers/v24/21-1524.html
+evidence:
+  - script: verify/check_cases.py
+    checks: Checks graph predictions against independent scalar arithmetic, proves the fixtures reject six porting mistakes, and verifies node permutation equivariance.
+  - script: verify/check_poisson.py
+    checks: Recovers the analytic Green kernel in a small fixed feature basis, tests a new graph and forcing, and checks the midpoint and quadrature mass.
+maintainers: [{name: hessian222, github: hessian222}]
+runtime: {language: Python 3.11+, dependencies: [numpy]}

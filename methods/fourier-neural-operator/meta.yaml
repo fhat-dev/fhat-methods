@@ -13,6 +13,8 @@ attributes:
 applicability:
   pde-operator-learning:
     requires: {input_layout: [cartesian-grid], output_locations: [at-input-locations, on-another-cartesian-grid]}
+    excludes_when:
+      - {output_locations: [on-another-cartesian-grid], query_features: [unavailable]}
 examples:
   - category: pde-operator-learning
     problem: I have many coefficient and solution fields on aligned rectangular grids and want a surrogate for new coefficients on the same grid.

@@ -3,8 +3,8 @@ id: pde-operator-learning
 label: Learning PDE solution operators
 description: Learn a reusable map from paired input fields and PDE solutions for a family of problems.
 attributes:
-  - { id: representation, label: Input representation, type: enum, values: [cartesian-grid, shared-sensors] }
-  - { id: prediction, label: Prediction representation, type: enum, values: [cartesian-grid, coordinate-queries] }
+  - { id: representation, label: Input representation, type: enum, values: [cartesian-grid, shared-sensors, point-graph] }
+  - { id: prediction, label: Prediction representation, type: enum, values: [cartesian-grid, coordinate-queries, graph-nodes] }
 
 features:
   - id: input_layout
@@ -27,7 +27,14 @@ features:
       - { id: on-another-cartesian-grid, label: On another Cartesian grid, meaning: The output is a full compatible regular grid that includes new locations. }
       - { id: at-scattered-points, label: At other scattered points, meaning: The queries include off-input locations and do not form a compatible full Cartesian grid. }
 
-default_order: [fourier-neural-operator, deeponet]
+  - id: query_features
+    question: Can input fields and other required features be evaluated at extra output nodes?
+    help: For output locations outside the input samples, answer based on direct evaluation or validated interpolation of the inputs at those nodes. This answer is immaterial when all requested outputs lie on input nodes.
+    values:
+      - { id: available, label: Input features available at the queries, meaning: The needed input data can be evaluated at the additional output nodes. }
+      - { id: unavailable, label: Input features unavailable at the queries, meaning: The input field cannot be evaluated reliably at additional output nodes. }
+
+default_order: [fourier-neural-operator, deeponet, graph-kernel-network]
 
 guide: |
   Use a supervised operator surrogate when many related input fields and reference
@@ -47,12 +54,14 @@ guide: |
   mesh nodes or elsewhere. If input sampling varies, consider a graph kernel
   network or validate a shared sensor representation first.
 
+  For varying input point sets, use a graph kernel network when the input
+  fields and other kernel features are available on the graph. Extra output
+  nodes can be added with their features and valid integration weights.
+  Check sensitivity to point density and a physical-radius graph on the
+  deployment meshes.
+
 not_covered:
-  - problem: Non-Cartesian input samples vary across cases.
-    instead: Consider a graph kernel network or validate a common sensor representation for DeepONet.
-    when: [{ input_layout: [other-sampling], input_locations: [varying-locations] }]
-    exclusive: true
-  - problem: Cartesian input locations vary and outputs are needed at scattered queries.
-    instead: Consider a graph kernel network if the input features can be supplied at the additional nodes. Otherwise validate a shared sensor representation or use a method with a separate input-to-query map.
-    when: [{ input_layout: [cartesian-grid], input_locations: [varying-locations], output_locations: [at-scattered-points] }]
+  - problem: Input locations vary and the required input features are unavailable at extra output nodes.
+    instead: Validate a common sensor representation for DeepONet, obtain the input data at the queries, or use an operator with a separate input-to-query map.
+    when: [{ input_locations: [varying-locations], output_locations: [on-another-cartesian-grid, at-scattered-points], query_features: [unavailable] }]
     exclusive: true
